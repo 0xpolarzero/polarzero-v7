@@ -1,13 +1,13 @@
 {
   "repos": [
     {
-      "name": "fjord",
-      "nameWithOwner": "amontlabs/fjord",
-      "url": "https://github.com/amontlabs/fjord",
-      "description": "Everything in its right place.",
-      "language": "Swift",
-      "languageColor": "#F05138",
-      "stars": 0,
+      "name": "silo",
+      "nameWithOwner": "amontlabs/silo",
+      "url": "https://github.com/amontlabs/silo",
+      "description": "Isolated computers for AI agents. Run untrusted code with a desktop and computer use, branch checkpoints, and diff states.",
+      "language": "Python",
+      "languageColor": "#3572A5",
+      "stars": 9,
       "forks": 1
     },
     {
@@ -17,18 +17,8 @@
       "description": "Codex computer use, decoupled from the app, for usage inside any harness.",
       "language": "JavaScript",
       "languageColor": "#f1e05a",
-      "stars": 2564,
-      "forks": 177
-    },
-    {
-      "name": "silo",
-      "nameWithOwner": "amontlabs/silo",
-      "url": "https://github.com/amontlabs/silo",
-      "description": "Isolated computers for AI agents. Run untrusted code with a desktop and computer use, branch checkpoints, and diff states.",
-      "language": "Python",
-      "languageColor": "#3572A5",
-      "stars": 9,
-      "forks": 1
+      "stars": 2566,
+      "forks": 178
     },
     {
       "name": "evmstate",
@@ -59,6 +49,16 @@
       "languageColor": "#3178c6",
       "stars": 27,
       "forks": 4
+    },
+    {
+      "name": "lastdrop",
+      "nameWithOwner": "amontlabs/lastdrop",
+      "url": "https://github.com/amontlabs/lastdrop",
+      "description": "Use any model as a built-in subagent in Claude Code, with a subscription or API key, and spread usage across your accounts.",
+      "language": "Swift",
+      "languageColor": "#F05138",
+      "stars": 3,
+      "forks": 1
     }
   ]
 }

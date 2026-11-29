@@ -66,24 +66,6 @@ These links are applied by the website when matching technology/tool names in ti
 
 # Pinned repositories
 
-## fjord
-
-Repository: amontlabs/fjord
-URL: https://github.com/amontlabs/fjord
-Description: Everything in its right place.
-Primary language: Swift
-Stars: 0
-Forks: 1
-
-## lcu
-
-Repository: amontlabs/lcu
-URL: https://github.com/amontlabs/lcu
-Description: Codex computer use, decoupled from the app, for usage inside any harness.
-Primary language: JavaScript
-Stars: 2564
-Forks: 177
-
 ## silo
 
 Repository: amontlabs/silo
@@ -92,6 +74,15 @@ Description: Isolated computers for AI agents. Run untrusted code with a desktop
 Primary language: Python
 Stars: 9
 Forks: 1
+
+## lcu
+
+Repository: amontlabs/lcu
+URL: https://github.com/amontlabs/lcu
+Description: Codex computer use, decoupled from the app, for usage inside any harness.
+Primary language: JavaScript
+Stars: 2566
+Forks: 178
 
 ## evmstate
 
@@ -119,6 +110,15 @@ Description: An interface for the EVM in the browser, to simulate and visualize 
 Primary language: TypeScript
 Stars: 27
 Forks: 4
+
+## lastdrop
+
+Repository: amontlabs/lastdrop
+URL: https://github.com/amontlabs/lastdrop
+Description: Use any model as a built-in subagent in Claude Code, with a subscription or API key, and spread usage across your accounts.
+Primary language: Swift
+Stars: 3
+Forks: 1
 
 # Portfolio and timeline
 
@@ -1557,7 +1557,7 @@ Source: https://github.com/evmts/guillotine
 
 An Ethereum Virtual Machine written in Zig, built around a register-passing tailcall dispatch engine.
 
-**Status**: `v0.1.0` (Beta). Passes 100% of official Ethereum Execution Spec Tests (`66,652 / 66,652`, Frontier through Osaka, fusions on and off), `116,384 / 116,384` Zig↔Lean 4 differential fuzz vectors, `55` `#audit_proof`-audited Zean direct Zig `0.17.1` AIR → Lean `4.35.0` theorems (24 real Zig kernels), and `32 / 32` SMT proofs.
+**Status**: `v0.1.1` (Beta). Passes 100% of official Ethereum Execution Spec Tests (`66,652 / 66,652`, Frontier through Osaka, fusions on and off), `116,384 / 116,384` Zig↔Lean 4 differential fuzz vectors, `55` `#audit_proof`-audited Zean direct Zig `0.17.1` AIR → Lean `4.35.0` theorems (24 real Zig kernels), `78 / 78` SMT proofs, and `19 / 19` LLVM IR proofs.
 
 ## How does it work?
 
@@ -1569,66 +1569,72 @@ Each opcode handler is a `preserve_none` tailcall (`@call(.always_tail, ...)`, n
 
 - **Full mainnet hardfork coverage**: Frontier through Prague/Pectra and Osaka/Fusaka (EIP-7702, EIP-7623, EIP-4844, EIP-2537 BLS12-381, EIP-2935, EIP-7951 P256VERIFY, EIP-7610, Osaka CLZ & ModExp).
 - **Base & OP Stack L2 execution**: Bedrock through Jovian (`src/layer2/`) running on fork-configured Guillotine `Evm` instances, including EIP-2930 access lists, EIP-7702 authorization lists on Isthmus/Jovian, L1 data fees, operator fees, and deposit transactions.
-- **Fast native precompiles**: Pure-Zig secp256k1 `ECRECOVER` (`0.171 ms`), adaptive Montgomery `MODEXP`, BN254 GLV/multi-Miller loop, BLS12-381 via `blst`, KZG 4844 via `c-kzg-4844`, and SIMD calldata token counting.
+- **Fast native precompiles**: Pure-Zig GLV + batch-Safegcd secp256k1 `ECRECOVER` (`28.9 µs`), hardware-accelerated `SHA256` (`1.25 µs`), CIOS-squaring `MODEXP`, BN254 multi-Miller loop, all 7 EIP-2537 BLS12-381 ops directly on `blst` (`4.04 µs`), KZG 4844 via `c-kzg-4844`, and SIMD calldata token counting.
 - **Dual Lean `4.35.0` formal verification (Zean + Lean 4) + SMT + LLVM IR**: Direct Zig `0.17.1` AIR → Lean 4 proofs via **Zean** (`verify/zean/`, `verify/lean/GuillotineZean/`, 24 real functions / 55 `#audit_proof`-audited theorems), hand-authored Lean 4 models & executable spec (`verify/lean/GuillotineVerify/`, `GuillotineSpec/`), 116,384-vector Zig↔Lean differential fuzzer, 78 fail-closed SMT theorems (`verify/smt/`), and `ReleaseFast` LLVM IR equivalence & poison/UB checking (`verify/llvm/`).
-- **Three supported surfaces**: Native Zig package (`dep.module("evm")`), C ABI (`libguillotine_ffi` + `sdks/c/include/guillotine.h`), and TypeScript Bun FFI SDK (`@tevm/guillotine`).
-- **(Experimental) ARM64 direct JIT library**: Standalone zero-dependency compiler from pure EVM bytecode to AArch64 (`src/jit/`). It is not wired into `Evm` and no `EvmConfig` field enables it; `zig build test-jit` checks it against `Frame` and `MinimalEvm`.
+- **Four supported surfaces**: Native Zig package (`dep.module("evm")`), C ABI (`libguillotine_ffi` + `sdks/c/include/guillotine.h`), EVMC v12 (`zig build evmc`), and TypeScript SDK (`@tevm/guillotine`, Node.js ≥ 20 Node-API + Bun ≥ 1.1 FFI, `341 / 341` tests).
+- **Three-Tier Adaptive Execution & Deterministic Block-STM**: Tier 0 zero-allocation cold baseline interpreter with backward-jump OSR (`src/frame/baseline_interpreter.zig`), Tier 1 single-pass `preserve_none` fused dispatch (`src/preprocessor/dispatch.zig`), Tier 2 zero-LLVM native AArch64 + x86_64 JIT (`src/jit/`), and opt-in deterministic Block-STM parallel block execution (`src/block/`). See [`docs/performance/THREE-TIER-EXECUTION.md`](docs/performance/THREE-TIER-EXECUTION.md).
 
 ## Benchmarks
 
 ### Cross-EVM apples-to-apples suite (`bench/compare/`)
 
-Reproducible, **in-process** comparison (zero CLI spawn overhead, 0-tolerance gas + byte-for-byte output differential gate across all 25 workloads and 12 engine configs; 21 fixtures verbatim from `alloy-rs/evm2` + 4 hot loops) on Apple M3 Max (macOS arm64, Zig `0.17.1` `preserve_none` + fusions, Rust `1.100.0`, Apple Clang `17.0.0`, Go `1.26.0`):
+Reproducible, **in-process** comparison (zero CLI startup overhead, 0-tolerance gas + byte-for-byte output differential gate across all 25 workloads and 12 engine configs; 21 fixtures verbatim from `alloy-rs/evm2` + 4 hot loops) on Apple M3 Max (macOS arm64, Zig `0.17.1` `preserve_none` + fusions, Rust `1.100.0`, Apple Clang `17.0.0`, Go `1.26.0`):
 
-| Warm Interpreter | Lang | Overall vs `revm` | Classic (7) vs `revm` | `snailtracer` | `burntpix` | `uniswap_v3_pool` | `fibonacci` |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **evm2** | Rust | **1.12×** | 1.10× | 64.75 ms | 53.65 ms | 16.71 µs | 51.04 µs |
-| **Guillotine** | Zig | **1.00×** | **1.43×** | **55.53 ms** | **35.42 ms** | **11.40 µs** | **17.71 µs** |
-| **revm** | Rust | 1.00× | 1.00× | 81.67 ms | 65.83 ms | 19.38 µs | 58.71 µs |
-| **gevm** | Go | 0.99× | 0.98× | 92.29 ms | 77.51 ms | 22.83 µs | 60.38 µs |
-| **ethrex (LEVM)** | Rust | 0.77× | 0.84× | 80.80 ms | 68.33 ms | 21.73 µs | 58.58 µs |
-| **evmone (Baseline)** | C++ | 0.76× | 0.94× | 70.53 ms | 63.54 ms | 33.46 µs | 55.67 µs |
-| **evmone (Advanced)** | C++ | 0.51× | 0.82× | 100.13 ms | 78.59 ms | 92.42 µs | 54.50 µs |
-| **geth** | Go | 0.31× | 0.41× | 137.01 ms | 121.02 ms | 69.63 µs | 89.88 µs |
+| Warm Interpreter | Lang | Overall vs `revm` | Overall vs `evm2` | Classic (7) vs `revm` | Mainnet DeFi (9) vs `revm` | `snailtracer` | `burntpix` | `uniswap_v3_pool` | `fibonacci` |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Guillotine** | Zig | **1.78×** | **1.61×** | **2.18×** | **1.92×** | **31.53 ms** | **17.53 ms** | **8.17 µs** | **12.21 µs** |
+| **Guillotine (no fusion)** | Zig | **1.64×** | 1.47× | 1.89× | 1.70× | 35.87 ms | 20.66 ms | 9.54 µs | 15.67 µs |
+| **evm2** | Rust | 1.11× | 1.00× | 1.08× | 1.00× | 64.03 ms | 53.09 ms | 16.67 µs | 51.00 µs |
+| **revm** | Rust | 1.00× | 0.90× | 1.00× | 1.00× | 81.23 ms | 67.21 ms | 19.77 µs | 56.83 µs |
+| **gevm** | Go | 0.98× | 0.88× | 0.94× | 1.02× | 91.31 ms | 76.29 ms | 23.27 µs | 60.17 µs |
+| **evmone (Baseline)** | C++ | 0.77× | 0.69× | 0.95× | 0.45× | 69.98 ms | 63.18 ms | 33.46 µs | 55.46 µs |
+| **ethrex (LEVM)** | Rust | 0.76× | 0.68× | 0.80× | 0.69× | 81.05 ms | 67.62 ms | 21.79 µs | 61.42 µs |
+| **evmone (Advanced)** | C++ | 0.50× | 0.45× | 0.79× | 0.18× | 99.48 ms | 79.04 ms | 92.88 µs | 53.33 µs |
+| **geth** | Go | 0.33× | 0.30× | 0.39× | 0.17× | 137.53 ms | 119.38 ms | 69.58 µs | 86.31 µs |
 
-Full warm, cold first-run, Tier 2 JIT (`evm2-jit` LLVM 23, `revmc` LLVM 22), and differential audit tables: [bench/compare/RESULTS.md](bench/compare/RESULTS.md) · [bench/compare/report.html](bench/compare/report.html) · [bench/compare/README.md](bench/compare/README.md).
+**Tier 2 Native JIT (`guillotine-jit`, zero LLVM, 20 / 20 contracts compiled natively):** `uniswap_v3_pool` **`4.29 µs`** (`848 µs` compile vs `evm2-jit` `5.75 µs` / `3.09 s` and `revmc` `5.63 µs` / `1.43 s`), `curve_stableswap` **`23.13 µs`** (`103 µs` compile vs `23.96 µs` / `333 ms`), `burntpix` **`8.39 ms`** (`886 µs` compile vs `revmc` `8.61 ms` / `3.61 s`), `snailtracer` **`20.43 ms`** (`348 µs` compile vs `evm2-jit` `19.94 ms` / `1.81 s` — **5,200× faster compile**).
+
+Full warm, cold first-run (`0.85×` vs `revm`, `#1` cold on `snailtracer`/`burntpix`/`erc20_transfer`/`hash_10k`/`loop_memory`/`loop_storage`), Tier 2 JIT, and differential audit tables: [bench/compare/RESULTS.md](bench/compare/RESULTS.md) · [bench/compare/report.html](bench/compare/report.html) · [bench/compare/README.md](bench/compare/README.md).
 
 ### In-repo ReleaseFast runner (`zig build bench`)
 
-Measured with `zig build bench -- --iterations 5 --warmup 1` in `ReleaseFast` on x86_64 Linux (Zig `0.17.1`, `preserve_none` tailcall + fusions):
+Measured with `zig build bench -- --iterations 100 --warmup 10` in `ReleaseFast` on Apple M3 Max (macOS arm64, Zig `0.17.1`, `preserve_none` tailcall + fusions):
 
 | Workload | Fork | Median | Throughput | Notes |
 | --- | --- | ---: | ---: | --- |
-| `contract/snailtracer` | Prague | `37.86 ms` | `6.21 GGas/s` | `1.25x` faster than `revm` (`47.21 ms`) on same host |
-| `contract/Factorial` | Osaka | `2.27 µs` | `9.28 GGas/s` | Tight arithmetic loop |
-| `contract/Fibonacci` | Osaka | `2.58 µs` | `8.23 GGas/s` | Stack + control flow |
-| `contract/Uniswap-like-swap` | Osaka | `4.11 µs` | `5.60 GGas/s` | Storage + arithmetic mix |
-| `contract/BubbleSort` | Osaka | `4.69 µs` | `5.60 GGas/s` | Memory-heavy loop |
-| `precompile/SHA256-1KiB` | Osaka | `2.62 µs` | `23.66 GGas/s` | Native SHA-256 |
-| `precompile/MODEXP-256` | Osaka | `2.82 µs` | `8.83 GGas/s` | Adaptive Montgomery |
-| `precompile/BN254-mul` | Osaka | `8.16 µs` | `3.35 GGas/s` | GLV scalar multiplication |
-| `precompile/ECRECOVER` | Osaka | `0.171 ms` | `146.99 MGas/s` | Pure-Zig secp256k1 Jacobian + Shamir |
+| `contract/snailtracer` | Prague | `20.92 ms` | `11.28 GGas/s` | Full raytracer workload |
+| `contract/Factorial` | Osaka | `0.73 µs` | `27.63 GGas/s` | Tight arithmetic loop |
+| `contract/Fibonacci` | Osaka | `0.79 µs` | `25.61 GGas/s` | Stack + control flow |
+| `contract/Uniswap-like-swap` | Osaka | `1.04 µs` | `22.29 GGas/s` | Storage + arithmetic mix |
+| `contract/BubbleSort` | Osaka | `2.42 µs` | `11.98 GGas/s` | Memory-heavy loop |
+| `precompile/SHA256-1KiB` | Osaka | `1.25 µs` | `49.49 GGas/s` | Hardware ARMv8 SHA2 / x86 SHA-NI |
+| `precompile/MODEXP-256` | Osaka | `1.54 µs` | `16.02 GGas/s` | CIOS-squaring + windowed Montgomery |
+| `precompile/BN254-mul` | Osaka | `6.13 µs` | `4.47 GGas/s` | GLV scalar multiplication |
+| `precompile/ECRECOVER` | Osaka | `28.92 µs` | `874.92 MGas/s` | Pure-Zig secp256k1 GLV + batch Safegcd |
 
 ### 100-Block Mainnet Replay (`26,498,000`–`26,498,099`)
 
-Single-threaded offline replay of 100 contiguous Ethereum mainnet blocks against cached pre-state (Osaka / BPO2, `29,560` transactions, `2,973,053,521` gas, `23,932` true pre-start accounts, `64,755` storage slots, `5,030` unique contracts, pinned in [`bench/blocks/manifest.json`](bench/blocks/manifest.json)) on Apple M3 Max (`ReleaseFast` with 8,192-entry `DispatchCache` vs `revm` `61eb0f231227` with `-C target-cpu=native`), executing EIP-4788/2935/7002/7251 system calls, legacy/2930/1559/4844/7702 transactions, and EIP-4895 withdrawals:
+Offline replay of 100 contiguous Ethereum mainnet blocks against cached pre-state (Osaka / BPO2, `29,560` transactions, `2,973,053,521` gas, `23,932` true pre-start accounts, `64,755` storage slots, `5,030` unique contracts, pinned in [`bench/blocks/manifest.json`](bench/blocks/manifest.json)) on Apple M3 Max (`node bench/blocks/run-all.mjs --iterations 5 --warmup 1`), executing EIP-4788/2935/7002/7251 system calls, legacy/2930/1559/4844/7702 transactions, and EIP-4895 withdrawals:
 
-| Engine & Mode | Total (100 blocks) | Per block | Throughput | Tx rate | vs `revm` | Receipt parity |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`revm`** (warm bytecode cache, median of 5) | `1.69 s` | `16.89 ms` | `1,760.8 MGas/s` | `17,506 tx/s` | `1.00×` | `29,560 / 29,560` (`100.00%`) |
-| **`revm`** (cold bytecode cache) | `1.69 s` | `16.90 ms` | `1,759.4 MGas/s` | `17,493 tx/s` | `1.00×` | `29,560 / 29,560` (`100.00%`) |
-| **Guillotine** (warm bytecode cache, median of 5) | `3.38 s` | `33.83 ms` | `878.8 MGas/s` | `8,737 tx/s` | `0.50×` | `29,560 / 29,560` (`100.00%`) |
-| **Guillotine** (cold bytecode cache) | `6.47 s` | `64.65 ms` | `459.9 MGas/s` | `4,572 tx/s` | `0.26×` | `29,560 / 29,560` (`100.00%`) |
+| Engine & Mode | Cold (100 blocks) | Warm median (100 blocks) | Warm ms/block | Throughput | Tx rate | vs `revm` | Receipt parity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Guillotine (1T, #1 single-threaded)** | `1,806.16 ms` | **`1,242.49 ms`** | **`12.42 ms`** | **`2,392.8 MGas/s`** | **`23,791 tx/s`** | **`1.33×`** | `29,560 / 29,560` (`100.00%`) |
+| `evm2` (1T) | `1,330.30 ms` | `1,331.19 ms` | `13.31 ms` | `2,233.4 MGas/s` | `22,206 tx/s` | `1.25×` | `29,560 / 29,560` (`100.00%`) |
+| `revm` (1T) | `1,677.20 ms` | `1,657.64 ms` | `16.58 ms` | `1,793.6 MGas/s` | `17,833 tx/s` | `1.00×` | `29,560 / 29,560` (`100.00%`) |
+| `gevm` (1T) | `1,847.92 ms` | `1,842.00 ms` | `18.42 ms` | `1,614.0 MGas/s` | `16,048 tx/s` | `0.90×` | `29,560 / 29,560` (`100.00%`) |
+| `ethrex` (1T) | `1,993.08 ms` | `1,974.24 ms` | `19.74 ms` | `1,505.9 MGas/s` | `14,973 tx/s` | `0.84×` | `29,560 / 29,560` (`100.00%`) |
+| `geth` (1T) | `2,446.92 ms` | `2,365.67 ms` | `23.66 ms` | `1,256.8 MGas/s` | `12,495 tx/s` | `0.70×` | `29,560 / 29,560` (`100.00%`) |
+| **Guillotine Block-STM (`--threads 4`, opt-in)** | `966.64 ms` | **`728.50 ms`** | **`7.29 ms`** | **`4,081.1 MGas/s`** | **`40,577 tx/s`** | `2.28×` | `29,560 / 29,560` (bit-exact vs 1T) |
+| **Guillotine Block-STM (`--threads 8`, opt-in)** | `931.46 ms` | **`664.82 ms`** | **`6.65 ms`** | **`4,471.9 MGas/s`** | **`44,463 tx/s`** | `2.49×` | `29,560 / 29,560` (bit-exact vs 1T) |
 
 Reproduce locally:
 
 ```console
-$ zig build bench                                # in-repo ReleaseFast suite
-$ ./bench/compare/build-all.sh && node bench/compare/run.mjs  # cross-EVM suite
+$ zig build bench                                             # in-repo ReleaseFast suite
+$ ./bench/compare/build-all.sh && node bench/compare/run.mjs  # 25-workload × 12-config cross-EVM suite
 $ ETHEREUM_RPC_URL=https://... node bench/blocks/fetch.mjs --start 26498000 --count 100
-$ zig build bench-blocks -- --iterations 5 --warmup 1         # Guillotine 100-block replay
-$ RUSTFLAGS="-C target-cpu=native" cargo build --release --locked --manifest-path bench/blocks/runners/revm/Cargo.toml
-$ ./bench/blocks/runners/revm/target/release/blocks-revm --iterations 5 --warmup 1
+$ node bench/blocks/run-all.mjs --iterations 5 --warmup 1     # 6-EVM single-threaded 100-block leaderboard
+$ zig build bench-blocks -- --threads 8 --iterations 5 --warmup 1  # opt-in deterministic Block-STM replay
 ```
 
 ## Verification & Testing
@@ -1640,11 +1646,11 @@ $ ./bench/blocks/runners/revm/target/release/blocks-revm --iterations 5 --warmup
 | Zean direct Zig `0.17.1` AIR → Lean `4.35.0` proofs | `24` captured kernels / `55` `#audit_proof` theorems (`0` `sorry`) | `zig build verify-zean` |
 | Hand-authored Lean `4.35.0` proofs & differential fuzzer | `5` proof modules + `116,384 / 116,384` (`0` mismatches) | `zig build verify-lean && FUZZ_ITERS=2000 zig build test-lean-diff -Doptimize=ReleaseSafe` |
 | SMT bitvector proofs (Bitwuzla + Z3) | `78 / 78` theorems proved (`unsat`) | `zig build verify-smt` |
-| Full formal verification suite (LLVM IR + SMT + Lean + Zean) | All exported IR pairs, 78 SMT, 5 Lean & 6 Zean modules | `zig build verify` (`verify-ir`, `verify-smt`, `verify-lean`, `verify-zean`) |
-| Core Zig suites (unit, opcodes, fusions, precompiles, L2, fuzz, JIT) | 100% passing (L2 `154 / 154`) | `zig build test` |
+| Full formal verification suite (LLVM IR + SMT + Lean + Zean) | `19 / 19` IR pairs, `78` SMT, `5` Lean & `6` Zean modules | `zig build verify` (`verify-ir`, `verify-smt`, `verify-lean`, `verify-zean`) |
+| Core Zig suites (unit, opcodes, fusions, precompiles, L2, fuzz, JIT) | `5,324 / 5,324` passing (L2 `160`, JIT `177` AArch64+x86_64) | `zig build test` |
 | Multi-threaded havoc fuzz campaign | 0 open crashes (`.fuzz-crashes/`) | `zig build fuzz-campaign -Doptimize=ReleaseSafe -- --seconds=60 --threads=8` |
 | C SDK & Rust workspace E2E | 100% passing | `make -f sdks/c/Makefile -o build-core test && cargo test --locked` |
-| TypeScript SDK (`@tevm/guillotine`) E2E & fuzzer | `340 / 340` (`30,290` assertions) | `cd sdks/typescript && bun test && bun run test:fuzz` |
+| TypeScript SDK (`@tevm/guillotine`, Node-API & Bun FFI) | `341 / 341` tests on both backends | `cd sdks/typescript && bun test && bun run test:fuzz` |
 
 16,907 Amsterdam EEST cases are skipped because Amsterdam is not yet finalized/implemented. Fetch the pinned fixtures first with `./scripts/fetch-eest-fixtures.sh`. Full methodology and CI coverage are documented in [Testing and verification](docs/src/pages/guides/testing-and-verification.mdx) and [Benchmarks and native JIT](docs/src/pages/guides/benchmarks-and-jit.mdx).
 
@@ -1655,7 +1661,7 @@ $ ./bench/blocks/runners/revm/target/release/blocks-revm --iterations 5 --warmup
 Add Guillotine to your `build.zig.zon`:
 
 ```console
-$ zig fetch --save=guillotine https://github.com/evmts/guillotine/archive/refs/tags/v0.1.0.tar.gz
+$ zig fetch --save=guillotine https://github.com/evmts/guillotine/archive/refs/tags/v0.1.1.tar.gz
 ```
 
 Wire the `evm` module in your `build.zig`:
@@ -8041,6 +8047,217 @@ A deep appreciation goes to Patrick Collins for this free and thorough course. T
 [docker]: https://img.shields.io/badge/Docker-2496ED.svg?style=for-the-badge&logo=Docker&logoColor=white
 [slither]: https://custom-icon-badges.demolab.com/badge/Slither-181B22?style=for-the-badge&logo=slither
 [echnida]: https://custom-icon-badges.demolab.com/badge/Echnida-181B22?style=for-the-badge&logo=echnida
+
+---
+
+## Pinned repository: lastdrop / github
+
+Source: https://github.com/amontlabs/lastdrop
+
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="lastdrop">
+</p>
+
+<h1 align="center">lastdrop</h1>
+
+<p align="center">
+  Use any model as a built-in subagent in Claude Code and T3 Code, with a subscription or API key.<br>
+  Claude calls them like its native subagents, and lastdrop spreads usage across your accounts.
+</p>
+
+<p align="center">
+  <a href="https://github.com/amontlabs/lastdrop/releases/latest">Download</a> ·
+  <a href="#install">Install</a>
+</p>
+
+https://github.com/user-attachments/assets/cf7e7f33-c58a-4633-a22e-8449d3a87664
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-agents-dark.png">
+    <img src="docs/images/panel-agents-light.png" width="320" alt="The lastdrop panel, Agents tab: Save Claude usage, and your agents on other plans with their fallbacks">
+  </picture>
+</p>
+
+## What it does
+
+- **Any model as a subagent.** Turn a model on any connected plan into an agent Claude can call: a name, when to
+  use it, a model and an effort. Claude Code lists it as an agent type, and Claude calls it like its own:
+  `Agent({ subagent_type: "lastdrop:<name>" })`, in every permission mode, auto included.
+- **Fallbacks.** Give an agent several models in order. If the first is out of quota or can't start, the next
+  one runs.
+- **Several Claude accounts, one Claude.** Subagents run on your other Claude accounts, so your main session
+  lasts longer.
+- **T3 Code threads on the account with room.** Each thread starts on the Claude account with the most usage
+  left, your main one included. When that account runs out, your next message continues on another.
+- **T3 Code needs only Claude.** Keep the Claude provider in T3 and set up every other model in lastdrop. Claude
+  reaches them whenever it delegates.
+- **Load-balanced.** Add several accounts per plan. Each agent runs on the account with the most usage left.
+- **No approval prompts, no blind trust.** Every command an agent runs is checked. Refused ones come back with
+  the reason.
+- **Save Claude usage.** A switch that encourages Claude to delegate to your agents.
+- **Limits in the menu bar.** Usage left on each account, when it resets, and the limit resets you can still spend.
+- **Stats.** Tokens, API prices and agents by day, project, account and model, across Claude Code, Codex and
+  Antigravity.
+
+> [!WARNING]
+> **We recommend not using Antigravity agents.** As of November 28, 2026, Google allows a personal Google sign-in for Antigravity only in
+> your own interactive sessions. Using it for subagents or as a judge model, as lastdrop does, isn't covered,
+> and Google may suspend the account.
+> [Google's answer](https://github.com/google-antigravity/antigravity-cli/issues/1493)
+
+## Install
+
+You need macOS 15 or later. The agent features need [Claude Code](https://docs.anthropic.com/en/docs/claude-code), on its own or
+inside T3 Code.
+
+1. Download `lastdrop.zip` from the [latest release](https://github.com/amontlabs/lastdrop/releases/latest)
+   and move `lastdrop.app` to Applications.
+2. The app isn't notarized yet, so clear the download flag before the first launch:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/lastdrop.app
+```
+
+3. Open it and follow the setup: your accounts, then agents (optional).
+
+lastdrop keeps itself up to date: it looks for a new release every hour and downloads it in the background. Your
+panel then offers **Restart**. Running subagents keep going, and **Settings → General** has the switch. Coming from
+Headroom 0.1.0, install this version by hand once.
+
+To build it yourself, you need the Swift 6 toolchain (Command Line Tools are enough):
+
+```sh
+git clone https://github.com/amontlabs/lastdrop.git
+cd lastdrop
+./script/build_app.sh
+rm -rf /Applications/lastdrop.app && cp -R dist/lastdrop.app /Applications/
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/setup-dark.png">
+    <img src="docs/images/setup-light.png" width="680" alt="Setup: the accounts found on this Mac, and the plans not connected yet">
+  </picture>
+</p>
+
+## Agents in Claude Code and T3 Code
+
+Turn on **Agents in Claude Code** in **Settings → Claude**. It works in the terminal, in the Claude
+desktop app and in T3 Code.
+
+**Your agents.** In **Settings → Agents**, click **New agent…** and pick a name, when Claude should use it, a
+plan, a model and an effort. Add more models under it as fallbacks: the next one runs only if the one above
+can't start, never once work has begun. Claude sees the agent in the Agent tool's list of models, and its steps
+show live while it works. Each report starts with the model it ran on. You can also just ask Claude to add or
+change an agent: it uses `lastdrop --agents`. In T3 Code, Claude reaches the same agents from a subagent
+(Agent) or a task in its own thread (`delegate_task`).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-agents-dark.png">
+    <img src="docs/images/settings-agents-light.png" width="680" alt="Settings, Agents: your agents on other plans, each with its models and fallbacks">
+  </picture>
+</p>
+
+**Commands are checked, nobody is asked.** Read-only commands such as `ls` or `git status` run straight away.
+The rest go through a check:
+
+- Claude agents: Claude Code's auto mode, with your rules.
+- Codex: its own reviewer.
+- Z.ai and OpenRouter: Claude Code's own check, run by a judge model on that plan.
+- Antigravity: your Claude Code permission rules, then a judge model on your plan.
+
+You pick each judge model under that provider's accounts in **Settings → Accounts**. A refused command is named
+in the report, with the reason.
+
+**Claude's subagents.** They run on your smallest Claude account that still has room (10% left by
+default, down to 0% in **Settings → Claude**) for their model, Fable's own weekly limit included: a Pro's 5-hour
+window resets whether you used it or not. The session's own account takes them too, but keeps 20 points for the
+session itself. A plan with no 5-hour window (Ultra) counts only its weekly limits. Badges in the panel show where new work goes: **Threads**, **Subagents**, and **Fable**. Each one is a normal Claude Code process with the same folder, model, permissions and MCP servers.
+The model never changes, only the account. `/agents-elsewhere` lists what runs where.
+
+**T3 Code threads.** lastdrop can also choose the Claude account for each T3 Code thread, your main account
+included. A new thread starts on the account with the most room. A running thread stays on its account while
+its prompt cache is warm, and moves only when that costs nothing: its cache has expired, or it was just
+compacted. When its account runs out, lastdrop ends that thread's Claude between turns and notifies you, and
+your next message continues on another account. Turn it on in **Settings → Claude → T3 Code threads** (or the
+T3 Code step in setup). It sets T3 Code's **Settings → Providers → Claude → Binary path** for you, asks before
+replacing a path you set yourself, and puts it back when you turn it off. The path is also there to copy by
+hand.
+
+**Save Claude usage.** In **Settings → Claude**. Adds a prompt that encourages Claude to delegate
+implementation, exploration, reviews and research. **Edit…** shows it and lets you change it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-claude-dark.png">
+    <img src="docs/images/settings-claude-light.png" width="680" alt="Settings, Claude: Agents in Claude Code, T3 Code threads, Save Claude usage and account limits">
+  </picture>
+</p>
+
+How it works, with the tests behind it: [docs/claude-accounts.md](docs/claude-accounts.md) and
+[docs/agents.md](docs/agents.md).
+
+## Accounts
+
+Logins already on your Mac show up on their own. To add one, use **Settings → Accounts → Add account…**
+
+| Plan | How you connect it | Agents |
+| --- | --- | --- |
+| Claude | Sign in with Claude, in your browser | Subagents |
+| Codex | Sign in with ChatGPT, in your browser | Yes |
+| Antigravity | Sign in with Google, in your browser | Yes, first account only |
+| Z.ai | A Coding Plan API key | Yes |
+| OpenRouter | An API key | Yes |
+
+Add as many accounts per plan as you like. For each, pick what the menu bar shows and when you get notified.
+
+Claude accounts, the first one included, are signed in from lastdrop and kept apart from Claude Code's own login,
+so `claude /login` in a terminal never changes them. Until one is signed in, Claude work uses Claude Code's own
+login, and the panel says so. If you used lastdrop before, its first Claude account shows signed out once: sign it
+in from **Settings → Accounts**.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-accounts-dark.png">
+    <img src="docs/images/settings-accounts-light.png" width="680" alt="Settings, Accounts: each account with its menu bar and notification choice">
+  </picture>
+</p>
+
+## Privacy
+
+Everything stays on your Mac. lastdrop reads usage from each provider with the logins you already have. Its
+own keys and the Claude sign-ins you add are in the keychain. Logs are in `~/Library/Logs/lastdrop`.
+
+What it writes outside its own folders:
+
+- An expiring Codex token, renewed the way the Codex CLI does it.
+- Its plugin, added to Claude Code when **Agents in Claude Code** is on.
+- A sign-in folder and a profile per Claude account, Main's included, in `~/.claude-accounts/<name>`: the
+  profile links to `~/.claude`, plus a copy of `~/.claude.json` with that account's own state. `~/.claude.json`
+  itself is only read, and `claude /login` in a terminal never changes an account of lastdrop's.
+- T3 Code's Claude binary path, when **T3 Code threads** is on. Turning it off puts it back.
+
+The Stats tab reads the transcripts these tools keep on your Mac and saves only hourly totals, in
+`~/Library/Application Support/lastdrop/usage.sqlite`: tokens, models and project names, never your messages.
+Prices are what the same tokens would cost on each provider's API, not what you paid.
+
+## Development
+
+```sh
+swift run lastdrop           # run without building the app bundle
+swift run lastdrop --print   # fetch every account once and print it
+swift test
+claude plugin test ClaudePlugin/lastdrop
+```
+
+`LASTDROP_DEMO=1 swift run lastdrop --snapshots <folder>` renders every screen with made-up accounts.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Provider logos come from [OpenUsage](https://github.com/robinebers/openusage)
+(MIT), which also inspired this app.
 
 # Fetch report
 

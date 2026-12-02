@@ -71,7 +71,7 @@ These links are applied by the website when matching technology/tool names in ti
 Repository: amontlabs/silo
 URL: https://github.com/amontlabs/silo
 Description: Isolated computers for AI agents. Run untrusted code with a desktop and computer use, branch checkpoints, and diff states.
-Primary language: Python
+Primary language: Zig
 Stars: 9
 Forks: 1
 
@@ -81,8 +81,8 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2577
-Forks: 179
+Stars: 2590
+Forks: 181
 
 ## evmstate
 
@@ -662,27 +662,365 @@ Source: https://github.com/amontlabs/silo
 
 # Silo
 
-Agents work in a computer of their own. Silo records everything they do there, shows you what
-matters, and takes you back to any moment.
+Computers for agents, built on deterministic primitives. Run your usual agents and tools with full access inside isolated macOS and Linux computers on your machines, while Silo sits outside their reach with predictable, untamperable control, truth, secrets and recovery.
 
-## The shape
+## Why Silo exists
 
-1. **A computer.** Your agents work in one long-lived virtual machine on your device, called main.
-2. **The record.** Silo writes down every process, file change, connection and model call in it, seen from outside.
-3. **Going back.** Silo takes checkpoints on its own, and you restore one or continue from it in a fork.
-4. **Forks for the exception.** A fork is a copy of a computer for a risky try, then dropped or made main.
+Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the same environment the agent controls.
+
+- Asking for approval on every command cripples what an agent is for.
+- Running auto-mode asks an uncertain model to police itself inside your own laptop, making behavior unpredictable: blocking normal work, burning tokens and still getting tricked next to your files and keys.
+- Reading logs, hooks or summaries produced inside the agent's environment means relying on a system an agent with full access can alter, bypass or misreport.
+- Building guardrails, budgets or review checks upon any of that builds on sand, because nothing underneath holds ground truth or a real boundary.
+
+| | Probabilistic (guesses) | Deterministic (exact rules and facts) |
+|---|---|---|
+| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, self-summaries | In-guest hooks, local command allowlists |
+| **Outside** (agent cannot reach or alter) | External LLM judges watching logs | **Silo**: isolated computers with untamperable, deterministic primitives outside |
+
+Silo flips the model. Treat every agent as an untrusted tool, give it full access inside its own macOS or Linux computer with your usual tools so it can work without friction, and put deterministic, predictable guarantees strictly outside the network and virtual disk edges where nothing inside (not even `sudo`) can reach or alter them.
+
+The structural shift is the same one cryptographic primitives brought to systems that used to rely on self-reported trust. Instead of shipping one opinionated safety wrapper or asking you to trust what an agent claims, Silo provides the missing low-level primitives for isolation, untamperable observability and deterministic outside control. You can verify what actually happened yourself, and you, your agents or the community can build extensions and guardrails upon primitives that actually hold.
+
+## The primitives
+
+1. **Isolated computers.** Peer macOS and Linux virtual machines on your machines, created from base images or plain-text recipes. Run your usual agents and tools inside with full access, and nothing from your host enters unless you put it there.
+2. **An untamperable outside record.** Silo captures model calls and network traffic on the wire and file changes from virtual disk writes, keeping outside facts strictly separate from unverified inside reports and classifier opinions.
+3. **Outside rules and secrets.** Exact facts drive deterministic rules at the boundary (allow, hold or deny). Real secrets stay off the virtual machine, replaced by placeholders inside and swapped on outbound requests only to allowed hosts. Uncertain opinions and inside reports can trigger only protective precautions (hold, checkpoint, pause or alert) and can never grant access or destroy data.
+4. **Whole-machine checkpoints and forks.** Copy-on-write disk checkpoints cover files, packages, settings and local databases beyond Git. Restore a computer to a checkpoint, or fork any computer from a checkpoint to try risky work and drop it into the bin when done.
+5. **Unopinionated core, isolated extensions.** The core holds only mechanisms, never domain policy. Spend budgets, package-age rules, said-vs-done checks, deploy guards and custom checks run as extensions in their own isolated computers on top of the same record and boundary primitives.
 
 ## Status
 
-Silo is being rebuilt in the open, one feature at a time. The plan, and what is being built
-now, is on [the Workshop](https://silo.amontlabs.com/workshop). There is nothing to install yet.
+Silo is built in public, one feature at a time. The architecture, guarantees, decisions and roadmap live in [`plan/`](plan/README.md) and on [the Workshop](https://silo.amontlabs.com/workshop). There is nothing ready for production use yet.
 
-The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is
-kept at the tag `plan-2026-11-18`.
+The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
 
 ## Licence
 
 Silo is [MIT licensed](LICENSE).
+
+### Inlined linked README: `plan/`
+
+Source: https://github.com/amontlabs/silo/blob/main/plan/README.md
+
+# The plan
+
+The plan is the design of Silo, kept as small files: its vocabulary, what must always be true of
+it, the questions about it, and the features to build. The Workshop shows these files on the
+site. The owner says yes or no to each question and each feature in a conversation, where the
+agent writes the answer with `plan take` or `plan drop`.
+
+This page explains how the files work. To read the plan itself, use the tool: `plan` prints what
+is next, and `plan show <id>` prints one item with everything that applies to it.
+
+## The files
+
+```
+plan/
+  PRODUCT.md            what Silo is for, and what is true of every part of it
+  words.json            the words
+  principles.json       the principles
+  properties.json       the properties of the whole product
+  decisions/            the decisions about the whole product
+    <id>.json
+    <id>.md             the notes of that decision, optional
+  parts.json            the parts of the product
+  order.json            the stages, and in each stage its decisions and features in order
+  <part>/               one folder for each part
+    README.md           what the part is for, why it is designed this way, one example
+    properties.json     the properties of this part
+    decisions/
+    features/
+```
+
+## The lists hold what is settled
+
+| File | One item is | Example |
+|---|---|---|
+| `words.json` | a word: the one name of a concept, and what it means | `main` means "One long-lived computer where your agents work." |
+| `principles.json` | a principle: a sentence that every addition to Silo must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
+| `properties.json` | a property: a sentence that is always true of Silo, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
+
+A list holds only what the owner said yes to, and all of it is in force. Nothing in a list is a
+draft.
+
+The tool and the rest of this page call an item of a list a **statement**.
+
+## The entries hold what is asked and what gets built
+
+| Kind | One is | Example |
+|---|---|---|
+| Decision | one question about Silo, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
+| Feature | one thing Silo does, to build | `linux-desktop`: "A desktop in Linux computers." |
+
+Each decision and each feature is one file, named by its id. The tool and the rest of this page
+call either one an **entry**. An entry may have notes beside it, in `<id>.md`. They are plain
+prose: where the entry comes from, the options, what was found, and the owner's own words. Each
+part of the notes says whether it is the owner's or an agent's. A part that does not say is an
+agent's. The Workshop shows the notes to every visitor, so they name the owner by GitHub name,
+polarzero, and never write "the owner". "You" in them is the user of Silo, never the owner.
+
+The notes of an entry the owner has yet to decide start with a section `## The choice`. It gives
+one real case, the options with what each costs, and the option recommended. The recommended
+option is the entry's `answer`, or its `suggest` for a feature. An entry that agents decide has no
+such section.
+
+## How a statement gets into a list
+
+Nobody adds a statement by editing a list. An entry shows the statement under `sets`, and the tool
+writes it into the list when the owner says yes to that entry.
+
+Before the owner's yes, the decision `main-and-its-agents` reads:
+
+```json
+{
+  "asks": "Where do the user's agents work?",
+  "answer": "There is one main computer, and the user's agents live in it. Forks and fresh computers serve tasks.",
+  "sets": [
+    {
+      "in": "words",
+      "word": "main",
+      "means": "One long-lived computer where your agents work."
+    }
+  ]
+}
+```
+
+`plan take main-and-its-agents` then makes one commit. It adds the word to `words.json`. In the
+entry, it writes the verdict and replaces `sets` by `adds`, which keeps only the ids:
+
+```json
+{
+  "asks": "Where do the user's agents work?",
+  "answer": "There is one main computer, and the user's agents live in it. Forks and fresh computers serve tasks.",
+  "adds": [
+    "main"
+  ],
+  "verdict": "take"
+}
+```
+
+So each statement in a list is in the `adds` of exactly one taken entry, and `plan show main` names
+that entry.
+
+An entry changes or removes a statement that is in force in the same way:
+
+- An item of `sets` with the id of a statement already in a list replaces that statement.
+- `removes` lists the ids of the statements to delete.
+
+Each item of `sets` starts with `in`, the list it goes to: `words`, `principles`, `properties` or
+`<part>/properties`. The keys of the statement follow.
+
+The text of an entry may use a word that is not in `words.json` yet, when a decision with no
+verdict sets it. The word then has the meaning that decision gives it.
+
+## The owner's answer
+
+| `verdict` | Written by | Meaning |
+|---|---|---|
+| absent | | The owner has not answered. |
+| `take` | `plan take <id>` | Yes to exactly what the entry showed: its text, what it sets and what it removes. |
+| `drop` | `plan drop <id>` | No to what the entry showed. A no does not say what should be true instead. The entry stays in its file, and the tool skips it. |
+
+- A verdict is written only by these two commands, and only when the owner said so. The one exception is an
+  entry about how Silo is built: agents decide those, as `owners-part-on-engine` says, and write
+  the verdict with `plan take <id> --by agents` or `plan drop <id> --by agents`. The entry then
+  holds `"by": "agents"` beside its verdict, and the commit is named `Agents: take <id>` or
+  `Agents: drop <id>`. Only agents use `--by agents`, and only for such an entry.
+  - Agents never write a verdict on an entry the owner ruled on: one that, in any commit of the
+    merged history, held a verdict with no `by`, whether it still holds it or an edit took it away.
+    `--by agents` refuses it and `plan check` refuses an `Agents:` verdict on it. The way is a new
+    decision that names it in `replaces`; such a decision may be taken `--by agents`.
+  - Agents never write a verdict on an entry that sets, removes or adds a principle, a property or
+    a word. Those are the owner's, and a property's sentence is written by a person.
+  - Agents never decide a feature: `--by agents` refuses it and `plan check` refuses an `Agents:`
+    verdict on it. A feature is the owner's to decide.
+  - Agents write a verdict only where the whole history can be read. In a shallow clone, or when
+    the integration branch cannot be read, `--by agents` refuses and `plan check` refuses an
+    `Agents:` verdict it cannot verify; CI checks out the full history.
+  - The owner confirms what agents decided with the plain command: `plan take <id>` on an entry
+    agents took, `plan drop <id>` on one they dropped. It removes `by` and commits
+    `Owner: take <id>` or `Owner: drop <id>`; the Workshop then shows the verdict as the
+    owner's, and its History shows the confirmation.
+- An answer in an entry with no verdict is a proposal, and nobody has to follow it. When the
+  owner leans towards an answer without saying yes, write it as the entry's answer and say in the
+  notes that it is a lean.
+- "Not now" is not a verdict. The entry moves to a later stage, as "The order" says below.
+- When the owner says yes to part of an entry, split the entry first. One entry holds the part the
+  owner agreed to, and is taken. The other holds the rest, and keeps no verdict.
+- A verdict is for the text the owner saw. When you change the question, answer, name,
+  description, `replaces`, `sets` or `removes` of an entry that has a verdict, remove the verdict
+  in the same edit, so that the owner answers the new text.
+
+## Changing what was taken
+
+A taken decision stays in the plan, and so does a built feature. What it settled is changed by a
+later decision. Anyone who thinks a taken decision should change says so to the owner, as
+[`AGENTS.md`](../AGENTS.md) asks. When the owner agrees, the change is made as follows.
+
+To change one statement that is in force, add a decision that sets the same id with the new
+text, or that removes it. When the owner takes it, the id moves from the `adds` of the old entry
+to the `adds` of the new one. The old entry stays taken. If it is a decision that would be left
+with no answer and no statement, the take asks that the new decision name it in `replaces`.
+
+To change what a whole decision settled, add a decision that names it in `replaces`. The new
+decision sets again or removes every statement the old one added. When the owner takes it, the
+tool writes `replaced_by` in the old decision, which keeps its file and its notes. The tool shows
+it as replaced, and it is no longer in force.
+
+A decision is replaced by one decision only. To change it again, replace the decision that
+replaced it.
+
+A taken decision that added no statement and replaces nothing can be reversed directly, with
+`plan drop`.
+
+## What an entry needs
+
+`needs` lists the entries that must be done before this one. A decision is done when it is taken,
+and a feature when it is built. A replaced decision still counts as done.
+
+- A decision can be taken only after the decisions it needs.
+- A feature can be taken before what it needs is done. It then waits to be built.
+- A feature is being built when `started` holds the day its build started. The check accepts
+  that only when the feature is taken, everything it needs is done, and the day is not later than
+  `built`.
+- A feature is built when `built` holds the date. The check accepts that only when the feature is
+  taken, everything it needs is done, and each property it added has an `at` that names an
+  existing file. `built` does not need `started`.
+- Whoever starts the build of a feature writes `started` by hand, and whoever finishes it writes
+  `built` by hand. The one command that touches either is `plan drop`: only a taken feature holds
+  `started`, so on a feature being built it removes `started` in the same write as the verdict, and
+  says so.
+
+## The order
+
+`order.json` lists the stages, first to last. Each stage lists its entries in the order they are
+dealt with, and every entry is in exactly one stage.
+
+- The owner is shown the first entry with no verdict.
+- An entry comes after everything it needs. A new entry also goes next to the entries on the same
+  topic.
+- An entry that is not for now moves to a later stage: move its id to the end of that stage, and
+  commit the edit.
+- Features are ordered with the most certain and most useful first, so that the features built so
+  far always make a product, wherever the building stops.
+
+## Parts
+
+`parts.json` lists the parts of the product. Each has an `id`, a `title` and a `line`, and a
+folder named by its id.
+
+A part's `README.md` says what the part is for and why it is designed this way, and gives one
+example. It names statements by their id and does not repeat them. `PRODUCT.md` does the same for
+the whole product.
+
+A part may have the same id as the word it is about (`record`, `boundary`, `engine`). `plan show`
+on that id prints the part, with the word's meaning.
+
+When a part's `line` changes, look at its place on the Workshop's map in
+`website/src/workshop/map.ts`; the site's build stops on what it can check there, such as a title
+wider than its box or a wire that rests on a decision no longer in force.
+
+## Working on the plan
+
+- Before you add an entry, search `plan/` for one that asks the same thing. When an entry with no
+  verdict already covers your question, edit it or split it. Do not add a second entry.
+- Apart from a verdict, every change to the plan is an edit of its files. Check it with
+  `plan check`, and commit it with a subject that starts with `Plan:`.
+- Commit your edits before a verdict: `plan take` and `plan drop` refuse while `plan/` has
+  uncommitted changes.
+- The owner's yes to a statement is for its text: a word's `means`, a principle's `says` and
+  `asks`, a property's `says`. A property's `check`, `at` and `from` are not part of that yes.
+  Whoever builds the check edits them in the list. A word's `not` is not part of it either, and
+  is edited in the list too.
+- A list file is created by the first take that adds a statement to it. An empty list has no file.
+
+## Reference
+
+### Ids
+
+An id is made of lowercase letters, digits and hyphens. A word's id is the word in lower case,
+with a hyphen for each space: `tool call` has the id `tool-call`. No two of the plan's words,
+principles, properties, decisions and features share an id.
+
+### Keys
+
+Keys are written in this order. A key in brackets is optional: when it has no value, leave it out.
+
+| Kind | Keys |
+|---|---|
+| Word | `word`, `means`, [`not`] |
+| Principle | `id`, `says`, `asks`, [`known_as`], [`why`] |
+| Property | `id`, `says`, `kind`, [`from`], `check`, [`at`] |
+| Decision | `asks`, [`answer`], [`needs`], [`replaces`], [`sets`], [`removes`], [`adds`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`replaced_by`] |
+| Feature | `name`, `what`, [`needs`], [`sets`], [`removes`], [`adds`], [`keeps`], [`surfaces`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`started`], [`built`] |
+
+- `not`: the words not to write when you mean this word. A writer would naturally reach for them,
+  and they would be wrong there. No check looks for them, so a listed word keeps its everyday
+  meaning. [`guides/engineering.md`](../guides/engineering.md) says which words belong in the
+  list.
+- `known_as`: the principle's standard name.
+- `kind`: `safety` (something that never happens), `liveness` (something that always ends up
+  happening) or `measured` (a number we commit to).
+- `check`: one or more of `types`, `bounded exhaustive test`, `simulator`, `hostile test`,
+  `live check`, `benchmark`, `test`, `assertion`. `bounded exhaustive test` is a test that runs the
+  real code on every possible sequence of calls up to a length.
+- `surfaces`: where the feature shows, as `{ "app", "cli" }`: its place in the app and its
+  command.
+- `suggest`: what is recommended to the owner, as `{ "verdict", "why" }`. A recommended answer to
+  a decision goes in `answer`.
+- `suggested_in`: the number of the visitor's suggestion the entry came from.
+- `by`: who wrote the verdict, when it was not the owner: only `agents`, and only beside a
+  `verdict`. No `by` means the owner. `plan take --by agents` and `plan drop --by agents` write it.
+- `replaced_by`: the id of the decision that replaced this one. `plan take` writes it.
+- `sets` and `removes` exist only before a take, and `adds` only after it. `replaces` stays.
+
+### Links
+
+These keys hold ids of other items, or paths. The check refuses an id that does not exist.
+
+| Key | Written on | Holds | Meaning |
+|---|---|---|---|
+| `needs` | a decision or a feature | decisions and features | What must be done first. |
+| `replaces` | a decision | taken decisions | The decisions it takes the place of. |
+| `replaced_by` | a replaced decision | one decision | The taken decision that names it in `replaces`. |
+| `adds` | a taken decision or feature | statements | The statements in force that its take wrote into the lists. |
+| `keeps` | a feature | properties | The properties it must not break. |
+| `from` | a property | one principle | The principle the property follows from. The check notes a property that has none. |
+| `at` | a property | paths of files | The files of its checks, once they exist. Silo promises a property in public only when its checks pass. |
+
+### States
+
+The tool gives each entry a state internally. On the public Workshop, features show as Built,
+Building, their release target (such as v0.1), or Planned; guarantees show as Validated or Not yet;
+and decisions show as Decided or Open (`workshop-state-words`). `by` changes no state.
+
+| Kind | State | When | The Workshop says |
+|---|---|---|---|
+| Decision | `open` | No verdict, no `answer` and nothing under `sets`. | Open |
+| | `answered` | No verdict, and an `answer` or something under `sets`. | Open |
+| | `taken` | Taken, and not replaced. | Decided |
+| | `replaced` | Taken, and `replaced_by` names the decision that replaced it. It is no longer in force. | Replaced |
+| | `dropped` | The verdict. | Dropped |
+| Feature | `undecided` | No verdict. | Release target (v0.1) or Planned |
+| | `taken` | Taken, not started, and something it needs is not done. | Release target (v0.1) or Planned |
+| | `ready` | Taken, not started, and everything it needs is done. | Release target (v0.1) or Planned |
+| | `building` | Taken, and `started` holds the date. | Building |
+| | `built` | `built` holds the date. | Built |
+| | `dropped` | The verdict. | Dropped |
+
+### The tool
+
+`plan` is `tools/plan/bin/plan`.
+
+| Command | What it does |
+|---|---|
+| `plan` | Prints what is next: the first entry with no verdict, the features being built, the features ready to build, and the features that wait, each with what it waits for. |
+| `plan show <id>` | Prints one entry or one statement, with what it links to and what applies to it. This is the brief for whoever works on it. With the id of a part, it prints what is next in that part. |
+| `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `Agents: take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
+| `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `Agents: drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
+| `plan check` | Checks that the plan's files fit together. The merge gate and the site's build run it. |
 
 ---
 
@@ -1360,25 +1698,21 @@ The install build compiles ZEVM's Node-API addon from the sibling Zig sources. `
 mise exec -- node scripts/factory/build-native.mjs
 ```
 
-By default, `createZevmEngine()` and `createMemoryClient()` load `@evmts/zevm`'s native Node-API addon in Node.js (`>= 22.12`) and automatically fall back to `@evmts/zevm/browser`'s compiled `zevm.wasm` reactor in browsers and edge runtimes. You can also force WASM anywhere with `{ wasm }` (raw bytes, `WebAssembly.Module`, or `true`), use `createWasmBackend()`, or plug in any custom `{ rpc(json), close() }` backend:
+With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` use the native Node-API addon in Node.js (`>= 22.12`) and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
 
 // Zero-config: native Node-API in Node.js, compiled ZEVM WASM in browsers
 const client = createMemoryClient()
-
-// Explicit pre-loaded WASM bytes or WebAssembly.Module (Node, Workers, custom bundlers)
-const wasmClient = createMemoryClient({ wasm: wasmBytes })
-
-// Custom JSON-RPC backend without loading @evmts/zevm
-const customClient = createMemoryClient({
-	backend: {
-		rpc: (json) => wasmEvm.rpc(json), // returns string | null | Promise<string | null>
-		close: () => wasmEvm.close(),
-	},
-})
+try {
+	console.log(await client.getBlockNumber())
+} finally {
+	await client.tevmClose()
+}
 ```
+
+For runtimes or bundlers that require explicit asset loading, pass the reactor bytes or a compiled `WebAssembly.Module` as the `wasm` option. See the [WASM backend options](packages/node/README.md#browsers-and-wasm) for `createWasmBackend()` and custom JSON-RPC backends.
 
 ## In-memory client
 
@@ -1488,6 +1822,147 @@ TEVM is built publicly on **Smithers Cloud** with two-way GitHub mirroring:
 - **Engineering Wiki & Mythical History**: [`.smithers/wiki/README.md`](.smithers/wiki/README.md) (Obsidian-compatible) and [`.smithers/history/MYTHICAL.md`](.smithers/history/MYTHICAL.md)
 - **LLM Documentation Index**: `docs/node/public/llms.txt` (`https://node.tevm.sh/llms.txt`)
 
+### Inlined linked README: WASM backend options
+
+Source: https://github.com/evmts/tevm-monorepo/blob/main/packages/node/README.md
+
+# @tevm/node
+
+A thin serialized JSON-RPC wrapper around [ZEVM](https://github.com/evmts/zevm) with pluggable native and WASM EVM backend support. By default it delegates execution and node state to `@evmts/zevm`'s `NativeNode` (Voltaire + Guillotine Mini), or accepts any `{ rpc(json), close() }` sync/async `backend` (such as a WASM-based EVM) without loading native bindings or any Node built-in.
+
+```js
+import { createZevmEngine } from '@tevm/node'
+
+// Default: native ZEVM Node-API backend
+const engine = createZevmEngine()
+try {
+	console.log(await engine.request({ method: 'eth_chainId' }))
+} finally {
+	await engine.close()
+}
+
+// Pluggable: WASM EVM or custom JSON-RPC backend (never loads @evmts/zevm native addon)
+const wasmEngine = createZevmEngine({
+	backend: {
+		rpc: async (json) => wasmInstance.rpc(json),
+		close: () => wasmInstance.free(),
+	},
+})
+```
+
+`rpc` accepts raw JSON including batches and notifications. `request` throws `NativeRpcError` with the backend code and data, and rejects with a `TypeError` when the request is not an object with a string `method`. Close releases the underlying native or WASM handle. See the [migration guide](../../docs/native-engine-migration.md) for configuration and native build requirements.
+
+`request` writes `jsonrpc` and `id` itself. A backend reply must be a JSON-RPC 2.0 response whose `id` matches the request; anything else rejects as a transport fault, not a `NativeRpcError`.
+
+## Options
+
+| Option       | Type                                                              | Behavior                                                                                                                  |
+| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `chainId`    | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                |
+| `common`     | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                         |
+| `mining`     | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                         |
+| `fork`       | `{ url: string; blockNumber?: number }`                           | Fork upstream state. Pin `blockNumber` for stable reads.                                                                  |
+| `backend`    | `{ rpc(json), close() }`                                          | Custom JSON-RPC backend that replaces `@evmts/zevm`. Mutually exclusive with `wasm`.                                      |
+| `wasm`       | `boolean \| ArrayBuffer \| ArrayBufferView \| WebAssembly.Module` | Force `@evmts/zevm/browser`'s compiled WASM backend (`true` or bytes/module), or disable auto-WASM in browsers (`false`). |
+| `consoleLog` | `boolean \| (message, raw) => void`                               | Print Solidity `console.log` output. Disabled by default.                                                                 |
+
+With an injected `backend`, the backend owns its chain ID. When `chainId` or `common` is also given, the engine calls `eth_chainId` during initialization and `ready()` rejects on a mismatch. A backend without `eth_chainId` (`-32601`) is not checked.
+
+## Events
+
+`engine.events` is a zero-dependency emitter with `on`, `once`, `off`, `removeListener`, `removeAllListeners`, `emit` and `listenerCount`. It is not a `node:events` `EventEmitter`.
+
+| Event        | Payload                                  | Emitted                                                                           |
+| ------------ | ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `request`    | `{ method, params? }`                    | Before each `request()` dispatch.                                                 |
+| `response`   | `{ request, result }`                    | After each successful `request()`.                                                |
+| `block`      | `eth_getBlockByNumber` result            | For each block mined after the listener subscribed.                               |
+| `consoleLog` | `{ message, signature, calldata, args }` | For each decoded Solidity `console.log` call. Requires `consoleLog`.              |
+| `error`      | the thrown value                         | When observer work fails. See below.                                              |
+| `close`      | none                                     | Once, when the engine closes or initialization fails. Listeners are then removed. |
+
+Listeners are observers. A throwing listener, a throwing `consoleLog` handler, a failed console log drain and a failed block fetch never replace an RPC result and never mask a revert error. The failure is emitted as an `error` event, and dropped when there is no `error` listener. A listener or `consoleLog` handler that returns a rejecting promise is reported the same way and never causes an unhandled rejection. `request` and `response` listeners receive copies of the payload: mutating one changes neither the dispatched request nor the caller's result.
+
+A backend response must be JSON-RPC 2.0 with exactly one of `result` and `error`, and `error` must be an object with an integer `code` and a string `message`. Anything else rejects the request as a transport fault instead of a `NativeRpcError`.
+
+While a `block` listener is subscribed, the engine polls every 50 ms and runs at most one poll at a time. A block that the backend reports as `null` is retried by the next poll. When more than 64 blocks appear between two polls, only the tip block is emitted.
+
+## Solidity `console.log`
+
+```js
+const engine = createZevmEngine({
+	// `true` prints with console.log. A function receives each message instead.
+	consoleLog: (message, { calldata, args }) => console.log(`[sol] ${message}`),
+})
+engine.events.on('consoleLog', ({ message, signature, calldata, args }) => {
+	// signature: 'log(string,uint256)', args: ['balance: %d', 42n], message: 'balance: 42'
+})
+engine.events.on('error', (error) => console.error('observer failed', error))
+```
+
+The engine drains captured calls with `tevm_drainConsoleLogs` after `eth_call`, `eth_estimateGas`, `eth_sendTransaction` and `eth_sendRawTransaction`, through both `request` and `rpc`, and also after a reverted call. Messages follow Node's `util.format`: `%s`, `%d`, `%i`, `%f`, `%o` and `%%`. A backend without `tevm_drainConsoleLogs` produces no messages.
+
+## Browsers and WASM
+
+`@tevm/node` has no static Node built-in import and bundles cleanly with `platform: 'browser'`.
+
+- **Zero-config in browsers and workers**: when `@evmts/zevm` is installed, calling `createZevmEngine()` outside Node.js automatically loads `@evmts/zevm/browser`'s compiled `zevm.wasm` reactor during initialization:
+
+```js
+import { createZevmEngine } from '@tevm/node'
+
+// Works with zero configuration in browsers (WASM) and Node.js (native Node-API)
+const engine = createZevmEngine({ chainId: 31337 })
+try {
+	console.log(await engine.request({ method: 'eth_chainId' }))
+} finally {
+	await engine.close()
+}
+```
+
+- **Explicit WASM anywhere (Node.js, Bun, Deno, Cloudflare Workers, custom asset URLs)**: pass `wasm` bytes or a compiled `WebAssembly.Module`, or build a backend directly with `createWasmBackend`:
+
+```js
+import { createWasmBackend, createZevmEngine } from '@tevm/node'
+
+// Option 1: pass pre-loaded WASM bytes or a WebAssembly.Module directly
+const engine = createZevmEngine({ wasm: wasmBytes })
+
+// Option 2: construct the reusable ZevmBackend explicitly
+const backend = await createWasmBackend({ chainId: 31337, wasm: wasmBytes })
+const customEngine = createZevmEngine({ backend, chainId: 31337 })
+```
+
+- **Custom JSON-RPC backend**: pass any `{ rpc(json), close() }` object without loading `@evmts/zevm` at all:
+
+```js
+import { createZevmEngine } from '@tevm/node'
+
+const engine = createZevmEngine({
+	backend: {
+		rpc: (json) => wasmNode.rpc(json), // string | null, sync or async
+		close: () => wasmNode.free(),
+	},
+})
+```
+
+`rpc` receives one raw JSON-RPC 2.0 string (single request, batch or notification) and returns the JSON response, or `null` for a notification. The native addon `@evmts/zevm` is an optional dependency, loaded through `process.getBuiltinModule('node:module')` in Node.js (>= 22.12) when neither `backend` nor `wasm` is given. Pass `wasm: false` outside Node.js to opt out of automatic WASM loading.
+
+## Mainnet hardfork rules
+
+With `chainId: 1`, pending transactions follow the mainnet hardfork schedule.
+From Osaka (timestamp 1764798551), a declared transaction gas limit above
+16,777,216 is rejected with `NativeRpcError.code === -32000`. This applies to
+submission and signing, independently of the block gas limit. Non-validating
+simulations retain their simulation gas bound.
+
+The same Osaka activation changes ModExp (`0x05`): each declared operand is
+limited to 1,024 bytes and EIP-7883 pricing starts at 500 gas. Calls with
+oversized operands or insufficient forwarded gas fail. Earlier pending block
+contexts retain Prague behavior. These rules require the companion native addon
+built from the matching Voltaire/Guillotine Mini/ZEVM source; the JavaScript
+wrapper delegates execution to that addon.
+
 ### Inlined linked README: `.smithers/wiki/README.md`
 
 Source: https://github.com/evmts/tevm-monorepo/blob/main/.smithers/wiki/README.md
@@ -1576,6 +2051,8 @@ Each opcode handler is a `preserve_none` tailcall (`@call(.always_tail, ...)`, n
 
 ## Benchmarks
 
+See [evm2 stable and nightly on Linux](https://guillotine.tevm.sh/guides/evm2-stable-nightly) for paired warm and cold results across all 25 microbenchmarks and the 100-block replay.
+
 ### Cross-EVM apples-to-apples suite (`bench/compare/`)
 
 Reproducible, **in-process** comparison (zero CLI startup overhead, 0-tolerance gas + byte-for-byte output differential gate across all 25 workloads and 12 engine configs; 21 fixtures verbatim from `alloy-rs/evm2` + 4 hot loops) on Apple M3 Max (macOS arm64, Zig `0.17.1` `preserve_none` + fusions, Rust `1.100.0`, Apple Clang `17.0.0`, Go `1.26.0`):
@@ -1630,10 +2107,12 @@ Offline replay of 100 contiguous Ethereum mainnet blocks against cached pre-stat
 Reproduce locally:
 
 ```console
-$ zig build bench                                             # in-repo ReleaseFast suite
-$ ./bench/compare/build-all.sh && node bench/compare/run.mjs  # 25-workload × 12-config cross-EVM suite
+$ zig build bench                                            # in-repo ReleaseFast suite
+$ rustup toolchain install 1.100.1 nightly-2026-11-28 --profile minimal --no-self-update
+$ ./bench/compare/build-all.sh && node bench/compare/run.mjs  # 25-workload cross-EVM suite
 $ ETHEREUM_RPC_URL=https://... node bench/blocks/fetch.mjs --start 26498000 --count 100
-$ node bench/blocks/run-all.mjs --iterations 5 --warmup 1     # 6-EVM single-threaded 100-block leaderboard
+$ node bench/build-evm2.mjs blocks
+$ node bench/blocks/run-all.mjs --iterations 5 --warmup 1     # single-threaded 100-block replay
 $ zig build bench-blocks -- --threads 8 --iterations 5 --warmup 1  # opt-in deterministic Block-STM replay
 ```
 
@@ -1852,8 +2331,10 @@ Reproducible, in-process cross-EVM benchmark harness comparing **Guillotine** ag
 From the repository root:
 
 ```sh
+# Install the pinned interpreter toolchains alongside your existing default
+rustup toolchain install 1.100.1 nightly-2026-11-28 --profile minimal --no-self-update
+
 # 1. Fetch canonical workloads & build all engine binaries
-chmod +x bench/compare/build-all.sh
 ./bench/compare/build-all.sh
 
 # 2. Run the full suite (warm + cold + jit) sequentially on an idle machine
@@ -1861,13 +2342,65 @@ node bench/compare/run.mjs
 
 # 3. Filter to a subset or single mode
 node bench/compare/run.mjs --filter snailtracer --modes warm,jit
-node bench/compare/run.mjs --modes warm --engines guillotine,evm2,revm,evmone-advanced
+node bench/compare/run.mjs --modes warm --engines guillotine,evm2,evm2-nightly,revm,evmone-advanced
+
+# Build and measure only the two evm2 interpreters, using the checked-in workloads
+node bench/build-evm2.mjs compare
+node bench/compare/run.mjs --engines evm2,evm2-nightly --modes warm,cold --output-dir bench/compare/results
 ```
 
 Outputs are written to:
 - `bench/compare/results/latest.json` — full machine-readable dataset (including raw per-sample timings and environment provenance; gitignored)
-- `bench/compare/RESULTS.md` — Markdown comparison tables and differential verification audit
-- `bench/compare/report.html` — self-contained interactive HTML report
+- `bench/compare/results/RESULTS.md` — Markdown comparison tables and differential verification audit
+- `bench/compare/results/report.html` — self-contained interactive HTML report
+
+The checked-in [Markdown](RESULTS.md) and [HTML](report.html) reports record the historical Apple M3 Max run. The [Linux evm2 interpreter results](../../docs/public/benchmarks/evm2-linux.md) give paired timings and build provenance.
+
+## evm2 interpreter builds
+
+Both runners use evm2 `e80df9c46a8240b056a076ab930b1c5ecf7f1e47`, locked dependencies and the same native release flags. The build checks Cargo's active evm2 cfg before writing a receipt for each executable.
+
+| Compiler and interpreter | Dispatch cfg | Executable |
+| --- | --- | --- |
+| evm2 stable (Rust 1.100.1, native 64-bit auto selection) | `dispatch_packed` | `bench/compare/bin/compare-evm2-stable` |
+| evm2 nightly (nightly-2026-11-28, explicit tail-call selection) | `tco` | `bench/compare/bin/compare-evm2-nightly` |
+
+The report checks exit status, gas and complete return bytes across both variants for each workload and mode. The stable results keep the `evm2` key and remain the `*_vs_evm2` baseline. LLVM JIT uses its own `compare-evm2-jit` executable and the `evm2-jit` key.
+
+| Command | Missing nightly toolchain or binary | Stable/nightly mismatch |
+| --- | --- | --- |
+| `node bench/compare/run.mjs` (no `--engines`) | `evm2-nightly` is reported unavailable; exit status unaffected | Marked on the `evm2-nightly` row; exit status unaffected |
+| `--engines` naming both `evm2` and `evm2-nightly` | Exit 1, with the reason in the report | Exit 1, with the reason in the report |
+
+`build-evm2.mjs` also requires Cargo's resolved profile for evm2 and the runner to be `opt-level` 3 with debug assertions and overflow checks off, and records it as `cargo_profile` in each receipt. Cargo's JSON does not report `lto`, `codegen-units` or `panic`; those come from the `--config` flags the script passes.
+
+## Publishing a measured Linux run
+
+The published report is generated from four gzip receipt files committed in [`docs/public/benchmarks/evm2-evidence/`](../../docs/public/benchmarks/evm2-evidence/) and served at `/benchmarks/evm2-evidence/<name>`:
+
+| File | Contents |
+| --- | --- |
+| `env.json.gz` | Run start, host, CPU, manifest and bundle digests, measured binary digests |
+| `compare.jsonl.gz` | One row per micro invocation, with the runner's echoed identity and JIT flag as `runner` |
+| `blocks.jsonl.gz` | One row per replay invocation, with the original block summary as `raw` |
+| `provenance.json.gz` | Finish time, host, settings, run counts, workload digests and build receipts |
+
+The receipts must not contain host-specific paths. The importer refuses home, temp, `/proc` and cgroup paths. Record any normalization of the original receipts, and the original SHA-256 values, in `provenance.json` before packing.
+
+```sh
+# 1. Gzip the owner's plain receipt directory into the evidence directory (refuses to overwrite)
+node bench/evm2-publish.mjs --pack <receipt-dir>
+
+# 2. Import the evidence and regenerate the JSON, Markdown, HTML and guide
+node bench/evm2-publish.mjs --write
+
+# 3. Verify the digests and freshness, as CI and docs prebuild do
+node bench/evm2-publish.mjs --check
+```
+
+`--write` writes `docs/public/benchmarks/evm2-linux.{json,md,html}` and `docs/src/pages/guides/evm2-stable-nightly.mdx`. The importer verifies complete stable/nightly pairs before aggregating. It excludes CPU-affinity failures by round for both variants and calculates each variant's median from its own accepted runs. Each evidence entry records the SHA-256 of the served gzip file and of its decompressed contents.
+
+`--check` fails when an evidence file is missing, is a link, sits outside `benchmarks/evm2-evidence/`, is not gzip or does not match its recorded digests, and when any generated file differs from a fresh import. To check a download, compare `sha256sum <file>` with the first digest and `gzip -dc <file> | sha256sum` with the second.
 
 ## Notes on Platform & Engine Specifics
 

@@ -17,8 +17,8 @@
       "description": "Codex computer use, decoupled from the app, for usage inside any harness.",
       "language": "JavaScript",
       "languageColor": "#f1e05a",
-      "stars": 2590,
-      "forks": 181
+      "stars": 2600,
+      "forks": 182
     },
     {
       "name": "evmstate",

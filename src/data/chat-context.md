@@ -81,7 +81,7 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2603
+Stars: 2609
 Forks: 181
 
 ## evmstate
@@ -3198,7 +3198,7 @@ Source: https://github.com/evmts/guillotine
 
 An Ethereum Virtual Machine written in Zig, built around a register-passing tailcall dispatch engine.
 
-**Status**: `v0.1.1` (Beta). Passes 100% of official Ethereum Execution Spec Tests (`66,652 / 66,652`, Frontier through Osaka, fusions on and off), `116,384 / 116,384` Zig↔Lean 4 differential fuzz vectors, `55` `#audit_proof`-audited Zean direct Zig `0.17.1` AIR → Lean `4.35.0` theorems (24 real Zig kernels), `78 / 78` SMT proofs, and `19 / 19` LLVM IR proofs.
+**Status**: `v0.1.1` (Beta). Passes 100% of official Ethereum Execution Spec Tests (`66,652 / 66,652`, Frontier through Osaka, fusions on and off), `116,384 / 116,384` Zig↔Lean 4 differential fuzz vectors, `55` `#audit_proof`-audited Zean direct Zig `0.17.1` AIR → Lean `4.35.0` theorems (24 real Zig kernels), `129` hand-authored Lean 4 theorems across `9` `GuillotineVerify` modules, `101 / 101` SMT proofs (`132` source pins), and `23 / 23` LLVM IR proofs.
 
 ## How does it work?
 
@@ -3209,15 +3209,15 @@ Each opcode handler is a `preserve_none` tailcall (`@call(.always_tail, ...)`, n
 ### Features
 
 - **Full mainnet hardfork coverage**: Frontier through Prague/Pectra and Osaka/Fusaka (EIP-7702, EIP-7623, EIP-4844, EIP-2537 BLS12-381, EIP-2935, EIP-7951 P256VERIFY, EIP-7610, Osaka CLZ & ModExp).
-- **Base & OP Stack L2 execution**: Bedrock through Jovian (`src/layer2/`) running on fork-configured Guillotine `Evm` instances, including EIP-2930 access lists, EIP-7702 authorization lists on Isthmus/Jovian, L1 data fees, operator fees, and deposit transactions.
-- **Fast native precompiles**: Pure-Zig GLV + 5×62-bit Safegcd secp256k1 `ECRECOVER` (`26.6 µs`), hardware-accelerated `SHA256` (`0.96 µs`), CIOS-squaring `MODEXP` (`945 µs`), pure-Zig BN254 multi-Miller loop (`459 µs`), all 7 EIP-2537 BLS12-381 ops directly on `blst` (`3.67 µs`), KZG 4844 via `c-kzg-4844`, ARMv8.2 SHA3 Keccak, and SIMD calldata token counting.
-- **Dual Lean `4.35.0` formal verification (Zean + Lean 4) + SMT + LLVM IR**: Direct Zig `0.17.1` AIR → Lean 4 proofs via **Zean** (`verify/zean/`, `verify/lean/GuillotineZean/`, 24 real functions / 55 `#audit_proof`-audited theorems), hand-authored Lean 4 models & executable spec (`verify/lean/GuillotineVerify/`, `GuillotineSpec/`), 116,384-vector Zig↔Lean differential fuzzer, 78 fail-closed SMT theorems (`verify/smt/`), and `ReleaseFast` LLVM IR equivalence & poison/UB checking (`verify/llvm/`).
-- **Four supported surfaces**: Native Zig package (`dep.module("evm")`), C ABI (`libguillotine_ffi` + `sdks/c/include/guillotine.h`), EVMC v12 (`zig build evmc`), and TypeScript SDK (`@tevm/guillotine`, Node.js ≥ 20 Node-API + Bun ≥ 1.1 FFI, `341 / 341` tests).
-- **Three-Tier Adaptive Execution & Deterministic Block-STM**: Tier 0 zero-allocation cold baseline interpreter with backward-jump OSR (`src/frame/baseline_interpreter.zig`), Tier 1 single-pass `preserve_none` fused dispatch (`src/preprocessor/dispatch.zig`), Tier 2 zero-LLVM native AArch64 + x86_64 JIT (`src/jit/`), and opt-in deterministic Block-STM parallel block execution (`src/block/`). See [`docs/performance/THREE-TIER-EXECUTION.md`](docs/performance/THREE-TIER-EXECUTION.md).
+- **Base, OP Stack & Arbitrum L2 execution**: Base & OP Stack (Bedrock through Jovian) plus experimental Arbitrum Nitro (`src/layer2/`) running on fork-configured Guillotine `Evm` instances, including EIP-2930 access lists, EIP-7702 authorization lists on Isthmus/Jovian, L1 data fees, operator fees, and deposit transactions.
+- **Fast native precompiles**: Pure-Zig GLV + 5×62-bit Safegcd secp256k1 `ECRECOVER` (`26.6 µs`), hardware-accelerated `SHA256` (`0.96 µs`), CIOS-squaring `MODEXP` (`945 µs`), pure-Zig BN254 multi-Miller loop (`459 µs`), all 7 EIP-2537 BLS12-381 ops directly on `blst` (`3.67 µs`), custom `<0.3 ms` `blst` KZG 4844 point-evaluation verifier with lazy setup init, pluggable assembly-backed `aws-lc-rs` `P256VERIFY` (`0x100`) with pure-Zig fallback, ARMv8.2 SHA3 Keccak, opt-in 131k-entry `KeccakCache` (`EvmConfig.enable_keccak_cache`), and SIMD calldata token counting.
+- **Dual Lean `4.35.0` formal verification (Zean + Lean 4) + SMT + LLVM IR**: Direct Zig `0.17.1` AIR → Lean 4 proofs via **Zean** (`verify/zean/`, `verify/lean/GuillotineZean/`, 24 real functions / 55 `#audit_proof`-audited theorems), hand-authored Lean 4 models & executable spec (`verify/lean/GuillotineVerify/` — 9 modules / 129 theorems, `GuillotineSpec/` — 9 modules), 116,384-vector Zig↔Lean differential fuzzer, 101 fail-closed SMT theorems across 132 source pins (`verify/smt/`), and 23 `ReleaseFast` LLVM IR equivalence & poison/UB proofs (`verify/llvm/`).
+- **Four supported surfaces**: Native Zig package (`dep.module("evm")`), C ABI v4 (`libguillotine_ffi` + `sdks/c/include/guillotine.h`), EVMC v12 (`zig build evmc`), and TypeScript SDK (`@tevm/guillotine`, Node.js ≥ 20 Node-API + Bun ≥ 1.1 FFI, `353` Bun tests + Node.js E2E + N-API parity).
+- **Three-Tier Adaptive Execution & Deterministic Block-STM**: Tier 0 zero-allocation `preserve_none` TCO cold baseline interpreter (`src/frame/tco_tier0.zig`, `baseline_interpreter.zig`), Tier 1 block-by-block `preserve_none` fused dispatch (`src/frame/block_schedule.zig`, `src/preprocessor/dispatch.zig`), Tier 2 zero-LLVM native AArch64 + x86_64 JIT (`src/jit/`), and opt-in deterministic Block-STM parallel block execution (`src/block/`). See [`docs/performance/THREE-TIER-EXECUTION.md`](docs/performance/THREE-TIER-EXECUTION.md).
 
 ## Benchmarks
 
-See [evm2 stable and nightly on Linux](https://guillotine.tevm.sh/guides/evm2-stable-nightly) for paired warm and cold results across all 25 microbenchmarks and the 100-block replay.
+Explore interactive live charts and full cross-EVM results at **[benchmarks.tevm.sh](https://benchmarks.tevm.sh)**, and see [evm2 stable and nightly on Linux](https://guillotine.tevm.sh/guides/evm2-stable-nightly) for paired warm and cold results across the microbenchmarks and 100-block replay.
 
 ### Cross-EVM apples-to-apples suite (`bench/compare/`)
 
@@ -3236,9 +3236,26 @@ Reproducible, **in-process** comparison (zero CLI startup overhead, 3 interleave
 
 - **Cold first-run (`#1` on 25 / 25 workloads on both Apple M3 Max and Linux x86_64):** Apple M3 Max **`2.68×`** geomean vs `revm` / **`2.19×`** vs `evm2` (`seaport` **`1.04 µs`**, `fiat_token` **`875 ns`**, `uniswap_v3_pool` **`13.50 µs`**, `snailtracer` **`28.90 ms`**); Linux x86_64 (`AMD EPYC 7443P`, pinned CPU 28) **`2.50×`** vs `revm` / **`1.68×`** vs `evm2-nightly-tco` (`--cfg tco`) / **`1.96×`** vs `evm2-stable-packed`.
 - **Linux x86_64 warm interpreter (`#1` on 25 / 25 workloads):** **`2.33×`** geomean vs `revm` / **`1.68×`** vs `evm2-nightly-tco` / **`2.02×`** vs `evm2-stable-packed` (`loop_staticcall` **`22.49 µs`** vs `evmone-baseline` `44.66 µs` and `evm2-nightly-tco` `50.71 µs`).
-- **Tier 2 Native JIT on Apple M3 Max (`guillotine-jit`, zero LLVM, `#1` on 25 / 25 vs `evm2-jit` LLVM 23 & `revmc` LLVM 22):** `snailtracer` **`11.54 ms`** (`461 µs` compile vs `revmc` `19.29 ms` / `6.18 s` and `evm2-jit` `20.10 ms` / `1.72 s`), `burntpix` **`6.53 ms`** (`909 µs` compile vs `evm2-jit` `7.57 ms` / `2.11 s`), `uniswap_v3_pool` **`2.25 µs`** (`896 µs` compile vs `revmc` `5.54 µs` / `1.44 s`), `curve_stableswap` **`16.96 µs`** (`108 µs` compile vs `revmc` `23.54 µs` / `337 ms`), `erc20_transfer` **`3.49 ms`** (`101 µs` compile vs `revmc` `3.70 ms` / `263 ms`) — compiling **1,000×–13,000× faster** than LLVM. *(Linux x86_64 JIT competitor binaries require LLVM 22/23 and are not built on the Linux host.)*
+- **Tier 2 Native JIT on Apple M3 Max (`guillotine-jit`, zero LLVM, `#1` on 25 / 25 vs `evm2-jit` LLVM 23 & `revmc` LLVM 22):** `snailtracer` **`11.54 ms`** (`461 µs` compile vs `revmc` `19.29 ms` / `6.18 s` and `evm2-jit` `20.10 ms` / `1.72 s`), `burntpix` **`6.53 ms`** (`909 µs` compile vs `evm2-jit` `7.57 ms` / `2.11 s`), `uniswap_v3_pool` **`2.25 µs`** (`896 µs` compile vs `revmc` `5.54 µs` / `1.44 s`), `curve_stableswap` **`16.96 µs`** (`108 µs` compile vs `revmc` `23.54 µs` / `337 ms`), `erc20_transfer` **`3.49 ms`** (`101 µs` compile vs `revmc` `3.70 ms` / `263 ms`) — compiling **1,000×–13,000× faster** than LLVM. On Linux x86_64 (`AMD EPYC 7443P`, commit `a6fdbea3`), Guillotine Tier 2 JIT also beats `evm2` LLVM 23.1.7 JIT in warm geomean across **all 66 workloads** (**52 / 66 wins, `1.04×` geomean**; pure bytecode **45 / 59, `1.01×`**) while compiling **`673×` faster** and sweeping **59 / 59 cold (`131.7×`)**.
 
-Full warm, cold, Linux x86_64, Tier 2 JIT, and differential audit tables: [bench/compare/RESULTS.md](bench/compare/RESULTS.md) · [bench/compare/report.html](bench/compare/report.html) · [bench/compare/README.md](bench/compare/README.md).
+### Full-Stack Benchmark Highlights (`a6fdbea3` + surgical fixes, Linux x86_64 & Apple M3 Max)
+
+All suites enforce a **0-tolerance differential parity gate** (`success`, exact `gas_used`, byte-for-byte `output` / `BundleState` / receipts). Interactive charts, full per-workload tables, methodology, and live browser/container runners: **[benchmarks.tevm.sh](https://benchmarks.tevm.sh)**.
+
+| Suite | Headline Result | vs. Baseline / Peers |
+| :--- | :--- | :--- |
+| **`alloy-rs/evm2` v1.0.0 Criterion** (31 contracts + 10-block replay, ON/ON) | **31 / 31 warm wins (`1.60×` vs `evm2` TCO, `2.82×` vs `revm`)** | **`2.91×`** faster cold geomean (`fiat_token` `10.5×`, `seaport` `8.8×`); 10-block replay **`129.89 ms`** ON / `139.56 ms` OFF (`1.37×`–`1.48×` vs `revm`) |
+| **45-Workload `bench/compare/`** (Linux x86_64, Keccak OFF) | **44 / 45 warm (`1.63×` vs `evm2` TCO, `2.33×` vs `revm`)** | Cold **37 / 45 (`1.47×`)**; `P256VERIFY` **`47.0 µs`** (`3.73×` speedup, `1.04×` vs `evm2`), `KZG` **`803.9 µs`** (`1.47×`, `1.03×`), `CREATE2` cold **`58.6 µs`** (`1.08×`) |
+| **66-Workload x86_64 JIT vs `evm2` LLVM 23.1.7** | **52 / 66 warm wins (`1.04×` geomean)** · **65 / 66 cold** | Pure bytecode **45 / 59 (`1.01×`)**, Criterion 31 **28 / 31 (`1.60×`)**, 3rd-party `evm-bench` **4 / 5 (`1.20×`)**, **`673×` faster compile** |
+| **Apple M3 Max ARM64 JIT vs `evm2` LLVM 23.1.6** | **15 / 15 clean sweep (`1.41×` run, `2,649×` compile)** | Warm T1 **43 / 45 (`1.55×` vs `evm2`, `2.29×` vs `revm`)**, `3.98 MiB` median Peak RSS (`10.4×` lower max than `evm2`) |
+| **100-Block Mainnet Osaka Cold-Start JIT (Reth, zero pre-JIT)** | **#1 Cold: 1-core Guillotine JIT `1,461.3 ms` (`2,035 MGas/s`, `303 MiB`)** | Beats **9-core `evm2` LLVM 23 Async JIT** (`1,607 ms` cold / `1,481 ms` warm / `864 MiB`), `evm2` TCO (`1,580 ms`), and `revm` (`2,208 ms`); 10-block Reth JIT **`126.3 ms`** (`+16.2%` vs 5c LLVM) |
+| **Foundry 6-Way** (`solady`, `v4-core`, `morpho-blue`, `spark-psm`, 2,356 tests) | **#1 on 4 / 4 suites: `guillotine-jit` `1.52×` total wall vs `evm2` TCO** | `guillotine-interp` (JIT OFF) **`1.16×` total wall** vs `evm2` TCO (`fallback=0`, 0 gas diffs across 112 deterministic tests) |
+| **Multi-Core 1→16T & Tracing (`CallTracer` + `StructLogger`)** | **`40.68 GGas/s` @ 16T** · **`CallTracer` 9 / 9 #1** · **`StructLogger` 6 / 6 vs `evm2`** | Reusable 32 KiB `StackPool` speeds `StructLogger` **`5.9×`–`142×`** (`erc20_transfer` **`38.0 ms`** = `3.13×` vs `evm2`, `1.30×` vs `revm`; 1.60M mainnet opcodes `285.6 ms`) |
+| **OP Stack / Base L2 vs `op-revm` v20.0.0** (wei-for-wei parity) | **FastLZ / Isthmus 4 / 4 (`1.17×`–`1.88×`)** · **5 / 8 L2 txs win** | Zero-thread-spawn `evm_host` speeds deposits up to **`29.6×`** (`op_deposit_eth_mint` `1.93 µs`, `base_fjord_p256verify` **`53.6 µs` = `4.18×` vs `op-revm`**) |
+| **Tevm / Bun FFI & Lazy KZG Cold CLI** | **Native CLI `1.66 ms` (`1,105×` faster)** · **Bun AOT `14.09 ms` (`132×`)** | `+1.02–1.11 µs` `bun:ffi` overhead; 100-iter Solidity suite in Bun AOT (`42.9 ms`) beats stock `forge-revm` (`52.3 ms`); Uniswap V3 burst **`70.7k swaps/s`** |
+| **Adversarial DoS (10×10) & Binary Size Pareto** | **T1 worst-case floor `131.7 MGas/s`** (`+36%` vs `evm2`/`revm`) | `dos_jumpdest_24kb`: **`1.44 ms`** vs LLVM 23 **`22.76 s`** (`15,787×`); `guillotine-mini` WASM **`553.5 KB`** (`157.4 KB` brotli) |
+
+Full warm, cold, Linux x86_64 (expanded 45-workload suite with Peak RSS), Tier 2 JIT, `alloy-rs/evm2` v1.0.0 Criterion harness integration, and differential audit tables: [bench/compare/RESULTS.md](bench/compare/RESULTS.md) · [bench/compare/EVM2_CRITERION.md](bench/compare/EVM2_CRITERION.md) · [bench/compare/report.html](bench/compare/report.html) · [bench/compare/README.md](bench/compare/README.md).
 
 ### In-repo ReleaseFast runner (`zig build bench`)
 
@@ -3294,12 +3311,15 @@ Reproduce locally:
 
 ```console
 $ zig build bench                                            # in-repo ReleaseFast suite
+$ zig build bench-micro                                      # component microbenchmarks (bytecode, storage, dispatch, pools)
 $ rustup toolchain install 1.100.1 nightly-2026-11-28 --profile minimal --no-self-update
-$ ./bench/compare/build-all.sh && node bench/compare/run.mjs  # 25-workload cross-EVM suite
+$ ./bench/compare/build-all.sh && node bench/compare/run.mjs  # 45-workload cross-EVM suite
+$ ./bench/run-evm2-criterion.sh                               # Guillotine inside alloy-rs/evm2's Criterion suite
 $ ETHEREUM_RPC_URL=https://... node bench/blocks/fetch.mjs --start 26498000 --count 100
 $ node bench/build-evm2.mjs blocks
 $ node bench/blocks/run-all.mjs --iterations 5 --warmup 1     # single-threaded 100-block replay
 $ zig build bench-blocks -- --threads 8 --iterations 5 --warmup 1  # opt-in deterministic Block-STM replay
+$ zig build bench-rust-bridge bench-l2-arbitrum               # remade Rust, CLI, and L2 suites (bench/{rust,cli,l2}-suite/)
 ```
 
 ## Verification & Testing
@@ -3309,13 +3329,13 @@ $ zig build bench-blocks -- --threads 8 --iterations 5 --warmup 1  # opt-in dete
 | Official EEST state tests (`tests@v21.0.3`, fusions ON) | `66,652 / 66,652` (`100.00%`) | `zig build state-tests -Doptimize=ReleaseSafe` |
 | Official EEST state tests (`tests@v21.0.3`, fusions OFF) | `66,652 / 66,652` (`100.00%`) | `zig build state-tests -Doptimize=ReleaseSafe -Devm-enable-fusion=false` |
 | Zean direct Zig `0.17.1` AIR → Lean `4.35.0` proofs | `24` captured kernels / `55` `#audit_proof` theorems (`0` `sorry`) | `zig build verify-zean` |
-| Hand-authored Lean `4.35.0` proofs & differential fuzzer | `5` proof modules + `116,384 / 116,384` (`0` mismatches) | `zig build verify-lean && FUZZ_ITERS=2000 zig build test-lean-diff -Doptimize=ReleaseSafe` |
-| SMT bitvector proofs (Bitwuzla + Z3) | `78 / 78` theorems proved (`unsat`) | `zig build verify-smt` |
-| Full formal verification suite (LLVM IR + SMT + Lean + Zean) | `19 / 19` IR pairs, `78` SMT, `5` Lean & `6` Zean modules | `zig build verify` (`verify-ir`, `verify-smt`, `verify-lean`, `verify-zean`) |
-| Core Zig suites (unit, opcodes, fusions, precompiles, L2, fuzz, JIT) | `5,324 / 5,324` passing (L2 `160`, JIT `177` AArch64+x86_64) | `zig build test` |
+| Hand-authored Lean `4.35.0` proofs & differential fuzzer | `9` proof modules (`129` theorems) + `116,384 / 116,384` (`0` mismatches) | `zig build verify-lean && FUZZ_ITERS=2000 zig build test-lean-diff -Doptimize=ReleaseSafe` |
+| SMT bitvector proofs (Bitwuzla + Z3) | `101 / 101` theorems proved (`unsat`, `132` source pins) | `zig build verify-smt` |
+| Full formal verification suite (LLVM IR + SMT + Lean + Zean) | `23 / 23` IR pairs, `101` SMT, `9` Lean & `6` Zean modules | `zig build verify` (`verify-ir`, `verify-smt`, `verify-lean`, `verify-zean`) |
+| Core Zig suites (unit, opcodes, fusions, precompiles, L2, fuzz, JIT) | 100% passing (incl. `14` Zig fuzz targets, AArch64+x86_64 JIT, L2) | `zig build test` |
 | Multi-threaded havoc fuzz campaign | 0 open crashes (`.fuzz-crashes/`) | `zig build fuzz-campaign -Doptimize=ReleaseSafe -- --seconds=60 --threads=8` |
-| C SDK & Rust workspace E2E | 100% passing | `make -f sdks/c/Makefile -o build-core test && cargo test --locked` |
-| TypeScript SDK (`@tevm/guillotine`, Node-API & Bun FFI) | `341 / 341` tests on both backends | `cd sdks/typescript && bun test && bun run test:fuzz` |
+| C SDK, EVMC v12 & Rust workspace E2E | 100% passing | `make -f sdks/c/Makefile -o build-core test && zig build test-evmc && cargo test --locked` |
+| TypeScript SDK (`@tevm/guillotine`, Node-API & Bun FFI) | `353` Bun tests + Node.js E2E + N-API parity | `cd sdks/typescript && bun test && npm run test:node && bun run test:napi && bun run test:fuzz` |
 
 16,907 Amsterdam EEST cases are skipped because Amsterdam is not yet finalized/implemented. Fetch the pinned fixtures first with `./scripts/fetch-eest-fixtures.sh`. Full methodology and CI coverage are documented in [Testing and verification](docs/src/pages/guides/testing-and-verification.mdx) and [Benchmarks and native JIT](docs/src/pages/guides/benchmarks-and-jit.mdx).
 
@@ -3472,10 +3492,12 @@ Common commands (run from repository root):
 
 ```console
 $ zig build                       # build libraries and tools
-$ zig build test                  # unit, opcode, integration, L2, precompile, fusion, modexp, fuzz
+$ zig build test                  # unit, opcode, integration, L2, precompile, fusion, modexp, fuzz, jit
+$ zig build test-evmc             # EVMC ABI v12 integration tests
 $ zig build shared -Doptimize=ReleaseFast -Dstrip=true
 $ zig build state-tests -Doptimize=ReleaseFast
-$ zig build bench
+$ zig build bench                 # in-repo ReleaseFast suite
+$ zig build bench-micro           # component microbenchmarks
 $ zig build fuzz-campaign -Doptimize=ReleaseSafe -- --seconds=30
 ```
 
@@ -3484,6 +3506,7 @@ Incremental subsystem builds and benchmarks are also wired as Smithers targets (
 ## Documentation
 
 - Site: [guillotine.tevm.sh](https://guillotine.tevm.sh)
+- Live benchmarks: [benchmarks.tevm.sh](https://benchmarks.tevm.sh)
 - Architecture & internals: [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
 - Contributor rules & engineering standards: [AGENTS.md](AGENTS.md)
@@ -3498,12 +3521,12 @@ Source: https://github.com/evmts/guillotine/blob/main/bench/compare/README.md
 
 # Cross-EVM Apples-to-Apples Benchmarks
 
-Reproducible, in-process cross-EVM benchmark harness comparing **Guillotine** against the fastest modern EVM implementations, including the revm/alloy team's new **`alloy-rs/evm2`**, **`bluealloy/revm`**, **`ipsilon/evmone`** (Advanced & Baseline), **`lambdaclass/ethrex` (LEVM)**, **`Giulio2002/gevm`**, **`ethereum/go-ethereum` (geth)**, and the native JIT tier (**Guillotine ARM64 JIT**, **`evm2-jit`**, **`revmc`**).
+Reproducible, in-process cross-EVM benchmark harness comparing **Guillotine** against the fastest modern EVM implementations, including the revm/alloy team's **`alloy-rs/evm2`** (`v1.0.0`), **`bluealloy/revm`**, **`ipsilon/evmone`** (Advanced & Baseline), **`lambdaclass/ethrex` (LEVM)**, **`Giulio2002/gevm`**, **`ethereum/go-ethereum` (geth)**, and the native JIT tier (**Guillotine AArch64 + x86_64 JIT**, **`evm2-jit`**, **`revmc`**).
 
 ## Design Principles for Legitimacy
 
 1. **Zero CLI startup overhead:** Every engine runs **in-process** with a high-resolution monotonic clock wrapping only the EVM transaction execution. No `hyperfine` per-tx process-spawn inflation.
-2. **Non-cherry-picked public fixtures:** 21 of 25 workloads are pulled verbatim from [`alloy-rs/evm2`](https://github.com/alloy-rs/evm2) (`data/*.json`, pinned SHA in `versions.json`), spanning classic compute benchmarks (`snailtracer`, `erc20_transfer`, `hash_10k`, `fibonacci`, `factorial`, `bswap64`, `counter`), real Mainnet DeFi contracts (`weth`, `usdc_proxy`, `fiat_token`, `uniswap_v2_pair`, `uniswap_v3_pool`, `seaport`, `curve_stableswap`, `burntpix`, `push0_proxy`), and precompiles (`ecrecover`, `sha256`, `modexp`, `bn254_pairing`, `bls12_381`), plus 4 targeted hot-loop workloads (`loop_arithmetic`, `loop_memory`, `loop_storage`, `loop_staticcall`).
+2. **Non-cherry-picked public fixtures:** 45 canonical workloads combining real Mainnet DeFi contracts, classic compute benchmarks, and precompile fixtures pulled verbatim from [`alloy-rs/evm2`](https://github.com/alloy-rs/evm2) (`v1.0.0`, pinned SHA `3f3238d4ec87` in `versions.json`) with targeted hot-loop (`loop_arithmetic`, `loop_memory`, `loop_storage`, `loop_staticcall`) and stress/critique workloads (`cold_large_contract`, `loop_keccak_unique`, `loop_transient_storage`, `deep_call_revert`, `loop_create2_deploy`), plus per-process Peak RSS (`ru_maxrss`) tracking.
 3. **0-tolerance differential verification gate:** Every timed sample on every engine is verified against canonical consensus for `success == true`, **exact `gas_used`** (0-gas tolerance), and **byte-for-byte `output_hex`** (where exposed). Any engine that diverges or fails on a workload is explicitly marked `MISMATCH` / `FAILED`, excluded from geometric means, and reported in the audit table.
 4. **Warm vs. Cold separation:**
    - **Warm steady-state:** Bytecode is pre-loaded/analyzed where supported; every measured transaction starts from an identical clean pre-state snapshot (zero state accumulation).
@@ -3540,16 +3563,16 @@ Outputs are written to:
 - `bench/compare/results/RESULTS.md` — Markdown comparison tables and differential verification audit
 - `bench/compare/results/report.html` — self-contained interactive HTML report
 
-The checked-in [Markdown](RESULTS.md) and [HTML](report.html) reports record the verified `e2a19f64` Apple M3 Max and Linux x86_64 runs. The [Linux evm2 interpreter results](../../docs/public/benchmarks/evm2-linux.md) give paired `evm2` stable vs. nightly timings and build provenance.
+The checked-in [Markdown](RESULTS.md) and [HTML](report.html) reports record the verified 45-workload Linux x86_64 run (with `evm2` v1.0.0 and Peak RSS), and [EVM2_CRITERION.md](EVM2_CRITERION.md) records the direct `alloy-rs/evm2` Criterion harness comparison. The [Linux evm2 interpreter results](../../docs/public/benchmarks/evm2-linux.md) give paired `evm2` stable vs. nightly timings and build provenance.
 
 ## evm2 interpreter builds
 
-Both runners use evm2 `e80df9c46a8240b056a076ab930b1c5ecf7f1e47`, locked dependencies and the same native release flags. The build checks Cargo's active evm2 cfg before writing a receipt for each executable.
+Both runners use pinned `alloy-rs/evm2` (`3f3238d4ec87`, v1.0.0 in `versions.json`), locked dependencies and the same native release flags. The build checks Cargo's active evm2 cfg before writing a receipt for each executable.
 
 | Compiler and interpreter | Dispatch cfg | Executable |
 | --- | --- | --- |
-| evm2 stable (Rust 1.100.1, native 64-bit auto selection) | `dispatch_packed` | `bench/compare/bin/compare-evm2-stable` |
-| evm2 nightly (nightly-2026-11-28, explicit tail-call selection) | `tco` | `bench/compare/bin/compare-evm2-nightly` |
+| evm2 stable (Rust 1.100.1, v1.0.0 default) | `dispatch_match` | `bench/compare/bin/compare-evm2-stable` |
+| evm2 nightly (dated nightly, explicit tail-call selection) | `tco` | `bench/compare/bin/compare-evm2-nightly` |
 
 The report checks exit status, gas and complete return bytes across both variants for each workload and mode. The stable results keep the `evm2` key and remain the `*_vs_evm2` baseline. LLVM JIT uses its own `compare-evm2-jit` executable and the `evm2-jit` key.
 

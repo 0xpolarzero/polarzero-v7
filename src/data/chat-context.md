@@ -70,7 +70,7 @@ These links are applied by the website when matching technology/tool names in ti
 
 Repository: amontlabs/silo
 URL: https://github.com/amontlabs/silo
-Description: Isolated computers for AI agents. Run untrusted code with a desktop and computer use, branch checkpoints, and diff states.
+Description: Computers for agents, built on deterministic primitives.
 Primary language: Zig
 Stars: 9
 Forks: 1
@@ -81,8 +81,8 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2600
-Forks: 182
+Stars: 2603
+Forks: 181
 
 ## evmstate
 
@@ -662,43 +662,794 @@ Source: https://github.com/amontlabs/silo
 
 # Silo
 
-Computers for agents, built on deterministic primitives. Run your usual agents and tools with full access inside isolated macOS and Linux computers on your machines, while Silo sits outside their reach with predictable, untamperable control, truth, secrets and recovery.
+### Computers for agents, built on deterministic primitives.
+
+Silo runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
+
+https://github.com/user-attachments/assets/332f1f31-4163-4016-a3d4-4aacdaf499d6
+
+[Website](https://silo.amontlabs.com) · [Workshop](https://silo.amontlabs.com/workshop) · [Product overview (2:41)](https://silo.amontlabs.com/?watch=overview) · [Technical overview (4:21)](https://silo.amontlabs.com/?watch=architecture)
 
 ## Why Silo exists
 
-Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the same environment the agent controls.
+Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the environment the agent controls.
 
-- Asking for approval on every command cripples what an agent is for.
-- Running auto-mode asks an uncertain model to police itself inside your own laptop, making behavior unpredictable: blocking normal work, burning tokens and still getting tricked next to your files and keys.
-- Reading logs, hooks or summaries produced inside the agent's environment means relying on a system an agent with full access can alter, bypass or misreport.
-- Building guardrails, budgets or review checks upon any of that builds on sand, because nothing underneath holds ground truth or a real boundary.
+- People manually approve roughly 95% of permission prompts until they stop reading and turn approvals off.
+- Prompt instructions get silently ignored mid-run.
+- Auto-mode puts another probabilistic classifier in charge on your own machine, where it blocks normal work and can still be tricked next to your host files and keys.
+- Same-machine hooks, allowlists, and logs sit inside the environment an agent with full access controls, so they can be altered, bypassed, or misreported.
+- A plain virtual machine separates your host disk from the agent, but real keys still sit on disk inside the guest, external calls leave unchecked, and you still have to take the agent's word for what happened.
 
 | | Probabilistic (guesses) | Deterministic (exact rules and facts) |
 |---|---|---|
-| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, self-summaries | In-guest hooks, local command allowlists |
-| **Outside** (agent cannot reach or alter) | External LLM judges watching logs | **Silo**: isolated computers with untamperable, deterministic primitives outside |
+| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local command allowlists |
+| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Silo**: isolated computers with untamperable, deterministic primitives outside |
 
-Silo flips the model. Treat every agent as an untrusted tool, give it full access inside its own macOS or Linux computer with your usual tools so it can work without friction, and put deterministic, predictable guarantees strictly outside the network and virtual disk edges where nothing inside (not even `sudo`) can reach or alter them.
+Silo moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Silo sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
 
-The structural shift is the same one cryptographic primitives brought to systems that used to rely on self-reported trust. Instead of shipping one opinionated safety wrapper or asking you to trust what an agent claims, Silo provides the missing low-level primitives for isolation, untamperable observability and deterministic outside control. You can verify what actually happened yourself, and you, your agents or the community can build extensions and guardrails upon primitives that actually hold.
+Just as cryptographic primitives replaced self-reported trust with independent verification, Silo gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Silo saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
 
 ## The primitives
 
-1. **Isolated computers.** Peer macOS and Linux virtual machines on your machines, created from base images or plain-text recipes. Run your usual agents and tools inside with full access, and nothing from your host enters unless you put it there.
-2. **An untamperable outside record.** Silo captures model calls and network traffic on the wire and file changes from virtual disk writes, keeping outside facts strictly separate from unverified inside reports and classifier opinions.
-3. **Outside rules and secrets.** Exact facts drive deterministic rules at the boundary (allow, hold or deny). Real secrets stay off the virtual machine, replaced by placeholders inside and swapped on outbound requests only to allowed hosts. Uncertain opinions and inside reports can trigger only protective precautions (hold, checkpoint, pause or alert) and can never grant access or destroy data.
-4. **Whole-machine checkpoints and forks.** Copy-on-write disk checkpoints cover files, packages, settings and local databases beyond Git. Restore a computer to a checkpoint, or fork any computer from a checkpoint to try risky work and drop it into the bin when done.
-5. **Unopinionated core, isolated extensions.** The core holds only mechanisms, never domain policy. Spend budgets, package-age rules, said-vs-done checks, deploy guards and custom checks run as extensions in their own isolated computers on top of the same record and boundary primitives.
+1. **Isolated macOS and Linux computers.** Silo runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Silo off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
+2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Silo intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
+3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Silo's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
+4. **Whole-computer rewind and instant forks.** Silo takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
+5. **Small composable core, isolated extensions.** Silo's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
+
+Example extensions built on these primitives:
+
+- **Auto-mode, inverted** checks a held call from your prompt alone, blind to poisoned tool or web output.
+- **Claims vs. facts** compares an agent's summary against recorded disk and wire facts to catch faked test passes, quiet logic changes, or edits left out of its summary.
+- **Deploy and transaction guards** hold irreversible deploys or transactions at the boundary, simulate or dry-run them outside or in a disposable fork, and wait for your approval.
+- **Spend budgets and package-age rules** price recorded model calls or hold new packages at the registry edge.
+
+Silo is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
+
+## Architecture and verification
+
+https://github.com/user-attachments/assets/418f7b13-f3b1-4def-bb93-238fc55a29d6
+
+Assume prompt injection or a hostile install script gets root inside a computer. Reading `.env` returns a placeholder instead of your key. Probing your host or local network is refused. A deploy call holds at the boundary while other work keeps going. If it wipes the project folder, you rewind to a checkpoint.
+
+Three separate processes enforce that boundary:
+
+1. **The virtual machine** runs Linux (patched `libkrun` with Silo's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
+2. **One dedicated helper per computer** (`silo-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
+3. **One core engine** (`silo-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Silo.app`) and the `silo` CLI talk only to the engine over an authenticated protocol.
+
+Every network packet crosses the helper's userspace stack. Even in open mode, Silo resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Silo handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Silo opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
+
+Every boundary fails closed. A broken helper stops only its computer, certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and a timed-out hold denies.
+
+Verification is built alongside the code:
+
+- Concurrent protocols are checked upfront with TLA+ models (`tools/tla/tlc`), with passing specs kept as dated evidence under [`research/`](research/README.md) while every permanent check runs in Zig.
+- Deterministic fault simulators in Zig ([`engine/sim/`](engine/sim/)) drive the real core, event loop, recorder, storage, report-to-fact matcher, and helper across injected crashes, OOM, full disks, dropped facts, lying reports, and floods, shrinking failures to the shortest reproducing sequence.
+- Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile tests ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
+
+## What is in this repository
+
+| Path | Holds |
+|---|---|
+| [`engine/`](engine/) | Zig core engine (`silo-engine`), per-computer helper (`silo-helper`), `silo` CLI, C client library, fault simulators, and tests |
+| [`app/`](app/README.md) | Native Swift Mac app (`Silo.app`), tracing, and UI test scripts |
+| [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel config and patches, patched `libkrun`, patched `gvproxy`, and base image scripts |
+| [`plan/`](plan/README.md) | Public design of Silo, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
+| [`website/`](website/README.md) | Public site at [silo.amontlabs.com](https://silo.amontlabs.com), the narrated walkthroughs, and [the Workshop](https://silo.amontlabs.com/workshop) |
+| [`tools/`](tools/) | The `plan` CLI, Workshop GitHub tooling, TLC wrapper, and repository checks |
+| [`research/`](research/README.md) | Dated engineering reports, audits, and prototypes cited by the plan |
 
 ## Status
 
-Silo is built in public, one feature at a time. The architecture, guarantees, decisions and roadmap live in [`plan/`](plan/README.md) and on [the Workshop](https://silo.amontlabs.com/workshop). There is nothing ready for production use yet.
+Silo is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
+
+Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://silo.amontlabs.com/workshop) ([Map](https://silo.amontlabs.com/workshop#map), [Features](https://silo.amontlabs.com/workshop#features), [Technical & Guarantees](https://silo.amontlabs.com/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
 
 The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
 
-## Licence
+## Security
+
+Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/silo/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
+
+## License
 
 Silo is [MIT licensed](LICENSE).
+
+### Inlined linked README: `research/`
+
+Source: https://github.com/amontlabs/silo/blob/main/research/README.md
+
+# Research
+
+The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
+while polarzero was away. Each folder is one subject, dated, with a README that says what was
+found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
+product: nothing here is built into Silo, and a report is not edited after its date.
+
+Read a report only when a note of the plan cites it. Three things to know before trusting one:
+
+- **Every number up to 26 November is a Linux prototype result.** No report of those days ran on
+  a Mac, and none ran on a real model's API key unless it says so. The Mac kit (`mac-test-kit/`)
+  is how a Mac checks them. The 29 November–1 December studies ran on polarzero's Mac.
+- **Reports written the same day sometimes disagree.** The plan says which reading holds: each
+  entry's answer, and its notes under "Settled in the consolidation". A report is never the
+  authority over the plan.
+- **`2026-11-25-integration` and `2026-11-25-integration-2`** record how the drafts were merged,
+  and the fix-up each needed.
+
+| Folder | Draft | Subject |
+|---|---|---|
+| [`2026-11-24-first-build.md`](2026-11-24-first-build.md), [`2026-11-24-first-build-milestones.md`](2026-11-24-first-build-milestones.md) | #348 | The smallest first build, and its milestones |
+| [`2026-11-24-agent-programs-follow-ups/`](2026-11-24-agent-programs-follow-ups/) | #369 | Agent programs: the follow-ups of the first survey (24 November 2026) |
+| [`2026-11-24-checkpoint-engine/`](2026-11-24-checkpoint-engine/) | #365 | The checkpoint engine, prototyped on Linux |
+| [`2026-11-24-destructive-calls/`](2026-11-24-destructive-calls/) | #353 | Destructive calls through allowed APIs |
+| [`2026-11-24-every-agent-program/`](2026-11-24-every-agent-program/) | #367 | Every agent program through the boundary (24 November 2026) |
+| [`2026-11-24-experience/`](2026-11-24-experience/) | #354 | The first run and the daily loop: what using Silo is like |
+| [`2026-11-24-first-build-and-the-record/`](2026-11-24-first-build-and-the-record/) | #373 | The first build, weighed against what sets Silo apart |
+| [`2026-11-24-first-build-decisions/`](2026-11-24-first-build-decisions/) | #375 | First-build decisions: second opinions, and what to rule |
+| [`2026-11-24-first-build-specs/`](2026-11-24-first-build-specs/) | #370 | Build specs for the first build |
+| [`2026-11-24-gap-fixes/`](2026-11-24-gap-fixes/) | #355 | Fixes for the gaps in the plan |
+| [`2026-11-24-linux-host/`](2026-11-24-linux-host/) | #366 | A Linux host for Silo |
+| [`2026-11-24-mac-and-ios-developers/`](2026-11-24-mac-and-ios-developers/) | #361 | Mac and iOS developers in a macOS computer |
+| [`2026-11-24-morning-review/`](2026-11-24-morning-review/) | #371 | The morning review, tried on a real night |
+| [`2026-11-24-real-pains/`](2026-11-24-real-pains/) | #350 | What people who give coding agents full access actually suffer |
+| [`2026-11-24-reconciling-the-drafts/`](2026-11-24-reconciling-the-drafts/) | #364 | Reconciling the drafts of 24 November 2026 |
+| [`2026-11-24-record-and-spend/`](2026-11-24-record-and-spend/) | #351 | The record and the budget: what to build so they hold |
+| [`2026-11-24-red-team/`](2026-11-24-red-team/) | #358 | How a hostile agent gets past Silo's precautions |
+| [`2026-11-24-red-team-fixes/`](2026-11-24-red-team-fixes/) | #363 | Fixes for the top attacks of the red team, built and measured |
+| [`2026-11-24-secrets-not-sent-as-is/`](2026-11-24-secrets-not-sent-as-is/) | #356 | Secrets that are not sent as they are |
+| [`2026-11-24-small-teams/`](2026-11-24-small-teams/) | #362 | What Silo needs for small teams |
+| [`2026-11-24-spend-budgets/`](2026-11-24-spend-budgets/) | #374 | Spend budgets at the boundary, built and measured |
+| [`2026-11-25-agent-program-contracts/`](2026-11-25-agent-program-contracts/) | #434 | Agent programs change under Silo: a contract test per release |
+| [`2026-11-25-ask-reaches-a-phone/`](2026-11-25-ask-reaches-a-phone/) | #420 | An ask that reaches a phone, end to end |
+| [`2026-11-25-attribution-without-processes/`](2026-11-25-attribution-without-processes/) | #391 (integrated) | Attribution without processes: what option A can say from model traffic alone |
+| [`2026-11-25-boundary-conflicts/`](2026-11-25-boundary-conflicts/) | #417 | The boundary's seven conflicts, settled |
+| [`2026-11-25-boundary-end-to-end/`](2026-11-25-boundary-end-to-end/) | #391 (integrated) | The boundary end to end, on Linux |
+| [`2026-11-25-cardend-hardened/`](2026-11-25-cardend-hardened/) | #438 | cardend against a hostile main (25 November 2026) |
+| [`2026-11-25-catch-rate/`](2026-11-25-catch-rate/) | #387 | Raising the morning review's catch rate |
+| [`2026-11-25-challenged-decisions/`](2026-11-25-challenged-decisions/) | #376 | The challenged decisions, each ready to rule |
+| [`2026-11-25-checkpoint-disk-use/`](2026-11-25-checkpoint-disk-use/) | #391 (integrated) | Stretching how far back checkpoints reach on a Mac |
+| [`2026-11-25-checkpoint-retention/`](2026-11-25-checkpoint-retention/) | #389 | Checkpoint retention under a disk limit, and simulators per agent in main |
+| [`2026-11-25-codex-read-in-full/`](2026-11-25-codex-read-in-full/) | #418 | Codex read in full: code mode, the ChatGPT sign-in, and its WebSocket under a budget |
+| [`2026-11-25-credential-brokering/`](2026-11-25-credential-brokering/) | #379 | SSH keys and cloud credentials through the boundary, measured |
+| [`2026-11-25-destructive-calls-clouds/`](2026-11-25-destructive-calls-clouds/) | #391 (integrated) | Destructive calls on AWS, Google Cloud, Azure, GitHub and Kubernetes |
+| [`2026-11-25-destructive-calls-platforms/`](2026-11-25-destructive-calls-platforms/) | #383 | Destructive calls on Railway, Fly.io, Vercel, Supabase and Cloudflare |
+| [`2026-11-25-disk-budget/`](2026-11-25-disk-budget/) | #431 | One disk budget for everything Silo keeps on a Mac |
+| [`2026-11-25-durability-on-a-mac/`](2026-11-25-durability-on-a-mac/) | #414 | Durability on a Mac's terms |
+| [`2026-11-25-first-build-ruling-sheet/`](2026-11-25-first-build-ruling-sheet/) | #416 | The first build: one sheet to rule from |
+| [`2026-11-25-first-morning-hosts/`](2026-11-25-first-morning-hosts/) | #391 (integrated) | The first morning's new hosts |
+| [`2026-11-25-first-run-option-a/`](2026-11-25-first-run-option-a/) | #382 | Option A's first run, written out from install to the first morning |
+| [`2026-11-25-forked-conversations/`](2026-11-25-forked-conversations/) | #426 | A conversation forked across computers |
+| [`2026-11-25-google-plan-count/`](2026-11-25-google-plan-count/) | #428 | Counting a Google plan without reading it |
+| [`2026-11-25-guest-clock-across-sleep/`](2026-11-25-guest-clock-across-sleep/) | #391 (integrated) | The guest's clock across a sleep of the Mac |
+| [`2026-11-25-gvproxy-component/`](2026-11-25-gvproxy-component/) | #380 | gvproxy as a part of Silo (25 November 2026) |
+| [`2026-11-25-gvproxy-upstream/`](2026-11-25-gvproxy-upstream/) | #430 | gvproxy's changes, ready for upstream (25 and 26 November 2026) |
+| [`2026-11-25-integration/`](2026-11-25-integration/) | #375 | All the drafts of 24 November, merged |
+| [`2026-11-25-integration-2/`](2026-11-25-integration-2/) | #391 (integrated) | The drafts of 25 November, merged on top of #375 |
+| [`2026-11-25-key-or-plan/`](2026-11-25-key-or-plan/) | #391 (integrated) | Claude with an API key or with a plan, per computer |
+| [`2026-11-25-lasting-access/`](2026-11-25-lasting-access/) | #423 | Revocations and "lasting access", rescored on #383's and #404's sets |
+| [`2026-11-25-ledger-live/`](2026-11-25-ledger-live/) | #440 | The team ledger, built and run for real |
+| [`2026-11-25-linux-main/`](2026-11-25-linux-main/) | #381 | Option B ready to decide: a Linux main on the Mac |
+| [`2026-11-25-local-models/`](2026-11-25-local-models/) | #384 | A model on your Mac, reached from main through the boundary |
+| [`2026-11-25-main-disk-from-outside/`](2026-11-25-main-disk-from-outside/) | #429 | Reading main's disk from outside, when main may be hostile |
+| [`2026-11-25-model-prices/`](2026-11-25-model-prices/) | #391 (integrated) | Keeping model prices current for budgets |
+| [`2026-11-25-morning-screen/`](2026-11-25-morning-screen/) | #421 | The morning screen, assembled |
+| [`2026-11-25-native-builds-through-the-proxy/`](2026-11-25-native-builds-through-the-proxy/) | #391 (integrated) | The native Claude Code build and Codex's WebSocket through the closed network |
+| [`2026-11-25-network-link-restart/`](2026-11-25-network-link-restart/) | #391 (integrated) | A computer's network across a restart of gvproxy |
+| [`2026-11-25-parser-fixes/`](2026-11-25-parser-fixes/) | #391 (integrated) | The disk, preview and closed-network findings of #401, fixed |
+| [`2026-11-25-persistence/`](2026-11-25-persistence/) | #433 | Persistence after a bad night |
+| [`2026-11-25-plan-windows/`](2026-11-25-plan-windows/) | #391 (integrated) | A plan's window across devices |
+| [`2026-11-25-port-previews/`](2026-11-25-port-previews/) | #384 | Port previews: the wrapper as one component, and the ways out #363 did not try |
+| [`2026-11-25-price-channel/`](2026-11-25-price-channel/) | #391 (integrated) | Where the price table comes from, against what Silo sends home |
+| [`2026-11-25-put-back-and-chain/`](2026-11-25-put-back-and-chain/) | #436 | Put back with a preview, and the chain without processes |
+| [`2026-11-25-reader-model/`](2026-11-25-reader-model/) | #413 | Whose model reads the summary |
+| [`2026-11-25-real-night/`](2026-11-25-real-night/) | #377 | A real night, not a scripted one |
+| [`2026-11-25-record-format/`](2026-11-25-record-format/) | #386 | One record format, its writer and `silo verify` |
+| [`2026-11-25-record-head-off-the-mac/`](2026-11-25-record-head-off-the-mac/) | #391 (integrated) | The record's head off the Mac, and the writer through a power cut |
+| [`2026-11-25-red-team-round-two/`](2026-11-25-red-team-round-two/) | #435 | Red team, round two: the components of 25 November |
+| [`2026-11-25-second-labeller/`](2026-11-25-second-labeller/) | #391 (integrated) | A second, blind labelling of #383's 1,085 writes |
+| [`2026-11-25-secret-redaction/`](2026-11-25-secret-redaction/) | #422 | What the record keeps of secrets |
+| [`2026-11-25-shared-host-leaks/`](2026-11-25-shared-host-leaks/) | #432 | The shared host's two leaks, closed and costed |
+| [`2026-11-25-shared-linux-host/`](2026-11-25-shared-linux-host/) | #391 (integrated) | One Linux host for a team of five |
+| [`2026-11-25-spend-budget-edges/`](2026-11-25-spend-budget-edges/) | #385 | Spend budgets at their edges |
+| [`2026-11-25-spend-report/`](2026-11-25-spend-report/) | #427 | The program's own spend report as a budget source |
+| [`2026-11-25-ssh-tunnel-tell/`](2026-11-25-ssh-tunnel-tell/) | #391 (integrated) | Telling who drives an SSH session through the boundary, measured |
+| [`2026-11-25-summary-injection/`](2026-11-25-summary-injection/) | #391 (integrated) | Keeping the summary reader from being talked round |
+| [`2026-11-25-team-budget-in-git/`](2026-11-25-team-budget-in-git/) | #419 | A team's budget kept in its Git repository, measured on GitHub |
+| [`2026-11-25-team-ledger/`](2026-11-25-team-ledger/) | #388 | One budget shared by several Macs |
+| [`2026-11-25-techniques-from-two-tools/`](2026-11-25-techniques-from-two-tools/) | #378 | Techniques from two open-source tools, and a closed network with no network stack |
+| [`2026-11-25-tls-refusals/`](2026-11-25-tls-refusals/) | #425 | TLS refusals, recorded and shown |
+| [`2026-11-25-untrusted-parsers/`](2026-11-25-untrusted-parsers/) | #391 (integrated) | The parsers of the drafts, fuzzed and compared |
+| [`2026-11-25-uploads-to-seen-hosts/`](2026-11-25-uploads-to-seen-hosts/) | #424 | Uploads to hosts already seen |
+| [`2026-11-25-way-in-before-the-relay/`](2026-11-25-way-in-before-the-relay/) | #391 (integrated) | The way into main before the relay (25 November 2026) |
+| [`2026-11-25-whole-policy-writes/`](2026-11-25-whole-policy-writes/) | #437 | Grants hidden in whole-policy writes |
+| [`2026-11-25-write-log/`](2026-11-25-write-log/) | #391 (integrated) | The write log: libkrun's hook, Silo's side of it, and the checkpoint reader |
+| [`2026-11-26-headline-numbers/`](2026-11-26-headline-numbers/) | #439 | The recap's headline numbers, re-run (26 November 2026) |
+| [`2026-11-29-jbd2-benchmark/`](2026-11-29-jbd2-benchmark/) | | The live jbd2 tap against compare-only marks, measured on polarzero's Mac (29 November 2026) |
+| [`2026-11-30-apfs-checkpoints-durability/`](2026-11-30-apfs-checkpoints-durability/) | | APFS checkpoints (`clonefile` vs write-hook `delta`), guest TRIM/discard, M4 Max WAL `F_FULLFSYNC` durability, and helper survival across engine kills (30 November 2026) |
+| [`2026-11-30-boundary-tls-parsers-secrets/`](2026-11-30-boundary-tls-parsers-secrets/) | | The boundary on a Mac in Zig 0.17.1: ending TLS, swapping secrets, removing them from replies and reading four formats, run against real and hostile clients, fuzzed and measured (30 November–1 December 2026) |
+| [`2026-11-30-engine-adversarial-audit/`](2026-11-30-engine-adversarial-audit/) | | The engine attacked: simulator sweeps, fuzzing and 13 confirmed bugs at the seams around the core, with reproducers (30 November 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and made every C call of the engine client fit a 512 KiB thread stack and wipe the caller's secret buffer) |
+| [`2026-11-30-kernel-ring-v2-and-matching/`](2026-11-30-kernel-ring-v2-and-matching/) | | Silo's report ring v2 and a slim kernel, attacked as root, and a matcher of the ring's reports to the facts seen from outside (30 November–1 December 2026) |
+| [`2026-11-30-kido-reference/`](2026-11-30-kido-reference/) | | Reference notes from kido: KidoDarwin limits, VZ Linux live forks and ARM64 KVM post-fork checks (30 November 2026) |
+| [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
+| [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
+| [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
+| [`2026-11-30-silo-kernel-benchmark/`](2026-11-30-silo-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
+| [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
+| [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
+| [`2026-12-01-boundary-oauth-tla-counter-audit/`](2026-12-01-boundary-oauth-tla-counter-audit/) | | Wave 2D's TLA+ models of the network policy, secrets and the sign-in callback attacked with two computers, a Keychain that locks and loses items, a lost and put-back `engine/`, both addresses of `localhost` and a restore during a sign-in, with hardened models checked by TLC (1 December 2026) |
+| [`2026-12-01-boundary-parsers-exploit-audit/`](2026-12-01-boundary-parsers-exploit-audit/) | | The boundary prototype of 30 November attacked: a secret's value reaching the program through zstd blocks, interim and 101 heads, WebSocket frames, compressed trailers and the swap's own percent-encoding; an open computer reaching the Mac through the boundary; reproducers, a fixed zstd guard, 423 million fuzz runs (1 December 2026) |
+| [`2026-12-01-boundary-secrets-links-tla-and-audit/`](2026-12-01-boundary-secrets-links-tla-and-audit/) | | The network policy, secrets across engine restarts and the sign-in callback port, checked with TLC as protocols between the engine, the helper, gvproxy and your browser, and the built engine read against them (1 December 2026) |
+| [`2026-12-01-boundary-wave3-hardening/`](2026-12-01-boundary-wave3-hardening/) | | The boundary prototype's fixes as one tested series of 16 patches, Track 5's eleven fixes attacked again, three new ways to a value (a zstd frame cut short, bytes a decoder skips, escaped forms), and bounded fuzzing (1–2 December 2026) |
+| [`2026-12-01-checkpoints-durability-tla-and-audit/`](2026-12-01-checkpoints-durability-tla-and-audit/) | | Checkpoints, restore and forks on deltas, checked with TLC through power cuts, crashes and a full volume, and the checkpoint prototype and the journal tap's parsers read as an attacker (1 December 2026) |
+| [`2026-12-01-cli-and-engine-hardening-audit/`](2026-12-01-cli-and-engine-hardening-audit/) | | The `silo` command, its read client and the fixes of 30 November attacked: 4 confirmed bugs with reproducers, the hardening items still open, and what needs the owner (1 December 2026) |
+| [`2026-12-01-engine-crypto-sim-sourcecheck-audit/`](2026-12-01-engine-crypto-sim-sourcecheck-audit/) | | The engine's record, vault, data directory, source check and simulators attacked: a secret's name that holds its value in base64, a percent-encoded value, a record lost while stopped, 18 source-check bypasses and three simulator blind spots, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-engine-dos-complexity-and-index-audit/`](2026-12-01-engine-dos-complexity-and-index-audit/) | | What a read costs the engine's one thread, measured at 20,000 and 80,000 lines with every other place a client can make it work or hold memory out of proportion, and an index of the record kept in memory only (1–2 December 2026) |
+| [`2026-12-01-engine-unified-hardening-and-counter-4a-4c/`](2026-12-01-engine-unified-hardening-and-counter-4a-4c/) | | The engine's six hardening branches of 1 December on one branch, Waves 4A and 4C checked again, and three forms the source check still let through (2 December 2026) |
+| [`2026-12-01-engine-wave3-counter-and-integration/`](2026-12-01-engine-wave3-counter-and-integration/) | | The persistence audit's fixes attacked, and the three engine branches of 1 December merged and checked together: three ways around its fixes, 13 source-check bypasses, and leftover copies of the seal key fixed on `main` (1 December 2026) |
+| [`2026-12-01-governance-workshop-wave3-counter-audit/`](2026-12-01-governance-workshop-wave3-counter-audit/) | | The fixes of the governance and Workshop audits attacked again, with patches for what still gets past them; the TLC gate made to see an action TLC never instantiated, Node suites that ran no test refused, and the notes' Markdown made linear (1 December 2026) |
+| [`2026-12-01-linux-vm-hostile-design-and-tla/`](2026-12-01-linux-vm-hostile-design-and-tla/) | | Linux computers on your Mac before the build: Engine–helper–gvproxy protocol checked with TLC (55 actions, 25.7M states) and the prototypes read as an attacker (1 December 2026) |
+| [`2026-12-01-linux-vm-tla-counter-audit/`](2026-12-01-linux-vm-tla-counter-audit/) | | The engine–helper protocol of the Linux computer feature, attacked with a second TLA+ model: steps a crash splits, names a new history reuses, launchd measured on the Mac, and deadlines that kill a running computer (1 December 2026) |
+| [`2026-12-01-mac-app-adversarial-audit/`](2026-12-01-mac-app-adversarial-audit/) | | The Swift Mac app attacked at the C interface, the secret field, the link rows and the store's races: 4 confirmed bugs with reproducers (1 December 2026) |
+| [`2026-12-01-mac-app-unified-hardening-and-counter-4b/`](2026-12-01-mac-app-unified-hardening-and-counter-4b/) | | The fixes of the four Mac app audits of 1 December put on one branch over `main`, and a counter-audit of the `AppTracer` and `launch-traced.sh` audit: seven more faults in the launcher's guard, the trace's redaction and two views' history pinning, fixed (1–2 December 2026; the four audit reports stay on their `audit/` branches) |
+| [`2026-12-01-mac-app-wave2-deep-audit/`](2026-12-01-mac-app-wave2-deep-audit/) | | The Swift Mac app read a second time, after the first audit's fixes: a counter-audit of them, 4 more confirmed bugs with reproducers, and the secret field read against AppKit (1 December 2026) |
+| [`2026-12-01-mac-app-wave5-counter-and-dos-audit/`](2026-12-01-mac-app-wave5-counter-and-dos-audit/) | | A counter-audit of `fix/mac-app-unified-hardening` and of the Mac app under large and hostile input: three more ways past the launcher's guard, History built and records compared on the main actor, and an overflow in the timeline's axis, each with a patch against that branch; Wave 3C's `ReceiptCut` fix checked on top of it (1–2 December 2026; the patches are not applied) |
+| [`2026-12-01-macos-security-and-apfs-live-probes/`](2026-12-01-macos-security-and-apfs-live-probes/) | | Four live probes on polarzero's Mac: who is calling the engine over its socket (`LOCAL_PEERTOKEN` follows `exec`), the loopback binds that keep a sign-in callback, a lock that survives `rm engine/lock`, and APFS barrier cost, `F_PUNCHHOLE` and writes on a full volume (1–2 December 2026) |
+| [`2026-12-01-plan-and-threat-model-audit/`](2026-12-01-plan-and-threat-model-audit/) | | The whole plan read against a hostile computer, a hostile extension and text written to steer a model; contradictions between entries; what the six checks with an `at` prove; and a new answer for `what-silo-cannot-see` (1 December 2026) |
+| [`2026-12-01-punchhole-thinning-and-wave3c-counter-tla/`](2026-12-01-punchhole-thinning-and-wave3c-counter-tla/) | | Dropping a checkpoint by punching holes, model-checked with power cuts and a full volume and measured on APFS, and the receipt models of 1 December counter-audited for progress, network facts, a running guest and operations at once (2 December 2026) |
+| [`2026-12-01-rules-precautions-extensions-tla-audit/`](2026-12-01-rules-precautions-extensions-tla-audit/) | | Rules that allow, hold or deny, your answer to a hold racing a rule edit, a crash and a retry with another body, a precaution's wait for a classifier, and an extension from import to removal, checked with TLC as protocols between the guest, the helper, the engine, the classifier and you, with each rule of the protocol switched off once (2 December 2026) |
+| [`2026-12-01-server-capi-export-wave2-audit/`](2026-12-01-server-capi-export-wave2-audit/) | | The engine's socket attacked by hostile local peers, the C interface and the exports, and the first wave's four fixes checked: 5 low bugs with reproducers, one of them a regression of the first wave's fix of `engine follow` (1 December 2026) |
+| [`2026-12-01-server-socket-oom-and-cross-stack-audit/`](2026-12-01-server-socket-oom-and-cross-stack-audit/) | | The server on its socket with every allocation failed in turn, two bugs where it takes a connection, and the unified engine and Mac app branches run together (1–2 December 2026) |
+| [`2026-12-01-ssh-channels-and-plan-audit/`](2026-12-01-ssh-channels-and-plan-audit/) | | What a computer reaches on your Mac through SSH and each tool, and the plan read against the Mac runs of 30 November (1 December 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and hardened the engine client's stack use and secret buffers) |
+| [`2026-12-01-storage-parsers-wave3-hardening/`](2026-12-01-storage-parsers-wave3-hardening/) | | Wave 2C's findings on the checkpoint prototype's `delta.rs` and the journal tap's ext4 and jbd2 parsers run as failing tests, fixed in tested patches and fuzzed, and its TLA+ model of checkpoints, restore and forks counter-audited (1 December 2026) |
+| [`2026-12-01-swift-ffi-bundle-wave3-audit/`](2026-12-01-swift-ffi-bundle-wave3-audit/) | | The Mac app's client library attacked live (a hostile engine, many threads, a secret searched for in memory), its bundle and build scripts, and a counter-audit of Wave 2A: 3 confirmed bugs with reproducers |
+| [`2026-12-01-sys-simsys-driver-wave4-audit/`](2026-12-01-sys-simsys-driver-wave4-audit/) | | The engine's system calls against its simulated machine, its program and its driver interface, line by line: the engine's messages written into its own log when it starts with standard output and error closed, a second engine once the lock file is removed, and a patch for W3-2 against Wave 2B (1–2 December 2026) |
+| [`2026-12-01-tools-ci-workshop-unified-hardening/`](2026-12-01-tools-ci-workshop-unified-hardening/) | | The fixes of the tooling, Workshop and counter-audits of 1 December, attacked again and merged as one branch: what got through, what was fixed on top, and every suite's result (2 December 2026) |
+| [`2026-12-01-tools-governance-ci-keychain-audit/`](2026-12-01-tools-governance-ci-keychain-audit/) | | Silo's own tooling attacked: the plan's governance and history checks, the merge gate, the TLC wrapper and the Workshop's credentials, with reproducers (1 December 2026) |
+| [`2026-12-01-unified-engine-torture-test/`](2026-12-01-unified-engine-torture-test/) | | The unified engine branch (`chore/unify-engine-hardening`, `d06b90227`) under 16 threads on the C interface, 156 hostile peers, fuzzers and simulators: a connection still owed answers closed to make room, and 21 more forms the source check let through, each with a patch (2 December 2026) |
+| [`2026-12-01-vm-kernel-patches-exploit-audit/`](2026-12-01-vm-kernel-patches-exploit-audit/) | | The libkrun, kernel ring, gvproxy `-sealed` and matcher code of 30 November, attacked as root in the computer: 27 findings and no way out onto the Mac, with tests for five of the six high ones (1 December 2026) |
+| [`2026-12-01-vm-kernel-wave2-counter-audit/`](2026-12-01-vm-kernel-wave2-counter-audit/) | | Track 7's libkrun, gvproxy and matcher fixes attacked again; a forged jbd2 commit and an in-place rename against the tap on a real kernel, `CONFIG_BLK_DEV_WRITE_MOUNTED` with a partitioned root, a fragmented SYN, `-sealed` and a split-tunnel VPN, and the matcher's UDP, serials and launches, each with a tested fix (1 December 2026) |
+| [`2026-12-01-wire-abi-codec-wave4-audit/`](2026-12-01-wire-abi-codec-wave4-audit/) | | The wire codec, the JSON encoder, the C header and the four readers of `mvp-api-v2` attacked and compared; two low drifts fixed, and a patch that makes Track 6's source check refuse all 97 planted files (1 December 2026) |
+| [`2026-12-01-workshop-web-security-audit/`](2026-12-01-workshop-web-security-audit/) | | The public Workshop (its API on Vercel and its page) attacked from outside: 3 confirmed bugs with reproducers, a visitor marking their own proposal Built, a comment that freezes the page and anonymous callers stopping sign-ins (1 December 2026) |
+| [`2026-12-02-boundary-and-storage-wave5-counter-audit/`](2026-12-02-boundary-and-storage-wave5-counter-audit/) | | The boundary's and the storage prototypes' fixes attacked again: a value read through two readers' escapes, HTML references or UTF-16 fixed; Wave 4H's punched-hole drop written in `delta.rs` and tested; the journal tap's `shadow.rs` and `proc.rs` fuzzed and four faults fixed (2 December 2026; the earlier waves' folders are on the branches `audit/boundary-wave3-hardening`, `fix/storage-parser-hardening` and `research/punchhole-tla-audit`) |
+| [`2026-12-02-docker-sandboxes-comparison/`](2026-12-02-docker-sandboxes-comparison/) | | Docker's November 2026 direction, Docker Sandboxes (`sbx`), Cloud Sandboxes, AI Governance and `docker/sandbox-kit-spec` v3 compared with Silo: structural differences, six mechanisms worth borrowing, why Silo does not sit on top of `sbx`, and what changes in `plan/` (2 December 2026) |
+| [`2026-12-02-engine-dir-flock-and-linux-ci/`](2026-12-02-engine-dir-flock-and-linux-ci/) | | The engine's lock taken on its data directory, an engine that stops when its data directory leaves its path, and the engine built and tested on Linux with Zig 0.17.1 (2 December 2026) |
+| [`2026-12-02-engine-hardening-v2/`](2026-12-02-engine-hardening-v2/) | | The engine fixes of the 1 and 2 December audits on one branch, and a secret's value that reached a follower's replay and `engine.snapshot` after a restart and a repeated `secrets.add`, shown and fixed (2 December 2026) |
+| [`2026-12-02-mac-app-hardening-v2/`](2026-12-02-mac-app-hardening-v2/) | | Every Mac app audit finding of 1 and 2 December checked against `feat/app-impossible-states-final`: the fixes still needed, each with a test that fails without it, and the three left to the engine or the owner (A, H, W3-2), with W3-2's test as a patch for the engine's fix (2 December 2026) |
+| [`2026-12-02-owner-ruling-sheet/`](2026-12-02-owner-ruling-sheet/) | | One list of the rulings the audits of 1 and 2 December 2026 ask of polarzero, by stage, with where each build rule went in the plan (2 December 2026) |
+| [`2026-12-02-ssh-transfer-and-apfs-punch-probes/`](2026-12-02-ssh-transfer-and-apfs-punch-probes/) | | What this Mac's `scp`, `sftp` and `rsync` write when the computer they copy from is hostile (146 cases), and a renewed, removed login scrubbed from a fork's disk on an APFS clone: bytes left, main's hash, time and space (2 December 2026) |
+| [`2026-12-02-traffic-denial-login-ssh-tla-audit/`](2026-12-02-traffic-denial-login-ssh-tla-audit/) | | Denied tool calls in streamed replies and logins in forks, as TLA+ models of the plan as written and hardened, and a hostile audit of SSH and of agents that make computers (2 December 2026) |
+| [`2026-12-02-wave4e-counter-and-recipes-security-audit/`](2026-12-02-wave4e-counter-and-recipes-security-audit/) | | Wave 4E's rule, precaution and extension models counter-checked with TLC (a yes spent twice across restore or fork, late yes and precaution at their seam, two extensions waking each other, progress witnesses), and `plan/recipes/` read as an attacker (2 December 2026) |
+| [`2026-12-02-wave4g-counter-and-website-server-audit/`](2026-12-02-wave4g-counter-and-website-server-audit/) | | The merged tools, CI, TLC and Workshop fixes attacked a third time, and the Workshop's server read line by line: a violated invariant passing TLC under `-continue`, expected failures passing the test verdict, and two plan challenges (2 December 2026) |
+| [`2026-12-02-wave5a-engine-index-counter-audit/`](2026-12-02-wave5a-engine-index-counter-audit/) | | Wave 5A's index of the record attacked again: a checkpoint's label that leaks a secret's value through the lists, Wave 5B's memory sweep run on the index, and Waves 4F, 5A and 5B merged and run together (2 December 2026) |
+| [`2026-12-03-agent-autonomy-pain-points/`](2026-12-03-agent-autonomy-pain-points/) | | Public incidents, evaluations, CVEs and developer pain points around hidden agent behavior, approval fatigue, auto-mode classifiers, host wipes, leaked tokens and container/VM limits (3 December 2026) |
+| [`2026-12-03-guillotine-transaction-guard/`](2026-12-03-guillotine-transaction-guard/) | | `evmts/guillotine` (`v0.1.1` Beta) evaluated for `transaction-guard` (native Zig `CallbackHostDb` + `CallTracer` + `layer2` vs C ABI and `@tevm/guillotine`, block-pinned RPC state reader, and x402 typed-data / uncertain-settlement edge cases) (3 December 2026) |
+| [`mac-test-kit/`](mac-test-kit/) | #359 | Silo's Mac test kit |
+
+### Inlined linked README: `app/`
+
+Source: https://github.com/amontlabs/silo/blob/main/app/README.md
+
+# The Mac app
+
+This folder holds `Silo.app`, the Mac app, and the scripts that build it, run it with tracing on
+and let an agent drive it.
+
+## What is here
+
+| Where | Holds |
+|---|---|
+| `Sources/CSiloClient` | The C interface to the engine's client library, `libsilo_client.a` |
+| `Sources/SiloClient` | The Swift client that talks to the engine through that library |
+| `Sources/SiloAppCore` | The store, the view models and `AppTracer` |
+| `Sources/SiloAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
+| `Sources/SiloApp` | The `@main` entry point, which only starts the app |
+| `Scripts/build-engine-lib.sh` | Builds the engine's library and `silo-engine` into `app/.zig-out` |
+| `Scripts/bundle-app.sh` | Builds `app/.build/Silo.app` |
+| `Scripts/launch-traced.sh` | Starts `Silo.app` with tracing on and data of its own |
+| `Tests/SiloClientTests` | Tests of the Swift client |
+| `Tests/SiloAppTests` | Tests of the store and the view models |
+| `Tests/SiloE2ETests` | Tests that run the app's client against a real engine program |
+| `Tests/SiloTestSupport` | Helpers the test targets share |
+
+## Build and test
+
+```sh
+app/Scripts/bundle-app.sh debug
+```
+
+This builds `app/.build/Silo.app`. It is signed ad hoc, and its bundle identifier is
+`com.silo.app`.
+
+On a fresh checkout, `swift test` needs the engine's library first:
+
+```sh
+app/Scripts/build-engine-lib.sh
+```
+
+`SiloE2ETests` also needs the mock engine, `silo-e2e-engine`:
+
+```sh
+(cd engine && zig build e2e-engine --prefix ../app/.zig-out)
+```
+
+Then:
+
+```sh
+(cd app && swift test)
+(cd app && swift test --filter SiloAppTests)
+```
+
+The second command runs one test target.
+
+## Tracing
+
+`AppTracer` records what the app does with its input, focus, panels and store. It is off, and
+does no work, until `SILO_TRACE` turns it on. `SILO_TRACE` takes one of these values:
+
+| Value | What it does |
+|---|---|
+| `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
+| `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
+| `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
+| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `SILO_TRACE=focus,panel` |
+
+Any other value turns tracing off.
+
+These variables set where and how much it writes:
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `SILO_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
+| `SILO_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
+| `SILO_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
+| `SILO_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+
+The app opens `SILO_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
+mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
+file that the group or other users can read. A refused file is reported as `writeFailed` in the
+trace, and the app keeps running.
+
+`kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
+while `SILO_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
+signal ends the app as it does any macOS program. The state goes to `SILO_TRACE_FILE`, or to
+standard error when `SILO_TRACE_FILE` is not set, as with `SILO_TRACE=debug`. The app writes at
+most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
+its first responder, a summary of its view tree, the shell's panels and the frames of the top
+bar's controls, the store, and the ring buffer.
+
+An invariant check that fails does not stop the app. It writes the failure to the trace, adds one
+to `failedChecks` and dumps the ring buffer. Each failure has one of these kinds:
+
+| Kind | What failed |
+|---|---|
+| `assertion` | A condition the code states did not hold |
+| `staleOverlayHit` | A panel's backdrop is still in the window once the panel has closed and settled, or a click landed on one after it settled while no panel is open |
+| `orphanedFirstResponder` | Keyboard focus is on a view that is hidden (itself or by a view it is part of), detached from the window, in an unrelated window, or in a child window that is hidden or no longer attached |
+| `topBarClickIntercepted` | A click inside one of the five top bar controls (Overview, New computer, Secrets, Jump to, Connection) went to the window's drag area, to the title bar outside the content, or to a backdrop that has settled |
+| `panelLifecycleMismatch` | A short time after a change, the panels or the computer switcher on screen differ from the ones `ShellState` shows |
+| `keyWindowLost` | Right after Escape closed a panel, the visible window is no longer the key window while the app is active |
+| `secretRedactionViolation` | A secret's value was about to reach the trace |
+
+The trace never holds a secret. While a `SecureSecretField` or an `NSSecureTextField` has the
+keyboard focus, `AppTracer` knows it through `setSecretFieldActive`. What is typed then is written
+as `<redacted>` in events, in failures and in state dumps. A value under a key that names a
+secret, such as `password` or `Secret-Value`, is always written as `<redacted>`, whatever its case
+or punctuation.
+
+While a secret's field has the keyboard, the trace does not say how the secret is typed. It
+records Escape, Return and Tab, without their modifiers and without whether the key repeats. Any
+other key leaves at most one `input.secretInput` event for the whole time the field has the
+keyboard, with no count of keys. No change of a modifier key is recorded. A dump of the view tree
+lists an `NSSecureTextField` but nothing inside it, and never the width of its editor, which grows
+with what is typed.
+
+## Launching the app traced
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+This builds the app and `silo-e2e-engine`, starts the engine with a mock driver, then starts the
+app with `SILO_TRACE=full`. Both use a new data folder, so the owner's computers are never
+touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
+outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
+
+```text
+app_pid=28320
+engine_pid=28315
+bundle_id=com.silo.app
+app_bundle=/path/to/repo/app/.build/Silo.app
+run_dir=/private/tmp/silo-traced-UDZWeN
+data_dir=/private/tmp/silo-traced-UDZWeN/d
+trace_mode=full
+trace_file=/private/tmp/silo-traced-UDZWeN/trace.jsonl
+app_log=/private/tmp/silo-traced-UDZWeN/app.log
+engine_log=/private/tmp/silo-traced-UDZWeN/engine.log
+dump_cmd=kill -USR1 28320
+stop_cmd=kill 28320 28315
+cleanup_cmd=rm -rf /private/tmp/silo-traced-UDZWeN
+```
+
+The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
+run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the script stays
+until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
+the trace can still be read.
+
+The script starts `Silo.app/Contents/MacOS/Silo` itself, not through `open`, so the app keeps
+the environment and the pid the script gives it. Run it from a shell that may start desktop
+apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
+cannot start it.
+
+`--engine local` starts the real `silo-engine` instead. With `--engine none`, the default, the
+app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
+names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
+fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
+data or a folder in it, with any engine, nor a symbolic link to a folder that does not exist,
+nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
+file in the owner's data, even with `--live-data`.
+
+`--live-data` uses the owner's own data: `$SILO_DATA` when it is set, else
+`~/Library/Application Support/Silo`. It is the only way to the owner's data. Pass it only when
+the owner asks. The script refuses `--engine mock` with `--live-data`.
+
+The script finds the owner's data as the disk does, even before the folder exists: through a
+link, a name in another case or another Unicode form, or `/System/Volumes/Data`. It guards the
+folder under the home the system knows for the user as well as the one under `$HOME`, which may
+name another folder.
+
+`--trace` takes the values of `SILO_TRACE` above, and the script refuses any other word. With
+`--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
+
+`app/Scripts/launch-traced.sh --help` lists every option.
+
+## Driving the app with LCU
+
+Agents drive `Silo.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
+`gui` role, from `atelier agents`.
+
+LCU controls an app only once the owner allows it. Once `app/.build/Silo.app` is built, the owner
+allows it once by passing the bundle path:
+
+```sh
+~/.local/share/lcu/current/bin/lcu apps allow app/.build/Silo.app
+```
+
+Pass the `.app` path rather than `com.silo.app`: LCU treats any argument ending in `.app` as a
+bundle path, so `com.silo.app` fails unless a folder with that name exists. The command reads
+`com.silo.app` from `Contents/Info.plist` and asks for Touch ID or the login password.
+`~/.local/share/lcu/current/bin/lcu apps revoke com.silo.app` takes the permission back.
+
+An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
+throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
+
+To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
+(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Silo.app` with `com.silo.app`,
+making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
+`app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
+against the default data folder.
+
+LCU finds the app's controls by their accessibility identifiers:
+
+| Identifier | Control |
+|---|---|
+| `silo.topBar` | The top bar |
+| `silo.topBar.overview` | The top bar's overview button |
+| `silo.topBar.newComputer` | The top bar's new computer button |
+| `silo.topBar.secrets` | The top bar's secrets button |
+| `silo.topBar.jumpTo` | The top bar's jump to button |
+| `silo.topBar.connection` | The top bar's connection status |
+| `silo.topBar.others` | The top bar's button for the other computers |
+| `silo.topBar.switcher` | The top bar's computer switcher button |
+| `silo.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
+| `silo.panel.secrets` | The secrets panel |
+| `silo.panel.secrets.add` | The secrets panel's add button |
+| `silo.panel.secrets.close` | The secrets panel's close button |
+| `silo.panel.secrets.nameField` | The new secret's name field |
+| `silo.panel.secrets.valueField` | The new secret's value field |
+| `silo.panel.secrets.hostsField` | The new secret's hosts field |
+| `silo.panel.secrets.cancelAdd` | The button that cancels adding a secret |
+| `silo.panel.secrets.submitAdd` | The button that adds the secret |
+| `silo.panel.newComputer` | The new computer panel |
+| `silo.panel.newComputer.close` | The new computer panel's close button |
+| `silo.panel.newComputer.nameField` | The new computer's name field |
+| `silo.panel.newComputer.cancel` | The new computer panel's cancel button |
+| `silo.panel.newComputer.create` | The new computer panel's create button |
+| `silo.panel.jumpTo` | The jump to panel |
+| `silo.panel.jumpTo.field` | The jump to panel's search field |
+| `silo.switcher.list` | The list of the computer switcher |
+| `silo.toast.overlay` | The layer that shows toasts |
+| `silo.menuBar.deck` | The deck in the menu bar |
+
+The backdrop behind an open panel has no identifier: it is hidden from accessibility.
+
+## Debugging the app's interface
+
+Focus, window activation, hit testing, menu shortcuts and the hidden title bar depend on the
+window server. A script that runs the app's code in its own process, from an agent's shell, does
+not get the same events from it. So a bug of this kind is reproduced only in the real app:
+
+1. Build it with `app/Scripts/bundle-app.sh debug`.
+2. Start it with `app/Scripts/launch-traced.sh --engine mock --trace full`.
+3. Drive the steps of the bug through LCU, in the `gui` role.
+4. Run `dump_cmd`, then read the trace file and the dump.
+
+Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
+not send it events with `NSApp.sendEvent` either.
+
+Stop and ask the owner when LCU is missing or not allowed for `Silo.app`. Do the same when the
+bug does not show after two or three tries in the real app. Give the owner the command to run on
+their screen:
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+Ask them to send back the trace file it prints. Name the parts of the code you suspect, with the
+file and the line.
+
+### Inlined linked README: `vm/`
+
+Source: https://github.com/amontlabs/silo/blob/main/vm/README.md
+
+# Linux VM stack
+
+Build the [arm64 kernel](kernel/README.md), then build [libkrun](libkrun/README.md) and
+[gvproxy](gvproxy/README.md) from their pinned sources and patch stacks.
+
+Run `image/fetch-image.sh IMGDIR` to fetch and check the Ubuntu arm64 base image and
+extract its ext4 filesystem. Run `KERNEL=/path/to/Image HELPER=/path/to/helper
+image/prep-base.sh IMGDIR OUT` to prepare `OUT/disk.raw`. The helper boots the disk offline
+and checks that the guest mounts ext4 directly on `/dev/vda`. The whole-disk layout lets the
+kernel refuse raw writes to the mounted block device.
+
+### Inlined linked README: arm64 kernel
+
+Source: https://github.com/amontlabs/silo/blob/main/vm/kernel/README.md
+
+# Silo's arm64 Linux kernel
+
+Run `./build.sh WORKDIR` on arm64 Linux with a kernel build toolchain, curl, patch and xz.
+The script checks the Linux 6.12.119 archive by SHA-256, applies `patches/` in numeric
+order, and merges `silo-arm64.config` over arm64 defconfig. It checks the resolved
+configuration before building `WORKDIR/Image` and saving `WORKDIR/config`.
+
+Boot the image with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
+The disk holds one ext4 filesystem on the device itself. The kernel builds in the
+root disk driver and ext4 and disables initrd and writes to mounted block devices.
+
+The report ring is outside guest RAM. The host changes the ring's generation while
+vCPUs are stopped during restore or fork. Readers must use the format in the patch
+stack, including the sequence and drop fields, and treat a generation change as a
+boundary between report streams.
+
+### Inlined linked README: libkrun
+
+Source: https://github.com/amontlabs/silo/blob/main/vm/libkrun/README.md
+
+# libkrun
+
+libkrun is the virtual machine monitor of a Linux computer on a Mac: it runs the guest kernel on
+Hypervisor.framework and gives it its disk, its network link, its consoles and its vsock
+connections to the Mac. Silo runs [libkrun](https://github.com/libkrun/libkrun) with the patches
+here.
+
+## Base
+
+- `libkrun` at `715c1c9857576c7a1e2057abcaf4a782ba527f97` (main, 2026-11-23),
+- then `patches/0001` to `0024` with `git am`, in order.
+
+`./verify-patches.sh --test` does exactly that in a temporary clone and runs the tests of
+`krun-utils`, `krun-devices` (features `blk,net`) and `libkrun` (features `blk,net`). `--keep DIR`
+leaves the patched tree in `DIR` for a build.
+
+## The patches
+
+| # | What |
+|---|---|
+| 0001 | virtio-blk refuses writes, discards and write-zeroes outside the disk |
+| 0002 | A hook is called before each change to the disk |
+| 0003 | The hook gets the kind of each change and, on request, its bytes |
+| 0004 | `pause_wait` and `resume_wait`: a pause or resume that returns once the vCPUs are paused or running |
+| 0005 | aarch64: a shared ring outside the guest's RAM, described in the device tree |
+| 0006 | The C API exports the shared ring and the waited pause and resume |
+| 0007 | A raw external kernel and its initrd are read straight from their files |
+| 0008 | The write hook may drop a discard |
+| 0009 | virtio-net drops an empty frame on the unixstream backend instead of failing |
+| 0010 | virtio-net sizes a unixgram socket the caller hands over |
+| 0011 | vsock: the reaper keeps a removal's deadline |
+| 0012 | vsock: `SO_NOSIGPIPE` on the host unix ports |
+| 0013 | vsock: the host side's half-close reaches the guest as a shutdown, not a reset |
+| 0014 | vsock: a host unix port listens with the system's largest backlog |
+| 0015 | vsock: a guest's reset of a datagram is logged at debug level |
+| 0016 | virtio-blk: the write hook gets the bytes written, copied once from the guest into a bounce buffer of at most 1 MiB |
+| 0017 | The device tree gives the guest kernel a fresh `kaslr-seed` and `rng-seed` |
+| 0018 | Console output: control characters are escaped, and what a guest's console logs is bounded (1 MiB, then 16 KiB/s) |
+| 0019 | macOS: removing a descriptor from the event queue removes each of its filters |
+| 0020 | vsock: a send to a host socket never blocks the device thread; a half-closed host connection ends at the host's close |
+| 0021 | vsock: the warnings a guest causes are logged within a budget |
+| 0022 | A waited pause or resume that timed out is withdrawn and never happens later |
+| 0023 | On macOS each vCPU has 1 s to answer a pause or resume, as on Linux |
+| 0024 | virtio-blk: the write hook is told when each change ends, with whether it succeeded (`krun_block_device_set_done_hook`) |
+
+0001 to 0015 are the series as first built; 0016 to 0024 harden it.
+
+## What the hardening holds
+
+**Pause and stop are never held by a guest's connection.** What the guest sends on a vsock
+connection to a Mac socket is sent without blocking (0020). What the Mac side does not read yet
+waits in the connection, within the credit the guest was given (8 MiB), and the socket is polled
+for room. A guest that sends past its credit is reset. So the device thread, and the event loop
+that carries out pauses, never waits for a Mac client that stopped reading
+(`ssh computer 'cat /dev/zero' | sleep 600`).
+
+**A pause that timed out does not happen later** (0022). `pause_wait` and `resume_wait` send one
+request whose state is under a lock: `Pending`, then `Cancelled` if the caller's timeout comes
+first (the event loop then skips it), or `Executing` then `Done` if the event loop takes it first.
+Once taken, the caller waits for its outcome to the end, past its timeout: a pause under way
+cannot be called back, so an error saying it timed out always means the VM was not changed.
+
+**A pause or resume under way ends** (0023). That end is bounded on both systems: each vCPU has
+one second to answer. On macOS, a pause a vCPU does not answer in time is undone (every vCPU
+asked is resumed, its vtimer unchanged so the vCPUs stay in step) and its error says the VM was
+left running. A resume cannot be undone: its error says the late vCPUs run again when they answer.
+Each vCPU handle counts the answers it still owes, so a late answer is never read as the answer
+to the next pause or resume.
+
+**A half-closed connection ends** (0020). After the Mac side's end of stream, the guest may still
+answer, so the connection stays open. Its socket stays polled, edge-triggered for room, for the
+Mac side's full close, which then ends the connection for the guest too.
+
+**The bytes the write hook gets are the bytes written** (0016). Each piece of a write is copied
+once from the guest's memory into a bounce buffer, written to the disk from there and handed to
+the hook from there: a guest that rewrites its buffers during the request cannot make the two
+differ.
+
+**Every change the write hook let through ends** (0024). `before_write` starts a write, a
+write-zeroes or a discard; `after_change(kind, offset, len, ok)` ends it, once, on the worker's
+thread and before the guest is told, with `ok` false when the operation failed. A change
+`before_write` refused, and a discard it dropped, never ends. An embedder that waits for the
+changes in flight to land is not held by a write-zeroes, a discard or a failed write.
+
+**What a guest makes the Mac log is bounded** (0018, 0021): console lines, refused connections
+and unknown operations.
+
+## Tests
+
+Each rule above has a test in the series:
+
+- `unix_proxy::unix::stream_tests`: random guest sends, Mac reads and room events, against a model
+  of the bytes; no send blocks and the Mac side reads every byte in order; a guest past its credit
+  is reset; a Mac close after its end of stream ends the connection.
+- `macos::epoll::tests`: a removed write filter reports nothing; an edge-triggered write filter
+  reports room once, then the peer's close.
+- `vmm::waited_ctl_tests`: exactly one of the event loop and the caller's timeout wins a request;
+  a withdrawn request never runs; a request the event loop took, then was held up on past the
+  timeout, is waited for and nothing changes the VM after the call returns; a failed or abandoned
+  request reports an error.
+- `macos::vstate::tests`: a late Paused and Resumed are dropped before the next answer is read,
+  and a late Paused is not taken for a resume's answer; a vCPU's exit is never dropped.
+- `muxer::guest_warning_tests`: a guest connecting 1,000 times to a Mac port is refused each time,
+  with at most 21 warnings logged.
+- `block::worker` and `fdt` tests for 0016, 0017 and 0024 (a change that lands, fails, is refused or is dropped ends with the right outcome, or not at all), `log_budget` and console tests for 0018.
+
+### Inlined linked README: gvproxy
+
+Source: https://github.com/amontlabs/silo/blob/main/vm/gvproxy/README.md
+
+# gvproxy
+
+gvproxy is the network of a Linux computer on a Mac: one gvproxy per computer, holding the
+computer's virtual network, its DNS server and the connections it opens on the Mac. Silo runs
+[gvisor-tap-vsock](https://github.com/containers/gvisor-tap-vsock) with the patches here.
+
+## Base
+
+- `gvisor-tap-vsock` at `3711fba6d1383bfb3be5d600ae17ea9cd3ffd31b`,
+- merged with the head of PR 750, `4f8f102b33d7d18cdb713deee3e415e462b65dd7` (an observer of the
+  DNS server's upstream answers),
+- then `patches/0001` to `0023` with `git am`, in order.
+
+`./verify-patches.sh --test` does exactly that in a temporary clone, builds gvproxy for macOS and
+Linux, and runs the tests of every package the series touches and of `egress/`. `--keep DIR`
+leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
+
+## The patches
+
+| # | What |
+|---|---|
+| 0001 | `-ec2-metadata-access` reaches the virtual network |
+| 0002 | No ping is forwarded to a link-local address |
+| 0003 | `-no-gateway-api`: no HTTP API on the gateway's port 80 inside the network |
+| 0004 | `-no-host-loopback`: no address of the network maps to the Mac's loopback |
+| 0005 | `-dns-upstream`: names outside gvproxy's zones are asked of a resolver the embedder names, or of none |
+| 0006 | No connection to the gateway's other ports |
+| 0007 | `-outbound-deny`: addresses, CIDRs, `private`, `host`, `host-networks`, `all` |
+| 0008 | An embedder may open the Mac side of TCP connections itself |
+| 0009 | `-outbound-handoff`: every TCP connection goes to a unix socket after a PROXY v2 header; UDP and ICMP are dropped |
+| 0010 | `-sealed` and `-closed`, the two shorthands Silo uses |
+| 0011 | `-listen-vfkit fd://N`: the link is a datagram socket the parent hands over |
+| 0012 | The link socket is connected to the VMM's address once known |
+| 0013 | 8 MiB buffers on the stream and hand-off sockets |
+| 0014 | `-tcp-time-wait`: the stack's TIME_WAIT |
+| 0015 | Live UDP flows are bounded; `-sealed` refuses to start without `-dns-upstream` |
+| 0016 | Pings in flight and DNS lookups are bounded |
+| 0017 | `-sealed` and `-closed` leave only by the default route's interface, and send nothing when it is a tunnel |
+| 0018 | `-max-udp-flows`, `-max-pings`, `-max-dns-lookups`, `-max-tcp-relays`: each bound is a flag |
+| 0019 | Only a few hand-off connections at once get 8 MiB buffers |
+| 0020 | NAT64, 6to4, `198.18.0.0/15` and `192.0.0.0/24` are refused in every mode; deny list gaps closed |
+| 0021 | A dropped ping's packet goes back to the buffer pool |
+| 0022 | `-sealed` drops IPv4 fragments and takes its link only as `fd://N` |
+| 0023 | An `fd://N` link always has addresses: the switch no longer stops on a socketpair end with none |
+
+0001 to 0014 are the series of `research/2026-11-30-vsock-soak-and-patches`, unchanged. 0015
+to 0022 fix what `research/2026-12-01-vm-kernel-patches-exploit-audit` and
+`research/2026-12-01-vm-kernel-wave2-counter-audit` found. 0023 fixes a startup panic seen when
+running gvproxy on a real socketpair.
+
+## What `-sealed` does
+
+`-sealed` is `-no-gateway-api -no-host-loopback -outbound-deny private,host,host-networks`, plus:
+
+- **Out by the default route only.** Every UDP, TCP and ping socket gvproxy opens on the Mac is
+  bound to the interface of the Mac's default route (`IP_BOUND_IF`, `IPV6_BOUND_IF`), looked up
+  when the socket is opened, so a route a VPN added, before or after, never carries the
+  computer's traffic. When the default route is a tunnel (`utun`, `ipsec`, `ppp`, `gpd`, `tun`,
+  `tap`, or any point-to-point interface: a full-tunnel VPN), nothing is sent. A ping the routing
+  table would send by another interface is also refused before its socket is opened. Binding does
+  not change what the Mac delivers to itself (`127.0.0.1`, its own addresses): the deny list
+  covers those.
+- **Silo's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
+  names, or `none`. The Mac's resolver would send `.local` names to the local network, a VPN's
+  domains to the VPN's resolver and PTR queries to the router.
+- **No IPv4 fragments.** The stack reassembles fragments, and a SYN cut after 8 bytes of its TCP
+  header is dialled while a reader of single frames sees no connection. Every IPv4 fragment is
+  dropped before the stack. At the MTU Silo sets (65,520) a computer needs none.
+- **Link from a descriptor only.** `-listen-vfkit unixgram://PATH` is refused: gvproxy would take
+  the first process to send to the path as the computer's link.
+
+`-closed` is `-sealed` with `-outbound-deny all` and `-dns-upstream none`.
+
+In every mode, these are refused before and after NAT: `64:ff9b::/96` and `64:ff9b:1::/48`
+(NAT64), `2002::/16` (6to4), `198.18.0.0/15` (proxy apps' fake-IP answers, benchmark networks),
+`192.0.0.0/24` (NAT64 discovery at `192.0.0.170` and `.171`, other special uses).
+
+Connection facts belong where packets are whole: the hand-off receives every TCP connection
+after reassembly, with the computer's source address and port.
+
+## What one computer holds on the Mac
+
+Every computer on a Mac shares its 16,384 ephemeral ports and its socket memory. One gvproxy
+serves one computer, so each bound is that computer's share, which the helper sets:
+
+| Flag | Default | Bounds | Past it |
+|---|---|---|---|
+| `-max-udp-flows` | 1,024 | UDP flows holding a host socket (and an ephemeral port), each until 90 s idle | the datagram is dropped |
+| `-max-pings` | 64 | pings waiting for a reply, each up to 5 s | the ping is dropped |
+| `-max-dns-lookups` | 128 | DNS queries waiting on the upstream | answered SERVFAIL |
+| `-max-tcp-relays` | 1,024 | TCP connections relayed or handed off | the connection is reset |
+| `-handoff-large-buffers` | 4 | hand-off connections with 8 MiB socket buffers (the rest get 64 KiB) | 64 KiB buffers |
+
+With the defaults, one computer's hand-off holds at most 4 × 16 MiB + 1,020 × 128 KiB of socket
+buffers. The defaults are a single computer's; with several, the helper divides one budget per
+Mac among them. The hand-off listener sizes its own end of each connection.
+
+## `egress/`
+
+The route lookup and socket binding of `-sealed` as a standalone Go package: the series'
+`pkg/outbound/egress_darwin.go` and `egress_other.go` under the package name `egress`
+(`verify-patches.sh` checks they match). Silo's boundary, which dials the handed-off TCP
+connections, binds its sockets with the same `BindToDefault`.
+
+```
+cd egress && go test ./...
+```
+
+The tests read the routing table and connect UDP sockets, which picks a route and a source
+address and sends nothing. Two of them need a split-tunnel VPN on the Mac and skip without one;
+one needs the default route to be a tunnel and skips otherwise.
 
 ### Inlined linked README: `plan/`
 
@@ -1021,6 +1772,421 @@ and decisions show as Decided or Open (`workshop-state-words`). `by` changes no 
 | `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `Agents: take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
 | `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `Agents: drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
 | `plan check` | Checks that the plan's files fit together. The merge gate and the site's build run it. |
+
+### Inlined linked README: `website/`
+
+Source: https://github.com/amontlabs/silo/blob/main/website/README.md
+
+# Silo website
+
+The public site at [silo.amontlabs.com](https://silo.amontlabs.com), built with Vite. It has two pages:
+
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:41, `Technical overview` 4:21); then today vs. with Silo side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
+  - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
+  - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [silo.amontlabs.com/workshop](https://silo.amontlabs.com/workshop): public showcase of Silo's architecture, capabilities, technical guarantees, and community proposals across three views:
+  1. **Map**: planar left-to-right spatial SVG diagram (`your Mac` on the outside field → `computers` in a doubled membrane → `boundary` rails, with Silo's control where calls cross → `internet`) over the `Checked in code` bar. Facts travel on solid lines, reports on dotted lines, and opinions on an indigo dashed line that reaches only precautions. An inline part inspector sits below it, and a card stack replaces the diagram under 1024 px (or for non-Silo fixture plans), so no label is drawn under 11 px.
+  2. **Features**: release and status lens (`Full product`, `Built`, `v0.1`, `Proposed`) with live search, six visual capability pillars in a 2-column grid with drill-down, and community feature proposals (`workshop:suggestion`).
+  3. **Technical**: four architecture cards, the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to `.zig` verification files on GitHub, and searchable Decisions & technical proposals (`Open for input`, `Key decided`, `Proposed` via `workshop:technical`).
+  Anyone signed in with GitHub can upvote, comment on any feature, decision, or proposal, and submit feature or technical proposals via `+ Propose`. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
+- **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
+
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Collimator mark).
+
+Colours carry one meaning each, in both themes: petrol (`--accent`) is Silo and its outside control (the mark's core, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); crimson (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. A filled diamond is only the core of the mark; a hollow diamond is an opinion. Primary buttons are ink.
+
+## Run locally
+
+Use Node.js 26. From the repository root:
+
+```sh
+npm --prefix website ci
+npm --prefix website run dev
+```
+
+Preview is at `http://127.0.0.1:4173`. To preview the Workshop with sample live GitHub counts without the API server, open `http://127.0.0.1:4173/workshop/?fixture=today` (add `&as=in` to sign in, `&delay=1200` to delay API responses). `devFixture.ts` is loaded only in development builds.
+
+To run the built site with its API against a local fake GitHub:
+
+```sh
+npm --prefix website run build
+npm --prefix website run workshop:dev -- --fake
+```
+
+This serves `website/dist` and `/api/workshop/*` at `http://127.0.0.1:4174` (`--port` to change it). To build against a fixture plan instead of `plan/`, set `WORKSHOP_PLAN=$PWD/tools/plan/test/fixtures/sample`.
+
+## Test
+
+```sh
+npm --prefix website run typecheck
+npm --prefix website test
+```
+
+`npm test` runs the Node test suites in `scripts/*.test.mjs` (theme, films, Workshop server/snapshot/limits/refresh/abuse/threads against the fake GitHub, prerender and build-id checks) followed by the Vitest suites in `src/workshop/`.
+
+## The Workshop page
+
+At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, entries, properties/guarantees, principles, `hasMap`) and lazy `virtual:workshop-notes`. Any `plan check` error stops the build.
+
+`npm run build` runs `scripts/prerender.mjs`, writing the initial Map view markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
+
+Shareable URL hashes (`routes.ts`):
+- `#map/<part>` and `#<part>/<featureId>`
+- `#features`, `#features/built`, `#features/v0.1`, `#features/proposed`, `#features/<pillarId>`
+- `#technical`, `#technical/proposed`, `#technical/<decisionId>`
+- Legacy links (`#suggested`, `#product`, `#<part>/<entryId>`) resolve to their matching view.
+
+## Storage & API
+
+GitHub issues of `amontlabs/silo` are the Workshop's only storage:
+- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- silo-entry: <id> -->`.
+- `workshop:suggestion` — feature proposal opened by a signed-in visitor.
+- `workshop:technical` — technical proposal opened by a signed-in visitor.
+
+Endpoints under `/api/workshop/`:
+- `GET state` (`?fresh=1`) — cached in-memory snapshot of Workshop issues and entry threads.
+- `GET issue?n=<id>` — issue body and comments.
+- `GET me` — signed-in user (`{ login, avatar }` or `null`), read from the sealed cookie without calling GitHub.
+- `GET login`, `GET callback`, `POST logout` — GitHub App OAuth with PKCE and sealed `AES-256-GCM` cookies.
+- `GET vote?n=<id>` — viewer's 👍 state on an issue and its comments.
+- `POST comment`, `POST vote`, `POST comment-vote` — writes under the visitor's user token (opening an entry thread as the bot when needed).
+- `POST suggest` — opens a GitHub issue with `{ title, text, kind: 'suggestion' | 'technical' }` under the visitor's user token and labels it as the bot.
+
+## Code
+
+| Path | What |
+| --- | --- |
+| `website/server/config.mjs` | Environment settings (`WORKSHOP_*`). |
+| `website/server/github.mjs` | GitHub REST/GraphQL client with 8-second per-call timeout. |
+| `website/server/app-auth.mjs` | App JWT (`RS256`) and cached installation token (Issues + Metadata only). |
+| `website/server/session.mjs` | Sealed cookies (`AES-256-GCM`). |
+| `website/server/issues.mjs` | Issue kinds, markers (`tools/workshop/model/`), and response shaping. |
+| `website/server/entries.mjs` | Reads build-generated `plan-entries.json`. |
+| `website/server/snapshot.mjs` | In-memory snapshot with conditional ETag refreshes and write patches. |
+| `website/server/workshop.mjs` | All `/api/workshop/` handlers. |
+| `website/server/node.mjs` | Node `req`/`res` adapter for Vercel and `workshop-dev.mjs`. |
+| `website/api/workshop.cjs` | Vercel serverless entry point. |
+| `website/scripts/prepare-vercel.mjs` | Writes `.vercel/output` (Build Output API v3) and verifies function imports. |
+| `website/scripts/prerender.mjs` | Prerenders `dist/workshop/index.html` after `vite build`. |
+| `website/scripts/plan-entries.mjs` | Generates `plan-entries.json` from `plan/`. |
+| `website/scripts/films.mjs` | Builds standalone film pages into `dist/films/`. |
+| `website/scripts/workshop-dev.mjs` | Local server for `dist/` + API (`--fake` for in-memory fake GitHub). |
+| `website/scripts/fake-github.mjs` | In-memory fake GitHub used by tests and `--fake`. |
+
+The API server uses Node's standard library only (`crypto`, `fetch`, `http`).
+
+## Films
+
+A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`, and `voice/*.mp3`). The `films` plugin in `vite.config.ts` calls `scripts/films.mjs` during `vite build` to write standalone player pages under `dist/films/<id>/` and shared assets under `dist/films/player/`, refusing symlinks or incomplete film directories. `/films/` answers `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`; every other path refuses framing (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
+
+## Build and deploy
+
+```sh
+npm --prefix website run build          # static site in website/dist
+npm --prefix website run build:vercel   # static site + API function in .vercel/output
+```
+
+`prepare-vercel.mjs` writes `.vercel/output` with `static/`, a single Node.js function (`functions/api/workshop/state.func/`, symlinked to every other endpoint), `website/server/plan-entries.json`, and `config.json` routes. It traces module loads in a subprocess and refuses any import outside `website/api/`, `website/server/`, `website/package.json`, `tools/workshop/model/`, and `tools/workshop/package.json`.
+
+## The GitHub App
+
+Create a public GitHub App ("Silo Workshop") with callback `https://silo.amontlabs.com/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
+- **Issues**: Read and write
+- **Metadata**: Read-only
+- Nothing else (`Contents` write is not needed).
+
+Install it only on `amontlabs/silo`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
+
+## Environment variables
+
+Set in Vercel (**Production** only, marked Sensitive):
+
+| Variable | Value |
+| --- | --- |
+| `WORKSHOP_APP_ID` | App numeric ID. |
+| `WORKSHOP_CLIENT_ID` | App client ID. |
+| `WORKSHOP_CLIENT_SECRET` | App client secret. |
+| `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
+| `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
+| `WORKSHOP_REPO` | Optional, default `amontlabs/silo`. |
+| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://silo.amontlabs.com`. |
+
+## Security properties
+
+- **Session & sign-in**: `__Host-workshop-session` (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 days) sealed with `AES-256-GCM` via HKDF-SHA256. Sign-in uses PKCE (`S256`), single-use `state`, `repository_id` scoping, and validated `/workshop` return paths. Sign-out revokes the App grant and clears cookies.
+- **Cross-site writes**: Every `POST` requires `Origin === WORKSHOP_SITE_ORIGIN` and `X-Workshop: 1`.
+- **Least privilege**: The App holds Issues and Metadata permissions only (never repository Contents). Visitor comments, votes, and proposals run under the visitor's own GitHub token.
+- **Rate & output hygiene**: Per-user write/read ceilings, per-installation refresh/label/open ceilings, 12-second handler deadline, fixed browser error sentences, and zero secrets or tokens in responses or logs.
+
+### Inlined linked README: `tools/workshop`
+
+Source: https://github.com/amontlabs/silo/blob/main/tools/workshop/README.md
+
+# tools/workshop
+
+The Workshop's GitHub side: the GitHub App that signs people in and holds the conversation as
+issues of `amontlabs/silo`, its credentials, and the model of the labels and markers on those
+issues. Node 26, no dependency. `npm test` runs the tests, which use a fake
+GitHub (`test/fake-github.js`) and a fake Keychain, never the real GitHub or the real Keychain.
+
+The plan tool ([`tools/plan`](../plan/README.md)) reads and writes no GitHub. Verdicts live in
+the plan's files only and are written via `plan take` and `plan drop`.
+
+## Commands
+
+`bin/workshop`. Every command takes `--json`, before or after the command name. Exit codes: 0
+done, 1 refused or a problem found, 2 wrong use, 3 GitHub or the credentials to reach it could not
+be used.
+
+| Command | What |
+|---|---|
+| `workshop` | The commands, one line each. |
+| `workshop setup [--org <org>] [--site <url>] [--replace]` | Creates the App (below). |
+| `workshop store [--replace]` | Finishes a setup whose Keychain step failed, from `vercel.env`. |
+| `workshop doctor` | Where each credential comes from (never a value), whether the App is public and installed, its permissions (Issues write, and nothing beyond Metadata read: Contents write or any other is a problem), whether the three labels the site sets exist, and any entries that several issues name. Exit 1 on a problem. |
+| `workshop decline <issue> --why "…"` | Declines an open proposal (`workshop:suggestion` or `workshop:technical`): closes it with GitHub's own reason for closing, "not planned", and the reason as the bot's comment. Refuses an issue that is not an open proposal. A run stopped after the comment and run again posts no second comment. |
+
+`doctor` checks all three labels: `workshop:suggestion` (feature proposals), `workshop:technical`
+(technical proposals), and `workshop:entry` (entry discussion threads opened by the bot). When the
+site opens a thread or labels a proposal and GitHub drops a missing label, the App creates it.
+
+`doctor` also reads every issue labelled `workshop:entry` and reports each entry that several of
+them name, with their numbers. The lowest number is the entry's thread and the site ignores the
+others.
+
+## The App
+
+`workshop setup` opens a page on `127.0.0.1` (it answers no other Host) that posts the manifest to
+GitHub: "Silo Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
+`<site>/api/workshop/callback`. The owner clicks "Create GitHub App", then "Install" on
+`amontlabs/silo` only. The command writes the environment variables Vercel needs to
+`~/.local/state/silo-workshop/vercel.env` (0600) first, then the App id, client id, client secret
+and private key to the Keychain (service `silo-workshop`, through `security -i` on stdin). It never
+registers a second App by accident; `--replace` registers a new one. The App never requests
+`Contents: write` and never commits to the repository.
+
+Credentials are looked up in the environment, then the Keychain (a locked one stops the command),
+then `~/.config/silo-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
+`WORKSHOP_REPO` override the API and the repository. No credential, token or key is ever printed
+or logged.
+
+## The issues already on GitHub
+
+Three labels: `workshop:suggestion` on a person's feature proposal, `workshop:technical` on a
+person's technical proposal, and `workshop:entry` on an entry's thread, the issue the bot opens at
+the first comment or 👍 on one entry of the plan. Label names read from GitHub are compared
+ignoring capitalisation. An entry's issue ends with `<!-- silo-entry: <id> -->`. When several
+issues name one entry, the lowest number is its thread (`issuesByEntry` in `model/markers.js`).
+
+## Modules
+
+- `model/`: the names and labels, the entry marker with its reader, and the issues of each entry. Plain ESM; it imports nothing outside its folder and no `node:`
+  module (a test enforces it). The site's server imports it, and the site's function ships this
+  folder with `package.json` and nothing else of `tools/`.
+- `github/`: the REST client, the App's JWT and installation token, credentials, the Keychain,
+  `setup` and `store`, `doctor`, `decline`.
+- `cli/`: the commands.
+
+## What the site does with GitHub
+
+No push acts on GitHub. The site reads issues, comments, votes and proposals. As the person
+signed in, it writes comments, votes, votes on comments, feature proposals and technical proposals.
+As the bot, it applies `workshop:suggestion` or `workshop:technical` on a new proposal, and it
+opens an entry's thread labelled `workshop:entry` at the first comment or 👍 on that entry. See
+[`website/README.md`](../../website/README.md).
+
+### Inlined linked README: `tools/plan`
+
+Source: https://github.com/amontlabs/silo/blob/main/tools/plan/README.md
+
+# tools/plan
+
+`bin/plan` reads the plan of Silo in [`plan/`](../../plan/), checks it, and records the owner's
+verdicts. The plan itself, its files, its keys and its statuses, is described in
+[`plan/README.md`](../../plan/README.md); this page does not repeat it.
+
+Node 26, no dependency, no network call. `npm test` runs the tests, which use their own fixtures
+(`test/fixtures/sample`, written to a temporary directory) and never `plan/`.
+
+## The commands
+
+| Command | What it does |
+|---|---|
+| `plan` | Shows the first entry in the order with no verdict (its kind, its question or its name, and `suggest`; for a decision its `answer`, or when it has none the statements it sets, and each decision it names in `replaces` with its `answer`, or the ids it adds when it has none), the features being built, the features ready to build, and the features that wait and for what. |
+| `plan show <id>` | For an entry: first its state, then the entry whole (its keys, its `sets` in full, its stage and position, each need with its status, what needs it, its notes), then what binds it, compact: every principle and the properties of the root, of its part and in `keeps` (id and `says`); the taken decisions in force of its part and in `needs` (id and `answer`, or the ids it adds when it has none); the other taken decisions in force of the root as ids only, which `--all` prints in full. A decision in force is taken and not replaced. A replaced decision, one that has `replaced_by`, prints `Replaced by: <id>` first. A need that is replaced prints `replaced by <id>`. Each decision named in `replaces` prints with its `answer`, or the ids it adds. For a part: its title and line (and the word of the same id with its meaning, when there is one), its taken entries in force (and its replaced and dropped ones) as a count and their ids, then each entry with no verdict in the order of `order.json` (id, kind, status, and its `asks` or `name`), the first marked `next`, then its properties (id and `says`). For a statement: the statement, the entry whose `adds` brought it, the features that keep it, and the entries that would replace or remove it. `--json` gives everything, whatever `--all`. |
+| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `Owner: take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `Agents: take <id>`. |
+| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `Owner: drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `Agents: drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
+| `plan check` | Checks the plan. The merge gate and the site's build run it. |
+
+What `plan take <id>` writes:
+
+1. Each statement the entry sets goes into its list. A statement with the same id is replaced.
+2. Each statement the entry removes leaves its list.
+3. Those ids leave the `adds` of the entries that had them.
+4. In the entry, `adds` (the ids it set) takes the place of `sets` and `removes`, and
+   `"verdict": "take"` is written, then `"by": "agents"` with `--by agents`. `replaces` stays.
+5. Each decision the entry names in `replaces` gets `"replaced_by": "<id>"`.
+
+It commits only the files it changed, and deletes none.
+
+`--by` takes `agents` and nothing else; without it the verdict is the owner's, and a `by` the entry had (from an earlier agents' verdict) is removed. `plan take` of an entry the agents took, and `plan drop` of one they dropped, change only that: the owner's confirmation. A confirmed entry that was replaced stays "already taken". `--by agents` is refused on:
+
+- an entry the owner ruled on: any commit reachable from `HEAD` or the base (`origin/main`, else `HEAD`), on the first-parent chain or on a branch merged into it, wrote it a verdict whose `by` is not `agents`, so an edit that took the verdict away changes nothing, before or after a merge. The message names the way: a new decision that names it in `replaces`;
+- an entry whose `sets` or `removes` (or `adds`) hold a principle, a property or a word, which are the owner's;
+- a feature: a feature is the owner's to decide, and `plan check` refuses an `Agents:` verdict on one;
+- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses an `Agents:` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
+- a verdict the owner wrote (no `by`) that the history does not know, such as one in a plan with no history.
+
+The pure `take` and `drop` need `ownerRuled(id)` in their options with `by: 'agents'`, and refuse without it. It answers true or false, or null when the history is not whole, which refuses too.
+
+Two strict edges are deliberate. The owner cannot confirm a decision that has since been replaced: it stays "already taken", and what replaced it is the owner's to rule on. The scan for the owner's verdicts covers `HEAD` as well as the base, so a verdict the owner wrote on a branch that is not merged yet also keeps the agents out. `plan --help` lists them. `plan`, `plan show` and `plan check` take `--json`; `plan show` on an entry takes `--all`. Exit codes: 0 done,
+1 refused or errors found, 2 wrong use.
+
+`plan take` refuses when the plan fails the check, when `plan/` has uncommitted changes, when the
+entry is built, when a decision has neither an `answer` nor a `sets`, or when a decision needs a
+decision that is not taken. A decision that puts forward only statements needs no `answer`: its `sets`
+stands for one. The take is refused when a decision it names in `replaces` is not taken, or was
+already replaced by another decision. It is refused when a decision it names in `replaces` would
+keep an `adds`. It is refused when a taken decision it does not name in `replaces` would be left
+with neither an `answer` nor an `adds`. A taken decision with an `answer` whose every statement the
+take moves stays in force, with no `adds`. On an entry already taken it says so and exits 0. On a
+replaced decision it also names the decision that replaced it, from its `replaced_by`. `plan drop` refuses a built entry, a
+replaced decision, a taken entry that has `adds`, and a taken decision that has `replaces`. It
+refuses a taken decision that a decision with no verdict names in `replaces`, and names that
+decision. It also refuses a plan that fails the check or has uncommitted changes. Any other taken
+decision may be dropped. A feature being built may be dropped too: `plan drop` removes its `started` with the verdict. Both check the plan they would write and write
+nothing when it fails.
+
+Uncommitted changes are asked of git with every untracked and ignored file listed, whatever the
+user's settings; only a path the reader skips too (a part of its name starts with a dot) is left
+out, and when git cannot answer the verdict is refused. A file under `plan/` that git is told not
+to look at (`git update-index --assume-unchanged` or `--skip-worktree`) refuses the verdict too,
+and the message names it: git would hide an edit of it. The check before a verdict includes the
+rules against the merged plan, except for the entry ruled on. The files are written all or none:
+when one cannot be written, or the commit fails, the ones already written are put back.
+
+## What the check refuses
+
+Each problem names the file, the field, what is wrong and the fix.
+
+- A file under `plan/` that is not one of the plan's, except a name that starts with a dot, and a
+  part without its `README.md`. A symbolic link anywhere under `plan/`, to a file or a folder,
+  whatever its name, a dot-named one too, and a `plan/` that is itself a link: the reader never
+  follows one, on disk or at a git ref.
+- A file whose bytes are not valid UTF-8. A real U+FFFD character is text like any other.
+- JSON that is not in canonical form (`JSON.stringify(value, null, 2)`, a final newline, keys in
+  the model's order), an unknown key, a missing required key, or an optional key that is empty.
+- An id that does not match `^[a-z0-9][a-z0-9-]{0,62}$`, or that two items of the plan share:
+  ids are one namespace across decisions, features, words, principles and properties.
+- A part id that is also the id of an entry, a principle or a property, or named `decisions` or
+  `features`, and a principle or property in a `sets` named like a part: `plan show` takes a part's
+  id as it takes the others. A word may share a part's id, since a part is often named by the word
+  for its concept; `plan show` on that id shows the part, with the word's meaning.
+- A `verdict` or `suggest` that is not `take` or `drop`; `sets` or `removes` on a taken entry;
+  `adds` on an entry that is not taken; a taken decision that is not replaced and has neither an
+  `answer` nor an `adds`, or a taken decision that needs a decision not taken.
+- A `replaces` that is not a list of decisions, names one twice or names its own entry. A
+  `replaces` that names a decision that is not taken, on a decision that is taken or has no
+  verdict; a dropped decision's `replaces` is checked for its shape only. A replaced decision that still has `adds`. A chain of `replaces` among taken decisions that
+  comes back to its start.
+- A `replaced_by` on a decision that is not taken. A `replaced_by` that does not name a taken
+  decision whose `replaces` names this decision. A taken decision whose `replaces` names a decision
+  that has no `replaced_by` naming it back: so two taken decisions cannot name the same one. On a
+  decision with no verdict, or dropped, `replaces` asks nothing of the decisions it names.
+- A `sets` item whose id is an entry's, or a statement of another kind. The id of a statement of the
+  same kind is allowed: in the same list it replaces it, in another list it moves it.
+- An entry whose `sets` and `removes` name the same statement.
+- A statement that is not in the `adds` of exactly one taken entry, or an `adds` id that names no
+  statement.
+- A link (`from`, `keeps`, `needs`, `removes`) to an id that does not exist. The `from` of a
+  property an entry sets may name a principle that the same entry sets.
+- An entry missing from `order.json` or in it twice, an entry placed before something it needs
+  (which also refuses cycles), or an entry that needs a dropped one while not dropped itself.
+- A `built` that is not a real calendar day (`YYYY-MM-DD`), or set on a feature that is not taken,
+  whose needs are not all done, or whose added properties lack an `at`.
+- A `started` that is not a real calendar day, or set on a feature that is not taken, whose needs
+  are not all done, or whose `built` is an earlier day. A `built` needs no `started`.
+- A path of an `at` that is not relative to the top of the repository (absolute, with an empty,
+  `.` or `..` part), or that does not name a regular file there: a directory, a missing file, or a
+  link that leads outside the repository. Without the repository, only the file test is left out,
+  and a note says so.
+- Against the merged plan (`origin/main`, else `HEAD`; only the command checks this, not the
+  offline check of a tree):
+  - an entry whose question, answer, name, description, `replaces`, `sets` or `removes` changed
+    while its verdict stayed;
+  - an entry whose verdict is `take` or `drop` and is not the one the merged plan holds for it
+    (another verdict, none, or no such entry: a verdict typed in, or an entry copied from a decided
+    one). A verdict taken away by hand passes, and so does a plan whose merged plan holds no entry
+    (the remote's old plan, until the first push);
+  - an entry whose file is gone while it is decided: it has a verdict in the merged plan or in an
+    owner's take since the base, or any commit of the history of `HEAD` or the base, on any merged
+    branch, gave it a verdict, the owner's or the agents'. A decided entry stays in the plan. Its
+    file may move to another part;
+  - a statement of `words.json`, `principles.json` or a `properties.json` that is not as the
+    owner's takes left it. The check starts from the merged plan's statements. Then, for each
+    commit since the base named `Owner: take <id>`, on any merged branch, parents before children,
+    every statement that commit added, removed, moved to another list, changed in what the owner's
+    yes covers (a word's `word` and `means`, a principle's `says` and `asks`, a property's `says`),
+    or gave to another entry's `adds` takes the state it left it in, compared with its first
+    parent. The plan must hold the result. A word's `not`, a principle's `known_as` and `why`, and
+    a property's `kind`, `from`, `check` and `at` are edited in the list freely.
+
+  Neither applies to an entry whose file holds what the owner ruled on. The evidence is the latest
+  commit since the base, on any merged branch, named `Owner: take <id>` or `Owner: drop <id>`, or
+  `Agents: take <id>` or `Agents: drop <id>` (for a verdict typed in, the one of its kind). The
+  commit's file and its subject agree on who wrote the verdict: `Agents:` with `"by": "agents"`,
+  `Owner:` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
+  the later, whatever their dates. That commit must have written the entry's file, found in it by its id
+  wherever the file was then. The entry's file now, committed or not, must agree with that version
+  on the verdict and on the keys above. A merge, a move, a change of other keys (`adds`,
+  `replaced_by`, `suggest`, as a take of another entry or a suggestion does) or a change that was
+  put back come between without effect; a later ruling replaces an earlier one. The check does not
+  catch `plan take` run without the owner's word, a commit named `Owner: take <id>` or
+  `Agents: take <id>` written by hand, or an owner's commit amended or squashed with another change.
+
+A malformed value is a problem like any other: the check never throws on one.
+
+These are notes, not errors: a property without `from`; a decision with no verdict whose
+`replaces` names a decision already replaced; an entry not done and not dropped that needs a
+replaced decision.
+
+## The modules
+
+| Folder | What |
+|---|---|
+| `model/` | Names, key orders, the canonical form and the statuses. Imports no `node:` module, so the site can use it. |
+| `read/` | Reads `plan/` from a directory or a git ref into one plan object. |
+| `check/` | `checkFiles(files, { exists })` for a tree, `checkChange(files, baseFiles)` against the merged plan, `formatProblem`. |
+| `write/` | `take(files, id)` and `drop(files, id)`: pure functions, files in and changed files out, and `verdictSubject`, the subject of the commit that records a verdict. The Workshop's Take and Drop call them as they are (`website/server/verdicts.mjs`). |
+| `history/` | `readSteps(root)` reads from git the commits that changed an entry, and `entryHistory(steps)` turns them into each entry's changes, and `ownerRuled(steps)` into the ids of the entries that held a verdict with no `by` in any step. `readSteps(root, ref)` reads the history as of `ref` (`HEAD` by default). `readVersions(root, refs)` reads every text an entry's file held in any commit reachable from `refs`, on merged branches too, or null when the history is not whole, `ownerVerdicts(versions)` the ids of the entries the owner ruled on, against which the agents' verdict is checked, and `decidedVerdicts(versions)` the ids of every entry ever decided, whose file must stay. None is a command. `entryHistory` and the names it uses import no `node:` module, so the site can use them. |
+| `cli/` | The command: arguments, the checkout, git. |
+| `bin/plan` | The entry point. |
+
+## The history of an entry
+
+`readSteps(root)` returns `{ steps, shallow }` for the git repository at `root`. It starts at most three git processes, whatever the number of commits, and makes no network call. It never throws: with no repository, no commit or no entry in the history, `steps` is empty.
+
+A step is a commit of the first-parent chain of `HEAD` that changed an entry's file or its notes. A merge is one step, compared with its first parent. `shallow` is true for a shallow clone, and then the oldest step holds the whole plan as added.
+
+`entryHistory(steps)` returns a `Map` from an entry's id to its changes, newest first. An entry is followed by the name of its file (`decisions/<id>.json`, `<part>/decisions/<id>.json` or `<part>/features/<id>.json`), wherever the file is, and its notes are the `<id>.md` beside it. Any other path is ignored.
+
+A change is `{ commit, date, what }`, with `text` or `by` when `what` names them, and `agents: true` when it is `taken` or `dropped` and the verdict has `"by": "agents"`. `commit` is the full hash and `date` the committer date in UTC. `what` lists one or more of these names, in this order, and `WHAT` exports them:
+
+| Name | The step |
+|---|---|
+| `added` | is the first where the entry exists, or where its file comes back after a deletion. It names nothing else. |
+| `moved` | puts the file under another part, or the root. |
+| `text` | changes `asks` or `answer` of a decision, `name` or `what` of a feature. `text` is `{ before: { title, body }, after: { title, body } }`, with `body` null when there is none. |
+| `sets` | changes `sets`, `removes` or `replaces` of an entry with no verdict before and after it. |
+| `needs`, `keeps`, `surfaces`, `suggest` | changes that key. |
+| `notes` | changes the notes, adds them or deletes them. |
+| `taken`, `dropped` | gives the entry that verdict, or the same verdict from another hand: the owner confirming what the agents took or dropped, or the agents writing again over the owner's, is a `taken` or `dropped` too. |
+| `cleared` | takes the verdict `take` or `drop` away. |
+| `replaced` | adds `replaced_by`. `by` is its value. |
+| `started` | adds `started`. |
+| `built` | adds `built`. |
+
+A step that changes none of these gives no change: `adds`, `suggested_in`, the order of keys and white space are not changes, because values are compared as parsed JSON. A step where the entry's file is not a JSON object is skipped for that entry, and the next step is compared with the last version that parsed. A step that deletes the file gives no change.
 
 ---
 
@@ -2428,6 +3594,14 @@ node bench/evm2-publish.mjs --check
 - **`evmone`:** `evmone::state::TransactionReceipt` does not expose top-level return data bytes on the receipt struct, so `evmone` is verified on `EVMC_SUCCESS` and exact `gas_used`. `evmone` also performs single-pass analysis per `evmc_execute` call without cross-call caching.
 - **Guillotine JIT (`guillotine-jit`):** Zero-dependency AArch64 + x86_64 direct native JIT (`src/jit/`), wired into `Evm` via `EvmConfig.enable_jit = true` (opt-in `--jit` in `bench/compare/` and `bench/blocks/`). Compiles in `4–909 µs` (`1,000×–13,000×` faster than LLVM) and ranks `#1` on all `25 / 25` Apple M3 Max workloads against `evm2-jit` (LLVM 23) and `revmc` (LLVM 22).
 - **Zig version:** Requires stock Zig `0.17.1` (native `preserve_none` tail-call dispatch).
+
+## Running Guillotine inside `alloy-rs/evm2`'s Own Criterion Suite
+
+In addition to Guillotine's in-repo cross-EVM runner above, Guillotine can be benchmarked directly inside **`alloy-rs/evm2`'s unmodified Criterion harness** (`crates/cli/benches/evm.rs`, fork at [`evmts/evm2`](https://github.com/evmts/evm2)):
+
+- **Full results (all 31 contracts, Paradigm Chart 1 & Chart 6 JIT, 10-block mainnet replay `mainnet_25347446_25347455`, and isolated Peak RSS `ru_maxrss`)**: [EVM2_CRITERION.md](EVM2_CRITERION.md)
+- **C-ABI bridge**: `bench/evm2_criterion_bridge.zig` (`zig build bench-evm2-bridge -Dcpu=native`)
+- **One-command repro**: `./bench/run-evm2-criterion.sh` (or `--parity-only` to verify 0 mismatches across all 42 benchmarks)
 
 ---
 

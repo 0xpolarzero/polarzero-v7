@@ -4,7 +4,7 @@
       "name": "silo",
       "nameWithOwner": "amontlabs/silo",
       "url": "https://github.com/amontlabs/silo",
-      "description": "Isolated computers for AI agents. Run untrusted code with a desktop and computer use, branch checkpoints, and diff states.",
+      "description": "Computers for agents, built on deterministic primitives.",
       "language": "Zig",
       "languageColor": "#ec915c",
       "stars": 9,
@@ -17,8 +17,8 @@
       "description": "Codex computer use, decoupled from the app, for usage inside any harness.",
       "language": "JavaScript",
       "languageColor": "#f1e05a",
-      "stars": 2600,
-      "forks": 182
+      "stars": 2603,
+      "forks": 181
     },
     {
       "name": "evmstate",

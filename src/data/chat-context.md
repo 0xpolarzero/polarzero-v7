@@ -81,8 +81,8 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2609
-Forks: 181
+Stars: 2612
+Forks: 182
 
 ## evmstate
 
@@ -2949,6 +2949,16 @@ process.once('SIGINT', () => {
 
 WebSocket and IPC subscriptions use native block, log, and pending-transaction filters. HTTP passes batches, notifications, and JSON-RPC errors through the native dispatcher.
 
+## Post-Quantum Cryptography & Hegotá (EIP-8141)
+
+`@tevm/utils`, `@tevm/common`, and `@tevm/node` ship first-class post-quantum cryptography and Hegotá (`BOGOTA` / `EIP-8141`) support:
+
+- **NIST FIPS-204 `ML-DSA` (`MlDsa44`, `MlDsa65`, `MlDsa87`)** & **NIST FIPS-203 `ML-KEM` (`MlKem512`, `MlKem768`, `MlKem1024`)**
+- **Keccak-256 `LeanSphincs` V2 (`128f` / `128s`)** — 128-bit stateless hash-based signatures byte-identical to Voltaire Zig and Guillotine
+- **`FrameTransaction` & `Eip8288Claim`** — EIP-8141 Type `0x06` Frame Transactions, EIP-8250 keyed nonces, and `createZevmEngine({ hardfork: 'bogota', postQuantum })`
+
+See the [Post-Quantum & EIP-8141 Guide](docs/node/src/content/docs/guides/post-quantum.mdx).
+
 ## Repository map
 
 This repository holds the native engine host: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, the docs sites, and the conformance and fuzz suites. Everything else lives in a standalone repository. Send issues and pull requests for those packages there.
@@ -3238,17 +3248,17 @@ Reproducible, **in-process** comparison (zero CLI startup overhead, 3 interleave
 - **Linux x86_64 warm interpreter (`#1` on 25 / 25 workloads):** **`2.33×`** geomean vs `revm` / **`1.68×`** vs `evm2-nightly-tco` / **`2.02×`** vs `evm2-stable-packed` (`loop_staticcall` **`22.49 µs`** vs `evmone-baseline` `44.66 µs` and `evm2-nightly-tco` `50.71 µs`).
 - **Tier 2 Native JIT on Apple M3 Max (`guillotine-jit`, zero LLVM, `#1` on 25 / 25 vs `evm2-jit` LLVM 23 & `revmc` LLVM 22):** `snailtracer` **`11.54 ms`** (`461 µs` compile vs `revmc` `19.29 ms` / `6.18 s` and `evm2-jit` `20.10 ms` / `1.72 s`), `burntpix` **`6.53 ms`** (`909 µs` compile vs `evm2-jit` `7.57 ms` / `2.11 s`), `uniswap_v3_pool` **`2.25 µs`** (`896 µs` compile vs `revmc` `5.54 µs` / `1.44 s`), `curve_stableswap` **`16.96 µs`** (`108 µs` compile vs `revmc` `23.54 µs` / `337 ms`), `erc20_transfer` **`3.49 ms`** (`101 µs` compile vs `revmc` `3.70 ms` / `263 ms`) — compiling **1,000×–13,000× faster** than LLVM. On Linux x86_64 (`AMD EPYC 7443P`, commit `a6fdbea3`), Guillotine Tier 2 JIT also beats `evm2` LLVM 23.1.7 JIT in warm geomean across **all 66 workloads** (**52 / 66 wins, `1.04×` geomean**; pure bytecode **45 / 59, `1.01×`**) while compiling **`673×` faster** and sweeping **59 / 59 cold (`131.7×`)**.
 
-### Full-Stack Benchmark Highlights (`a6fdbea3` + surgical fixes, Linux x86_64 & Apple M3 Max)
+### Full-Stack Benchmark Highlights (`26535097`, Linux x86_64 & Apple M3 Max)
 
 All suites enforce a **0-tolerance differential parity gate** (`success`, exact `gas_used`, byte-for-byte `output` / `BundleState` / receipts). Interactive charts, full per-workload tables, methodology, and live browser/container runners: **[benchmarks.tevm.sh](https://benchmarks.tevm.sh)**.
 
 | Suite | Headline Result | vs. Baseline / Peers |
 | :--- | :--- | :--- |
-| **`alloy-rs/evm2` v1.0.0 Criterion** (31 contracts + 10-block replay, ON/ON) | **31 / 31 warm wins (`1.60×` vs `evm2` TCO, `2.82×` vs `revm`)** | **`2.91×`** faster cold geomean (`fiat_token` `10.5×`, `seaport` `8.8×`); 10-block replay **`129.89 ms`** ON / `139.56 ms` OFF (`1.37×`–`1.48×` vs `revm`) |
-| **45-Workload `bench/compare/`** (Linux x86_64, Keccak OFF) | **44 / 45 warm (`1.63×` vs `evm2` TCO, `2.33×` vs `revm`)** | Cold **37 / 45 (`1.47×`)**; `P256VERIFY` **`47.0 µs`** (`3.73×` speedup, `1.04×` vs `evm2`), `KZG` **`803.9 µs`** (`1.47×`, `1.03×`), `CREATE2` cold **`58.6 µs`** (`1.08×`) |
-| **66-Workload x86_64 JIT vs `evm2` LLVM 23.1.7** | **52 / 66 warm wins (`1.04×` geomean)** · **65 / 66 cold** | Pure bytecode **45 / 59 (`1.01×`)**, Criterion 31 **28 / 31 (`1.60×`)**, 3rd-party `evm-bench` **4 / 5 (`1.20×`)**, **`673×` faster compile** |
-| **Apple M3 Max ARM64 JIT vs `evm2` LLVM 23.1.6** | **15 / 15 clean sweep (`1.41×` run, `2,649×` compile)** | Warm T1 **43 / 45 (`1.55×` vs `evm2`, `2.29×` vs `revm`)**, `3.98 MiB` median Peak RSS (`10.4×` lower max than `evm2`) |
-| **100-Block Mainnet Osaka Cold-Start JIT (Reth, zero pre-JIT)** | **#1 Cold: 1-core Guillotine JIT `1,461.3 ms` (`2,035 MGas/s`, `303 MiB`)** | Beats **9-core `evm2` LLVM 23 Async JIT** (`1,607 ms` cold / `1,481 ms` warm / `864 MiB`), `evm2` TCO (`1,580 ms`), and `revm` (`2,208 ms`); 10-block Reth JIT **`126.3 ms`** (`+16.2%` vs 5c LLVM) |
+| **`alloy-rs/evm2` v1.0.0 Criterion** (31 contracts + 10-block replay, ON/ON) | **31 / 31 warm wins (`1.60×` vs `evm2` TCO, `2.82×` vs `revm`)** | **`2.91×`** faster cold geomean; 10-block replay **`132.52 ms`** ON / `141.23 ms` OFF (`1.34×`–`1.46×` vs `revm`); Chart 6 `onchain_lm_v2` JIT recovered **114.20 → 96.47 ms (`1.18×`)** |
+| **45-Workload `bench/compare/`** (Linux x86_64, Keccak OFF) | **45 / 45 warm (`1.66×` vs `evm2` TCO, `2.38×` vs `revm`)** | Cold **38 / 45 (`1.48×`)**; JIT `loop_storage` **`26.0 µs`** (`1.59×` speedup, `2.27×` vs LLVM 23), `onchain_lm_v2` **`94.4 ms`** (`1.18×` speedup), `MODEXP` **`1.16 ms`** |
+| **66-Workload x86_64 JIT vs `evm2` LLVM 23.1.7** | **51 / 66 warm wins (`1.03×` geomean)** · **66 / 66 cold** | Canonical 45 **41 / 45 (`1.50×`, `34 / 38` both-JIT)**, pure bytecode **44 / 59 (`1.003×`)**, **`727×` faster compile** |
+| **Apple M3 Max ARM64 JIT vs `evm2` LLVM 23.1.6** | **15 / 15 clean sweep (`1.44×` run, `2,649×` compile)** | Warm JIT **`2.32×` vs `evm2` TCO / `3.44×` vs `revm`** (`loop_transient_storage` **`60.4 µs`, `1.70×`**, `loop_storage` **`17.7 µs`, `1.39×`**); Warm T1 **43 / 45 (`1.53×` vs `evm2`, `2.26×` vs `revm`)** |
+| **100-Block Mainnet Osaka JIT (`26,498,000`–`26,498,099`)** | **x86_64 `1T --jit`: `914.8 ms` (`3,250 MGas/s`)** · **ARM64: `793.1 ms` (`3,749 MGas/s`)** | Separated hotness/compiled JIT cache cuts default `cap=64 thr=2` replay **9.6×** (`9,193 → 961 ms` ARM64, `1,014 ms` x86_64; `55,709 → 274` compiles); Reth 1c cold **`1,461.3 ms`** beats 9c LLVM 23 |
 | **Foundry 6-Way** (`solady`, `v4-core`, `morpho-blue`, `spark-psm`, 2,356 tests) | **#1 on 4 / 4 suites: `guillotine-jit` `1.52×` total wall vs `evm2` TCO** | `guillotine-interp` (JIT OFF) **`1.16×` total wall** vs `evm2` TCO (`fallback=0`, 0 gas diffs across 112 deterministic tests) |
 | **Multi-Core 1→16T & Tracing (`CallTracer` + `StructLogger`)** | **`40.68 GGas/s` @ 16T** · **`CallTracer` 9 / 9 #1** · **`StructLogger` 6 / 6 vs `evm2`** | Reusable 32 KiB `StackPool` speeds `StructLogger` **`5.9×`–`142×`** (`erc20_transfer` **`38.0 ms`** = `3.13×` vs `evm2`, `1.30×` vs `revm`; 1.60M mainnet opcodes `285.6 ms`) |
 | **OP Stack / Base L2 vs `op-revm` v20.0.0** (wei-for-wei parity) | **FastLZ / Isthmus 4 / 4 (`1.17×`–`1.88×`)** · **5 / 8 L2 txs win** | Zero-thread-spawn `evm_host` speeds deposits up to **`29.6×`** (`op_deposit_eth_mint` `1.93 µs`, `base_fjord_p256verify` **`53.6 µs` = `4.18×` vs `op-revm`**) |
@@ -3303,7 +3313,7 @@ Offline in-memory EVM execution of 100 contiguous Ethereum mainnet blocks agains
 | `ethrex` (1T) | `2,055.69 ms` | `1,987.16 ms` | `19.87 ms` | `1,496.1 MGas/s` | `14,876 tx/s` | `0.91×` | `29,560 / 29,560` (`100.00%`) |
 | `gevm` (1T) | `2,140.61 ms` | `2,110.63 ms` | `21.11 ms` | `1,408.6 MGas/s` | `14,005 tx/s` | `0.86×` | `29,560 / 29,560` (`100.00%`) |
 | `geth` (1T) | `2,797.67 ms` | `2,725.39 ms` | `27.25 ms` | `1,090.9 MGas/s` | `10,846 tx/s` | `0.66×` | `29,560 / 29,560` (`100.00%`) |
-| **Guillotine (`1T --jit`, opt-in)** | `3,476.69 ms` | **`1,004.03 ms`** | **`10.04 ms`** | **`2,961.1 MGas/s`** | **`29,441 tx/s`** | `1.80×` | `29,560 / 29,560` (`100.00%`) |
+| **Guillotine (`1T --jit`, opt-in, `26535097`)** | `3,557.82 ms` (`1,124.33 ms` @ `thr=512`) | **`914.77 ms`** | **`9.15 ms`** | **`3,250.1 MGas/s`** | **`32,314 tx/s`** | `1.98×` | `29,560 / 29,560` (`100.00%`) |
 | **Guillotine Block-STM (`--threads 4`, opt-in)** | `806.98 ms` | **`747.01 ms`** | **`7.47 ms`** | **`3,979.9 MGas/s`** | **`39,571 tx/s`** | `2.42×` | `29,560 / 29,560` (bit-exact vs 1T) |
 | **Guillotine Block-STM (`--threads 8`, opt-in)** | `803.63 ms` | **`707.91 ms`** | **`7.08 ms`** | **`4,199.8 MGas/s`** | **`41,757 tx/s`** | `2.56×` | `29,560 / 29,560` (bit-exact vs 1T) |
 
@@ -3657,7 +3667,7 @@ Source: https://github.com/evmts/guillotine-mini
 **Guillotine Mini** is the embeddable, specification-first Ethereum Virtual Machine in the [Tevm](https://tevm.sh) stack — built to be the **"SQLite of EVMs"**: tiny, self-contained, auditable, formally verified in Lean 4, and runnable natively from Zig, C, EVMC ABI 12 hosts, Node, Bun, Deno, browsers, and Cloudflare Workers.
 
 - **100.00% official EEST conformance (`Frontier` → `Osaka`)**: **66,652 / 66,652** official `ethereum/execution-spec-tests` (`tests@v21.0.3`) state tests passing in ~18.5 s (`zig build eest-runner`), gated on every push in CI.
-- **Glamsterdam (Amsterdam) ready**: Implements EIP-7708 (ETH transfer system logs), EIP-7843 (`SLOTNUM`), EIP-7928 (revert-aware Block-Level Access List recorder), EIP-7954 (64 KiB code / 128 KiB initcode), EIP-8024 (`DUPN`/`SWAPN`/`EXCHANGE`), EIP-8037 (2D state gas reservoir), EIP-8038 (state-access repricing), and EIP-8246 (no-burn self-destruct).
+- **Glamsterdam (Amsterdam) & Hegotá (Bogotá) ready**: Implements Glamsterdam EIPs (`EIP-7708`, `EIP-7843`, `EIP-7928`, `EIP-7954`, `EIP-8024`, `EIP-8037`, `EIP-8038`, `EIP-8246`) plus **Bogotá EIP-8141 Frame Transaction opcodes (`0xAA`, `0xB0`–`0xB5`)** and opt-in PQ precompiles (`0x0203` negacyclic `NTT`, `0x0204` `LeanSphincs` V2 128-bit) — see [docs/src/pages/guides/post-quantum.mdx](docs/src/pages/guides/post-quantum.mdx).
 - **210 machine-checked Lean 4 theorems, 0 `sorry`**: Executable Lean 4 EVM specification (`spec/lean/`) covering word arithmetic, JUMPDEST validity, multi-frame checkpoint/rollback isolation, and Glamsterdam EIP-8037 2D gas, verified against the Zig EVM across **14,784 differential vectors** (`0 mismatches`).
 - **92.8 KiB gzipped modular WASM core**: Pure-JS ~1 KB WASI Preview 1 shim (works identically in browsers, Cloudflare Workers, Deno, Bun, and Node 22+), **51 C/WASM ABI exports** including live SVG/folded gas flamegraphs and ABI revert decoding.
 - **Zero-friction install**: Standalone `zig fetch --save` (URL+hash pinned Voltaire — no sibling `../voltaire` checkout needed), zero-dep `@tevm/guillotine-mini` TypeScript SDK, single-header C99 API (`include/guillotine_mini.h`), and drop-in EVMC ABI 12 shared library (`zig build evmc`).

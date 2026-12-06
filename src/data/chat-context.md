@@ -66,13 +66,13 @@ These links are applied by the website when matching technology/tool names in ti
 
 # Pinned repositories
 
-## silo
+## skerne
 
-Repository: amontlabs/silo
-URL: https://github.com/amontlabs/silo
+Repository: amontlabs/skerne
+URL: https://github.com/amontlabs/skerne
 Description: Computers for agents, built on deterministic primitives.
 Primary language: Zig
-Stars: 9
+Stars: 11
 Forks: 1
 
 ## lcu
@@ -81,8 +81,8 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2613
-Forks: 182
+Stars: 2615
+Forks: 183
 
 ## evmstate
 
@@ -660,17 +660,17 @@ MIT. See [LICENSE](LICENSE).
 
 Source: https://github.com/amontlabs/silo
 
-# Silo
+# Skerne
 
 ### Computers for agents, built on deterministic primitives.
 
-Silo runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
+Skerne runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
 
 https://github.com/user-attachments/assets/332f1f31-4163-4016-a3d4-4aacdaf499d6
 
-[Website](https://silo.amontlabs.com) · [Workshop](https://silo.amontlabs.com/workshop) · [Product overview (2:41)](https://silo.amontlabs.com/?watch=overview) · [Technical overview (4:21)](https://silo.amontlabs.com/?watch=architecture)
+[Website](https://skerne.dev) · [Workshop](https://skerne.dev/workshop) · [Product overview (2:41)](https://skerne.dev/?watch=overview) · [Technical overview (4:21)](https://skerne.dev/?watch=architecture)
 
-## Why Silo exists
+## Why Skerne exists
 
 Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the environment the agent controls.
 
@@ -683,19 +683,19 @@ Agents are non-deterministic by nature, yet most agent tooling tries to control 
 | | Probabilistic (guesses) | Deterministic (exact rules and facts) |
 |---|---|---|
 | **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local command allowlists |
-| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Silo**: isolated computers with untamperable, deterministic primitives outside |
+| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Skerne**: isolated computers with untamperable, deterministic primitives outside |
 
-Silo moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Silo sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
+Skerne moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Skerne sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
 
-Just as cryptographic primitives replaced self-reported trust with independent verification, Silo gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Silo saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
+Just as cryptographic primitives replaced self-reported trust with independent verification, Skerne gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Skerne saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
 
 ## The primitives
 
-1. **Isolated macOS and Linux computers.** Silo runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Silo off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
-2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Silo intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
-3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Silo's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
-4. **Whole-computer rewind and instant forks.** Silo takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
-5. **Small composable core, isolated extensions.** Silo's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
+1. **Isolated macOS and Linux computers.** Skerne runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Skerne off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
+2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Skerne intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
+3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Skerne's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
+4. **Whole-computer rewind and instant forks.** Skerne takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
+5. **Small composable core, isolated extensions.** Skerne's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
 
 Example extensions built on these primitives:
 
@@ -704,7 +704,7 @@ Example extensions built on these primitives:
 - **Deploy and transaction guards** hold irreversible deploys or transactions at the boundary, simulate or dry-run them outside or in a disposable fork, and wait for your approval.
 - **Spend budgets and package-age rules** price recorded model calls or hold new packages at the registry edge.
 
-Silo is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
+Skerne is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
 
 ## Architecture and verification
 
@@ -714,11 +714,11 @@ Assume prompt injection or a hostile install script gets root inside a computer.
 
 Three separate processes enforce that boundary:
 
-1. **The virtual machine** runs Linux (patched `libkrun` with Silo's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
-2. **One dedicated helper per computer** (`silo-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
-3. **One core engine** (`silo-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Silo.app`) and the `silo` CLI talk only to the engine over an authenticated protocol.
+1. **The virtual machine** runs Linux (patched `libkrun` with Skerne's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
+2. **One dedicated helper per computer** (`skerne-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
+3. **One core engine** (`skerne-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Skerne.app`) and the `skerne` CLI talk only to the engine over an authenticated protocol.
 
-Every network packet crosses the helper's userspace stack. Even in open mode, Silo resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Silo handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Silo opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
+Every network packet crosses the helper's userspace stack. Even in open mode, Skerne resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Skerne handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Skerne opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
 
 Every boundary fails closed. A broken helper stops only its computer, certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and a timed-out hold denies.
 
@@ -732,29 +732,29 @@ Verification is built alongside the code:
 
 | Path | Holds |
 |---|---|
-| [`engine/`](engine/) | Zig core engine (`silo-engine`), per-computer helper (`silo-helper`), `silo` CLI, C client library, fault simulators, and tests |
-| [`app/`](app/README.md) | Native Swift Mac app (`Silo.app`), tracing, and UI test scripts |
+| [`engine/`](engine/) | Zig core engine (`skerne-engine`), per-computer helper (`skerne-helper`), `skerne` CLI, C client library, fault simulators, and tests |
+| [`app/`](app/README.md) | Native Swift Mac app (`Skerne.app`), tracing, and UI test scripts |
 | [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel config and patches, patched `libkrun`, patched `gvproxy`, and base image scripts |
-| [`plan/`](plan/README.md) | Public design of Silo, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
-| [`website/`](website/README.md) | Public site at [silo.amontlabs.com](https://silo.amontlabs.com), the narrated walkthroughs, and [the Workshop](https://silo.amontlabs.com/workshop) |
+| [`plan/`](plan/README.md) | Public design of Skerne, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
+| [`website/`](website/README.md) | Public site at [skerne.dev](https://skerne.dev), the narrated walkthroughs, and [the Workshop](https://skerne.dev/workshop) |
 | [`tools/`](tools/) | The `plan` CLI, Workshop GitHub tooling, TLC wrapper, and repository checks |
 | [`research/`](research/README.md) | Dated engineering reports, audits, and prototypes cited by the plan |
 
 ## Status
 
-Silo is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
+Skerne is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
 
-Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://silo.amontlabs.com/workshop) ([Map](https://silo.amontlabs.com/workshop#map), [Features](https://silo.amontlabs.com/workshop#features), [Technical & Guarantees](https://silo.amontlabs.com/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
+Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://skerne.dev/workshop) ([Map](https://skerne.dev/workshop#map), [Features](https://skerne.dev/workshop#features), [Technical & Guarantees](https://skerne.dev/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
 
 The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
 
 ## Security
 
-Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/silo/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
+Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/skerne/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
 
 ## License
 
-Silo is [MIT licensed](LICENSE).
+Skerne is [MIT licensed](LICENSE).
 
 ### Inlined linked README: `research/`
 
@@ -926,6 +926,7 @@ Read a report only when a note of the plan cites it. Three things to know before
 | [`2026-12-02-wave5a-engine-index-counter-audit/`](2026-12-02-wave5a-engine-index-counter-audit/) | | Wave 5A's index of the record attacked again: a checkpoint's label that leaks a secret's value through the lists, Wave 5B's memory sweep run on the index, and Waves 4F, 5A and 5B merged and run together (2 December 2026) |
 | [`2026-12-03-agent-autonomy-pain-points/`](2026-12-03-agent-autonomy-pain-points/) | | Public incidents, evaluations, CVEs and developer pain points around hidden agent behavior, approval fatigue, auto-mode classifiers, host wipes, leaked tokens and container/VM limits (3 December 2026) |
 | [`2026-12-03-guillotine-transaction-guard/`](2026-12-03-guillotine-transaction-guard/) | | `evmts/guillotine` (`v0.1.1` Beta) evaluated for `transaction-guard` (native Zig `CallbackHostDb` + `CallTracer` + `layer2` vs C ABI and `@tevm/guillotine`, block-pinned RPC state reader, and x402 typed-data / uncertain-settlement edge cases) (3 December 2026) |
+| [`2026-12-06-zean-and-zig-code-proofs/`](2026-12-06-zean-and-zig-code-proofs/) | | Code-level proofs in Zig `0.17.1` compared against Rust's Verus: why KERN does not fit, why Zean (`okcontract/zean`, Zig AIR to Lean 4, also used by `evmts/guillotine` on `verified_ops.zig`) is skipped today, and which frozen Skerne functions warrant revisiting Zean later (6 December 2026) |
 | [`mac-test-kit/`](mac-test-kit/) | #359 | Silo's Mac test kit |
 
 ### Inlined linked README: `app/`
@@ -934,25 +935,25 @@ Source: https://github.com/amontlabs/silo/blob/main/app/README.md
 
 # The Mac app
 
-This folder holds `Silo.app`, the Mac app, and the scripts that build it, run it with tracing on
+This folder holds `Skerne.app`, the Mac app, and the scripts that build it, run it with tracing on
 and let an agent drive it.
 
 ## What is here
 
 | Where | Holds |
 |---|---|
-| `Sources/CSiloClient` | The C interface to the engine's client library, `libsilo_client.a` |
-| `Sources/SiloClient` | The Swift client that talks to the engine through that library |
-| `Sources/SiloAppCore` | The store, the view models and `AppTracer` |
-| `Sources/SiloAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
-| `Sources/SiloApp` | The `@main` entry point, which only starts the app |
-| `Scripts/build-engine-lib.sh` | Builds the engine's library and `silo-engine` into `app/.zig-out` |
-| `Scripts/bundle-app.sh` | Builds `app/.build/Silo.app` |
-| `Scripts/launch-traced.sh` | Starts `Silo.app` with tracing on and data of its own |
-| `Tests/SiloClientTests` | Tests of the Swift client |
-| `Tests/SiloAppTests` | Tests of the store and the view models |
-| `Tests/SiloE2ETests` | Tests that run the app's client against a real engine program |
-| `Tests/SiloTestSupport` | Helpers the test targets share |
+| `Sources/CSkerneClient` | The C interface to the engine's client library, `libskerne_client.a` |
+| `Sources/SkerneClient` | The Swift client that talks to the engine through that library |
+| `Sources/SkerneAppCore` | The store, the view models and `AppTracer` |
+| `Sources/SkerneAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
+| `Sources/SkerneApp` | The `@main` entry point, which only starts the app |
+| `Scripts/build-engine-lib.sh` | Builds the engine's library and `skerne-engine` into `app/.zig-out` |
+| `Scripts/bundle-app.sh` | Builds `app/.build/Skerne.app` |
+| `Scripts/launch-traced.sh` | Starts `Skerne.app` with tracing on and data of its own |
+| `Tests/SkerneClientTests` | Tests of the Swift client |
+| `Tests/SkerneAppTests` | Tests of the store and the view models |
+| `Tests/SkerneE2ETests` | Tests that run the app's client against a real engine program |
+| `Tests/SkerneTestSupport` | Helpers the test targets share |
 
 ## Build and test
 
@@ -960,8 +961,8 @@ and let an agent drive it.
 app/Scripts/bundle-app.sh debug
 ```
 
-This builds `app/.build/Silo.app`. It is signed ad hoc, and its bundle identifier is
-`com.silo.app`.
+This builds `app/.build/Skerne.app`. It is signed ad hoc, and its bundle identifier is
+`com.amontlabs.skerne`.
 
 On a fresh checkout, `swift test` needs the engine's library first:
 
@@ -969,7 +970,7 @@ On a fresh checkout, `swift test` needs the engine's library first:
 app/Scripts/build-engine-lib.sh
 ```
 
-`SiloE2ETests` also needs the mock engine, `silo-e2e-engine`:
+`SkerneE2ETests` also needs the mock engine, `skerne-e2e-engine`:
 
 ```sh
 (cd engine && zig build e2e-engine --prefix ../app/.zig-out)
@@ -979,7 +980,7 @@ Then:
 
 ```sh
 (cd app && swift test)
-(cd app && swift test --filter SiloAppTests)
+(cd app && swift test --filter SkerneAppTests)
 ```
 
 The second command runs one test target.
@@ -987,14 +988,14 @@ The second command runs one test target.
 ## Tracing
 
 `AppTracer` records what the app does with its input, focus, panels and store. It is off, and
-does no work, until `SILO_TRACE` turns it on. `SILO_TRACE` takes one of these values:
+does no work, until `SKERNE_TRACE` turns it on. `SKERNE_TRACE` takes one of these values:
 
 | Value | What it does |
 |---|---|
 | `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
 | `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
 | `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
-| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `SILO_TRACE=focus,panel` |
+| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `SKERNE_TRACE=focus,panel` |
 
 Any other value turns tracing off.
 
@@ -1002,20 +1003,20 @@ These variables set where and how much it writes:
 
 | Variable | What it sets | Default |
 |---|---|---|
-| `SILO_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
-| `SILO_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
-| `SILO_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
-| `SILO_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+| `SKERNE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
+| `SKERNE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
+| `SKERNE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
+| `SKERNE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
 
-The app opens `SILO_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
+The app opens `SKERNE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
 mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
 file that the group or other users can read. A refused file is reported as `writeFailed` in the
 trace, and the app keeps running.
 
 `kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
-while `SILO_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
-signal ends the app as it does any macOS program. The state goes to `SILO_TRACE_FILE`, or to
-standard error when `SILO_TRACE_FILE` is not set, as with `SILO_TRACE=debug`. The app writes at
+while `SKERNE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
+signal ends the app as it does any macOS program. The state goes to `SKERNE_TRACE_FILE`, or to
+standard error when `SKERNE_TRACE_FILE` is not set, as with `SKERNE_TRACE=debug`. The app writes at
 most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
 its first responder, a summary of its view tree, the shell's panels and the frames of the top
 bar's controls, the store, and the ring buffer.
@@ -1052,25 +1053,25 @@ with what is typed.
 app/Scripts/launch-traced.sh --build --engine mock --trace full
 ```
 
-This builds the app and `silo-e2e-engine`, starts the engine with a mock driver, then starts the
-app with `SILO_TRACE=full`. Both use a new data folder, so the owner's computers are never
+This builds the app and `skerne-e2e-engine`, starts the engine with a mock driver, then starts the
+app with `SKERNE_TRACE=full`. Both use a new data folder, so the owner's computers are never
 touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
 outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
 
 ```text
 app_pid=28320
 engine_pid=28315
-bundle_id=com.silo.app
-app_bundle=/path/to/repo/app/.build/Silo.app
-run_dir=/private/tmp/silo-traced-UDZWeN
-data_dir=/private/tmp/silo-traced-UDZWeN/d
+bundle_id=com.amontlabs.skerne
+app_bundle=/path/to/repo/app/.build/Skerne.app
+run_dir=/private/tmp/skerne-traced-UDZWeN
+data_dir=/private/tmp/skerne-traced-UDZWeN/d
 trace_mode=full
-trace_file=/private/tmp/silo-traced-UDZWeN/trace.jsonl
-app_log=/private/tmp/silo-traced-UDZWeN/app.log
-engine_log=/private/tmp/silo-traced-UDZWeN/engine.log
+trace_file=/private/tmp/skerne-traced-UDZWeN/trace.jsonl
+app_log=/private/tmp/skerne-traced-UDZWeN/app.log
+engine_log=/private/tmp/skerne-traced-UDZWeN/engine.log
 dump_cmd=kill -USR1 28320
 stop_cmd=kill 28320 28315
-cleanup_cmd=rm -rf /private/tmp/silo-traced-UDZWeN
+cleanup_cmd=rm -rf /private/tmp/skerne-traced-UDZWeN
 ```
 
 The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
@@ -1078,12 +1079,12 @@ run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the 
 until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
 the trace can still be read.
 
-The script starts `Silo.app/Contents/MacOS/Silo` itself, not through `open`, so the app keeps
+The script starts `Skerne.app/Contents/MacOS/Skerne` itself, not through `open`, so the app keeps
 the environment and the pid the script gives it. Run it from a shell that may start desktop
 apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
 cannot start it.
 
-`--engine local` starts the real `silo-engine` instead. With `--engine none`, the default, the
+`--engine local` starts the real `skerne-engine` instead. With `--engine none`, the default, the
 app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
 names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
 fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
@@ -1091,8 +1092,8 @@ data or a folder in it, with any engine, nor a symbolic link to a folder that do
 nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
 file in the owner's data, even with `--live-data`.
 
-`--live-data` uses the owner's own data: `$SILO_DATA` when it is set, else
-`~/Library/Application Support/Silo`. It is the only way to the owner's data. Pass it only when
+`--live-data` uses the owner's own data: `$SKERNE_DATA` when it is set, else
+`~/Library/Application Support/Skerne`. It is the only way to the owner's data. Pass it only when
 the owner asks. The script refuses `--engine mock` with `--live-data`.
 
 The script finds the owner's data as the disk does, even before the folder exists: through a
@@ -1100,33 +1101,33 @@ link, a name in another case or another Unicode form, or `/System/Volumes/Data`.
 folder under the home the system knows for the user as well as the one under `$HOME`, which may
 name another folder.
 
-`--trace` takes the values of `SILO_TRACE` above, and the script refuses any other word. With
+`--trace` takes the values of `SKERNE_TRACE` above, and the script refuses any other word. With
 `--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
 
 `app/Scripts/launch-traced.sh --help` lists every option.
 
 ## Driving the app with LCU
 
-Agents drive `Silo.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
+Agents drive `Skerne.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
 `gui` role, from `atelier agents`.
 
-LCU controls an app only once the owner allows it. Once `app/.build/Silo.app` is built, the owner
+LCU controls an app only once the owner allows it. Once `app/.build/Skerne.app` is built, the owner
 allows it once by passing the bundle path:
 
 ```sh
-~/.local/share/lcu/current/bin/lcu apps allow app/.build/Silo.app
+~/.local/share/lcu/current/bin/lcu apps allow app/.build/Skerne.app
 ```
 
-Pass the `.app` path rather than `com.silo.app`: LCU treats any argument ending in `.app` as a
-bundle path, so `com.silo.app` fails unless a folder with that name exists. The command reads
-`com.silo.app` from `Contents/Info.plist` and asks for Touch ID or the login password.
-`~/.local/share/lcu/current/bin/lcu apps revoke com.silo.app` takes the permission back.
+Pass the `.app` path rather than `com.amontlabs.skerne`: LCU treats any argument ending in `.app` as a
+bundle path, so `com.amontlabs.skerne` fails unless a folder with that name exists. The command reads
+`com.amontlabs.skerne` from `Contents/Info.plist` and asks for Touch ID or the login password.
+`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.skerne` takes the permission back.
 
 An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
 throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
 
 To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
-(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Silo.app` with `com.silo.app`,
+(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Skerne.app` with `com.amontlabs.skerne`,
 making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
 `app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
 against the default data folder.
@@ -1135,33 +1136,33 @@ LCU finds the app's controls by their accessibility identifiers:
 
 | Identifier | Control |
 |---|---|
-| `silo.topBar` | The top bar |
-| `silo.topBar.overview` | The top bar's overview button |
-| `silo.topBar.newComputer` | The top bar's new computer button |
-| `silo.topBar.secrets` | The top bar's secrets button |
-| `silo.topBar.jumpTo` | The top bar's jump to button |
-| `silo.topBar.connection` | The top bar's connection status |
-| `silo.topBar.others` | The top bar's button for the other computers |
-| `silo.topBar.switcher` | The top bar's computer switcher button |
-| `silo.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
-| `silo.panel.secrets` | The secrets panel |
-| `silo.panel.secrets.add` | The secrets panel's add button |
-| `silo.panel.secrets.close` | The secrets panel's close button |
-| `silo.panel.secrets.nameField` | The new secret's name field |
-| `silo.panel.secrets.valueField` | The new secret's value field |
-| `silo.panel.secrets.hostsField` | The new secret's hosts field |
-| `silo.panel.secrets.cancelAdd` | The button that cancels adding a secret |
-| `silo.panel.secrets.submitAdd` | The button that adds the secret |
-| `silo.panel.newComputer` | The new computer panel |
-| `silo.panel.newComputer.close` | The new computer panel's close button |
-| `silo.panel.newComputer.nameField` | The new computer's name field |
-| `silo.panel.newComputer.cancel` | The new computer panel's cancel button |
-| `silo.panel.newComputer.create` | The new computer panel's create button |
-| `silo.panel.jumpTo` | The jump to panel |
-| `silo.panel.jumpTo.field` | The jump to panel's search field |
-| `silo.switcher.list` | The list of the computer switcher |
-| `silo.toast.overlay` | The layer that shows toasts |
-| `silo.menuBar.deck` | The deck in the menu bar |
+| `skerne.topBar` | The top bar |
+| `skerne.topBar.overview` | The top bar's overview button |
+| `skerne.topBar.newComputer` | The top bar's new computer button |
+| `skerne.topBar.secrets` | The top bar's secrets button |
+| `skerne.topBar.jumpTo` | The top bar's jump to button |
+| `skerne.topBar.connection` | The top bar's connection status |
+| `skerne.topBar.others` | The top bar's button for the other computers |
+| `skerne.topBar.switcher` | The top bar's computer switcher button |
+| `skerne.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
+| `skerne.panel.secrets` | The secrets panel |
+| `skerne.panel.secrets.add` | The secrets panel's add button |
+| `skerne.panel.secrets.close` | The secrets panel's close button |
+| `skerne.panel.secrets.nameField` | The new secret's name field |
+| `skerne.panel.secrets.valueField` | The new secret's value field |
+| `skerne.panel.secrets.hostsField` | The new secret's hosts field |
+| `skerne.panel.secrets.cancelAdd` | The button that cancels adding a secret |
+| `skerne.panel.secrets.submitAdd` | The button that adds the secret |
+| `skerne.panel.newComputer` | The new computer panel |
+| `skerne.panel.newComputer.close` | The new computer panel's close button |
+| `skerne.panel.newComputer.nameField` | The new computer's name field |
+| `skerne.panel.newComputer.cancel` | The new computer panel's cancel button |
+| `skerne.panel.newComputer.create` | The new computer panel's create button |
+| `skerne.panel.jumpTo` | The jump to panel |
+| `skerne.panel.jumpTo.field` | The jump to panel's search field |
+| `skerne.switcher.list` | The list of the computer switcher |
+| `skerne.toast.overlay` | The layer that shows toasts |
+| `skerne.menuBar.deck` | The deck in the menu bar |
 
 The backdrop behind an open panel has no identifier: it is hidden from accessibility.
 
@@ -1179,7 +1180,7 @@ not get the same events from it. So a bug of this kind is reproduced only in the
 Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
 not send it events with `NSApp.sendEvent` either.
 
-Stop and ask the owner when LCU is missing or not allowed for `Silo.app`. Do the same when the
+Stop and ask the owner when LCU is missing or not allowed for `Skerne.app`. Do the same when the
 bug does not show after two or three tries in the real app. Give the owner the command to run on
 their screen:
 
@@ -1209,11 +1210,11 @@ kernel refuse raw writes to the mounted block device.
 
 Source: https://github.com/amontlabs/silo/blob/main/vm/kernel/README.md
 
-# Silo's arm64 Linux kernel
+# Skerne's arm64 Linux kernel
 
 Run `./build.sh WORKDIR` on arm64 Linux with a kernel build toolchain, curl, patch and xz.
 The script checks the Linux 6.12.119 archive by SHA-256, applies `patches/` in numeric
-order, and merges `silo-arm64.config` over arm64 defconfig. It checks the resolved
+order, and merges `skerne-arm64.config` over arm64 defconfig. It checks the resolved
 configuration before building `WORKDIR/Image` and saving `WORKDIR/config`.
 
 Boot the image with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
@@ -1233,7 +1234,7 @@ Source: https://github.com/amontlabs/silo/blob/main/vm/libkrun/README.md
 
 libkrun is the virtual machine monitor of a Linux computer on a Mac: it runs the guest kernel on
 Hypervisor.framework and gives it its disk, its network link, its consoles and its vsock
-connections to the Mac. Silo runs [libkrun](https://github.com/libkrun/libkrun) with the patches
+connections to the Mac. Skerne runs [libkrun](https://github.com/libkrun/libkrun) with the patches
 here.
 
 ## Base
@@ -1342,7 +1343,7 @@ Source: https://github.com/amontlabs/silo/blob/main/vm/gvproxy/README.md
 # gvproxy
 
 gvproxy is the network of a Linux computer on a Mac: one gvproxy per computer, holding the
-computer's virtual network, its DNS server and the connections it opens on the Mac. Silo runs
+computer's virtual network, its DNS server and the connections it opens on the Mac. Skerne runs
 [gvisor-tap-vsock](https://github.com/containers/gvisor-tap-vsock) with the patches here.
 
 ## Base
@@ -1369,7 +1370,7 @@ leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
 | 0007 | `-outbound-deny`: addresses, CIDRs, `private`, `host`, `host-networks`, `all` |
 | 0008 | An embedder may open the Mac side of TCP connections itself |
 | 0009 | `-outbound-handoff`: every TCP connection goes to a unix socket after a PROXY v2 header; UDP and ICMP are dropped |
-| 0010 | `-sealed` and `-closed`, the two shorthands Silo uses |
+| 0010 | `-sealed` and `-closed`, the two shorthands Skerne uses |
 | 0011 | `-listen-vfkit fd://N`: the link is a datagram socket the parent hands over |
 | 0012 | The link socket is connected to the VMM's address once known |
 | 0013 | 8 MiB buffers on the stream and hand-off sockets |
@@ -1401,12 +1402,12 @@ running gvproxy on a real socketpair.
   table would send by another interface is also refused before its socket is opened. Binding does
   not change what the Mac delivers to itself (`127.0.0.1`, its own addresses): the deny list
   covers those.
-- **Silo's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
+- **Skerne's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
   names, or `none`. The Mac's resolver would send `.local` names to the local network, a VPN's
   domains to the VPN's resolver and PTR queries to the router.
 - **No IPv4 fragments.** The stack reassembles fragments, and a SYN cut after 8 bytes of its TCP
   header is dialled while a reader of single frames sees no connection. Every IPv4 fragment is
-  dropped before the stack. At the MTU Silo sets (65,520) a computer needs none.
+  dropped before the stack. At the MTU Skerne sets (65,520) a computer needs none.
 - **Link from a descriptor only.** `-listen-vfkit unixgram://PATH` is refused: gvproxy would take
   the first process to send to the path as the computer's link.
 
@@ -1440,7 +1441,7 @@ Mac among them. The hand-off listener sizes its own end of each connection.
 
 The route lookup and socket binding of `-sealed` as a standalone Go package: the series'
 `pkg/outbound/egress_darwin.go` and `egress_other.go` under the package name `egress`
-(`verify-patches.sh` checks they match). Silo's boundary, which dials the handed-off TCP
+(`verify-patches.sh` checks they match). Skerne's boundary, which dials the handed-off TCP
 connections, binds its sockets with the same `BindToDefault`.
 
 ```
@@ -1457,7 +1458,7 @@ Source: https://github.com/amontlabs/silo/blob/main/plan/README.md
 
 # The plan
 
-The plan is the design of Silo, kept as small files: its vocabulary, what must always be true of
+The plan is the design of Skerne, kept as small files: its vocabulary, what must always be true of
 it, the questions about it, and the features to build. The Workshop shows these files on the
 site. The owner says yes or no to each question and each feature in a conversation, where the
 agent writes the answer with `plan take` or `plan drop`.
@@ -1469,7 +1470,7 @@ is next, and `plan show <id>` prints one item with everything that applies to it
 
 ```
 plan/
-  PRODUCT.md            what Silo is for, and what is true of every part of it
+  PRODUCT.md            what Skerne is for, and what is true of every part of it
   words.json            the words
   principles.json       the principles
   properties.json       the properties of the whole product
@@ -1490,8 +1491,8 @@ plan/
 | File | One item is | Example |
 |---|---|---|
 | `words.json` | a word: the one name of a concept, and what it means | `main` means "One long-lived computer where your agents work." |
-| `principles.json` | a principle: a sentence that every addition to Silo must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
-| `properties.json` | a property: a sentence that is always true of Silo, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
+| `principles.json` | a principle: a sentence that every addition to Skerne must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
+| `properties.json` | a property: a sentence that is always true of Skerne, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
 
 A list holds only what the owner said yes to, and all of it is in force. Nothing in a list is a
 draft.
@@ -1502,15 +1503,15 @@ The tool and the rest of this page call an item of a list a **statement**.
 
 | Kind | One is | Example |
 |---|---|---|
-| Decision | one question about Silo, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
-| Feature | one thing Silo does, to build | `linux-desktop`: "A desktop in Linux computers." |
+| Decision | one question about Skerne, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
+| Feature | one thing Skerne does, to build | `linux-desktop`: "A desktop in Linux computers." |
 
 Each decision and each feature is one file, named by its id. The tool and the rest of this page
 call either one an **entry**. An entry may have notes beside it, in `<id>.md`. They are plain
 prose: where the entry comes from, the options, what was found, and the owner's own words. Each
 part of the notes says whether it is the owner's or an agent's. A part that does not say is an
 agent's. The Workshop shows the notes to every visitor, so they name the owner by GitHub name,
-polarzero, and never write "the owner". "You" in them is the user of Silo, never the owner.
+polarzero, and never write "the owner". "You" in them is the user of Skerne, never the owner.
 
 The notes of an entry the owner has yet to decide start with a section `## The choice`. It gives
 one real case, the options with what each costs, and the option recommended. The recommended
@@ -1575,7 +1576,7 @@ verdict sets it. The word then has the meaning that decision gives it.
 | `drop` | `plan drop <id>` | No to what the entry showed. A no does not say what should be true instead. The entry stays in its file, and the tool skips it. |
 
 - A verdict is written only by these two commands, and only when the owner said so. The one exception is an
-  entry about how Silo is built: agents decide those, as `owners-part-on-engine` says, and write
+  entry about how Skerne is built: agents decide those, as `owners-part-on-engine` says, and write
   the verdict with `plan take <id> --by agents` or `plan drop <id> --by agents`. The entry then
   holds `"by": "agents"` beside its verdict, and the commit is named `Agents: take <id>` or
   `Agents: drop <id>`. Only agents use `--by agents`, and only for such an entry.
@@ -1739,13 +1740,13 @@ These keys hold ids of other items, or paths. The check refuses an id that does 
 | `adds` | a taken decision or feature | statements | The statements in force that its take wrote into the lists. |
 | `keeps` | a feature | properties | The properties it must not break. |
 | `from` | a property | one principle | The principle the property follows from. The check notes a property that has none. |
-| `at` | a property | paths of files | The files of its checks, once they exist. Silo promises a property in public only when its checks pass. |
+| `at` | a property | paths of files | The files of its checks, once they exist. Skerne promises a property in public only when its checks pass. |
 
 ### States
 
 The tool gives each entry a state internally. On the public Workshop, features show as Built,
-Building, their release target (such as v0.1), or Planned; guarantees show as Validated or Not yet;
-and decisions show as Decided or Open (`workshop-state-words`). `by` changes no state.
+Building, or Planned; guarantees show as Validated or Not yet; and decisions show as Decided or Open
+(`workshop-status-words`). `by` changes no state.
 
 | Kind | State | When | The Workshop says |
 |---|---|---|---|
@@ -1754,9 +1755,9 @@ and decisions show as Decided or Open (`workshop-state-words`). `by` changes no 
 | | `taken` | Taken, and not replaced. | Decided |
 | | `replaced` | Taken, and `replaced_by` names the decision that replaced it. It is no longer in force. | Replaced |
 | | `dropped` | The verdict. | Dropped |
-| Feature | `undecided` | No verdict. | Release target (v0.1) or Planned |
-| | `taken` | Taken, not started, and something it needs is not done. | Release target (v0.1) or Planned |
-| | `ready` | Taken, not started, and everything it needs is done. | Release target (v0.1) or Planned |
+| Feature | `undecided` | No verdict. | Planned |
+| | `taken` | Taken, not started, and something it needs is not done. | Planned |
+| | `ready` | Taken, not started, and everything it needs is done. | Planned |
 | | `building` | Taken, and `started` holds the date. | Building |
 | | `built` | `built` holds the date. | Built |
 | | `dropped` | The verdict. | Dropped |
@@ -1777,23 +1778,22 @@ and decisions show as Decided or Open (`workshop-state-words`). `by` changes no 
 
 Source: https://github.com/amontlabs/silo/blob/main/website/README.md
 
-# Silo website
+# Skerne website
 
-The public site at [silo.amontlabs.com](https://silo.amontlabs.com), built with Vite. It has two pages:
+The public site at [skerne.dev](https://skerne.dev), built with Vite. It has two pages:
 
-- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:41, `Technical overview` 4:21); then today vs. with Silo side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:41, `Technical overview` 4:21); then today vs. with Skerne side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
   - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [silo.amontlabs.com/workshop](https://silo.amontlabs.com/workshop): public showcase of Silo's architecture, capabilities, technical guarantees, and community proposals across three views:
-  1. **Map**: planar left-to-right spatial SVG diagram (`your Mac` on the outside field → `computers` in a doubled membrane → `boundary` rails, with Silo's control where calls cross → `internet`) over the `Checked in code` bar. Facts travel on solid lines, reports on dotted lines, and opinions on an indigo dashed line that reaches only precautions. An inline part inspector sits below it, and a card stack replaces the diagram under 1024 px (or for non-Silo fixture plans), so no label is drawn under 11 px.
-  2. **Features**: release and status lens (`Full product`, `Built`, `v0.1`, `Proposed`) with live search, six visual capability pillars in a 2-column grid with drill-down, and community feature proposals (`workshop:suggestion`).
-  3. **Technical**: four architecture cards, the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to `.zig` verification files on GitHub, and searchable Decisions & technical proposals (`Open for input`, `Key decided`, `Proposed` via `workshop:technical`).
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [skerne.dev/workshop](https://skerne.dev/workshop): public showcase of Skerne's architecture, capabilities, technical guarantees, and community proposals across two views:
+  1. **Product**: live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×620` desktop layout and a `680×620` compact mobile layout) paired with an attached 7-area rail (`01 Computers`, `02 Record`, `03 Rules & secrets`, `04 Checkpoints & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`); below it sits the searchable Capabilities grid (`All`, `Built`, `Proposed`) with focused area drill-down and community feature proposals (`workshop:suggestion`).
+  2. **Technical**: the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to verification files on GitHub, and searchable Decisions & technical proposals (`Open`, `Decided`, `Proposed` via `workshop:technical`).
   Anyone signed in with GitHub can upvote, comment on any feature, decision, or proposal, and submit feature or technical proposals via `+ Propose`. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
-Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Collimator mark).
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Fault Interlock mark).
 
-Colours carry one meaning each, in both themes: petrol (`--accent`) is Silo and its outside control (the mark's core, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); crimson (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. A filled diamond is only the core of the mark; a hollow diamond is an opinion. Primary buttons are ink.
+Colours carry one meaning each, in both themes: Signal Vermilion (`--accent`) is Skerne and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
 
 ## Run locally
 
@@ -1828,18 +1828,18 @@ npm --prefix website test
 
 At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, entries, properties/guarantees, principles, `hasMap`) and lazy `virtual:workshop-notes`. Any `plan check` error stops the build.
 
-`npm run build` runs `scripts/prerender.mjs`, writing the initial Map view markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
+`npm run build` runs `scripts/prerender.mjs`, writing the initial Product view markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
 
 Shareable URL hashes (`routes.ts`):
-- `#map/<part>` and `#<part>/<featureId>`
-- `#features`, `#features/built`, `#features/v0.1`, `#features/proposed`, `#features/<pillarId>`
-- `#technical`, `#technical/proposed`, `#technical/<decisionId>`
-- Legacy links (`#suggested`, `#product`, `#<part>/<entryId>`) resolve to their matching view.
+- `#area/<areaId>` and `#area/<areaId>/<featureId>`
+- `#built` and `#proposed`
+- `#technical`, `#technical/decided`, `#technical/proposed`, `#technical/<decisionId>`
+- Legacy links (`#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#product`, `#<part>/<entryId>`) resolve to their matching view.
 
 ## Storage & API
 
-GitHub issues of `amontlabs/silo` are the Workshop's only storage:
-- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- silo-entry: <id> -->`.
+GitHub issues of `amontlabs/skerne` are the Workshop's only storage:
+- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- skerne-entry: <id> -->`.
 - `workshop:suggestion` — feature proposal opened by a signed-in visitor.
 - `workshop:technical` — technical proposal opened by a signed-in visitor.
 
@@ -1890,12 +1890,12 @@ npm --prefix website run build:vercel   # static site + API function in .vercel/
 
 ## The GitHub App
 
-Create a public GitHub App ("Silo Workshop") with callback `https://silo.amontlabs.com/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
+Create a public GitHub App ("Skerne Workshop") with callback `https://skerne.dev/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
 - **Issues**: Read and write
 - **Metadata**: Read-only
 - Nothing else (`Contents` write is not needed).
 
-Install it only on `amontlabs/silo`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
+Install it only on `amontlabs/skerne`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
 
 ## Environment variables
 
@@ -1908,8 +1908,8 @@ Set in Vercel (**Production** only, marked Sensitive):
 | `WORKSHOP_CLIENT_SECRET` | App client secret. |
 | `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
 | `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
-| `WORKSHOP_REPO` | Optional, default `amontlabs/silo`. |
-| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://silo.amontlabs.com`. |
+| `WORKSHOP_REPO` | Optional, default `amontlabs/skerne`. |
+| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://skerne.dev`. |
 
 ## Security properties
 
@@ -1925,7 +1925,7 @@ Source: https://github.com/amontlabs/silo/blob/main/tools/workshop/README.md
 # tools/workshop
 
 The Workshop's GitHub side: the GitHub App that signs people in and holds the conversation as
-issues of `amontlabs/silo`, its credentials, and the model of the labels and markers on those
+issues of `amontlabs/skerne`, its credentials, and the model of the labels and markers on those
 issues. Node 26, no dependency. `npm test` runs the tests, which use a fake
 GitHub (`test/fake-github.js`) and a fake Keychain, never the real GitHub or the real Keychain.
 
@@ -1957,16 +1957,16 @@ others.
 ## The App
 
 `workshop setup` opens a page on `127.0.0.1` (it answers no other Host) that posts the manifest to
-GitHub: "Silo Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
+GitHub: "Skerne Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
 `<site>/api/workshop/callback`. The owner clicks "Create GitHub App", then "Install" on
-`amontlabs/silo` only. The command writes the environment variables Vercel needs to
-`~/.local/state/silo-workshop/vercel.env` (0600) first, then the App id, client id, client secret
-and private key to the Keychain (service `silo-workshop`, through `security -i` on stdin). It never
+`amontlabs/skerne` only. The command writes the environment variables Vercel needs to
+`~/.local/state/skerne-workshop/vercel.env` (0600) first, then the App id, client id, client secret
+and private key to the Keychain (service `skerne-workshop`, through `security -i` on stdin). It never
 registers a second App by accident; `--replace` registers a new one. The App never requests
 `Contents: write` and never commits to the repository.
 
 Credentials are looked up in the environment, then the Keychain (a locked one stops the command),
-then `~/.config/silo-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
+then `~/.config/skerne-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
 `WORKSHOP_REPO` override the API and the repository. No credential, token or key is ever printed
 or logged.
 
@@ -1975,7 +1975,7 @@ or logged.
 Three labels: `workshop:suggestion` on a person's feature proposal, `workshop:technical` on a
 person's technical proposal, and `workshop:entry` on an entry's thread, the issue the bot opens at
 the first comment or 👍 on one entry of the plan. Label names read from GitHub are compared
-ignoring capitalisation. An entry's issue ends with `<!-- silo-entry: <id> -->`. When several
+ignoring capitalisation. An entry's issue ends with `<!-- skerne-entry: <id> -->` (legacy `<!-- silo-entry: <id> -->` is also read). When several
 issues name one entry, the lowest number is its thread (`issuesByEntry` in `model/markers.js`).
 
 ## Modules
@@ -2001,7 +2001,7 @@ Source: https://github.com/amontlabs/silo/blob/main/tools/plan/README.md
 
 # tools/plan
 
-`bin/plan` reads the plan of Silo in [`plan/`](../../plan/), checks it, and records the owner's
+`bin/plan` reads the plan of Skerne in [`plan/`](../../plan/), checks it, and records the owner's
 verdicts. The plan itself, its files, its keys and its statuses, is described in
 [`plan/README.md`](../../plan/README.md); this page does not repeat it.
 
@@ -2119,7 +2119,7 @@ Each problem names the file, the field, what is wrong and the fix.
     one). A verdict taken away by hand passes, and so does a plan whose merged plan holds no entry
     (the remote's old plan, until the first push);
   - an entry whose file is gone while it is decided: it has a verdict in the merged plan or in an
-    owner's take since the base, or any commit of the history of `HEAD` or the base, on any merged
+    owner's take since the base, or any commit since the base (`origin/main..HEAD`), on any merged
     branch, gave it a verdict, the owner's or the agents'. A decided entry stays in the plan. Its
     file may move to another part;
   - a statement of `words.json`, `principles.json` or a `properties.json` that is not as the
@@ -2158,7 +2158,7 @@ replaced decision.
 | `read/` | Reads `plan/` from a directory or a git ref into one plan object. |
 | `check/` | `checkFiles(files, { exists })` for a tree, `checkChange(files, baseFiles)` against the merged plan, `formatProblem`. |
 | `write/` | `take(files, id)` and `drop(files, id)`: pure functions, files in and changed files out, and `verdictSubject`, the subject of the commit that records a verdict. The Workshop's Take and Drop call them as they are (`website/server/verdicts.mjs`). |
-| `history/` | `readSteps(root)` reads from git the commits that changed an entry, and `entryHistory(steps)` turns them into each entry's changes, and `ownerRuled(steps)` into the ids of the entries that held a verdict with no `by` in any step. `readSteps(root, ref)` reads the history as of `ref` (`HEAD` by default). `readVersions(root, refs)` reads every text an entry's file held in any commit reachable from `refs`, on merged branches too, or null when the history is not whole, `ownerVerdicts(versions)` the ids of the entries the owner ruled on, against which the agents' verdict is checked, and `decidedVerdicts(versions)` the ids of every entry ever decided, whose file must stay. None is a command. `entryHistory` and the names it uses import no `node:` module, so the site can use them. |
+| `history/` | `readSteps(root)` reads from git the commits that changed an entry, and `entryHistory(steps)` turns them into each entry's changes, and `ownerRuled(steps)` into the ids of the entries that held a verdict with no `by` in any step. `readSteps(root, ref)` reads the history as of `ref` (`HEAD` by default). `readVersions(root, refs, { exclude })` reads every text an entry's file held in any commit reachable from `refs` and not from `exclude`, on merged branches too, or null when the history is not whole, `ownerVerdicts(versions)` the ids of the entries the owner ruled on, against which the agents' verdict is checked, and `decidedVerdicts(versions)` the ids of every entry decided in those commits, whose file must stay. None is a command. `entryHistory` and the names it uses import no `node:` module, so the site can use them. |
 | `cli/` | The command: arguments, the checkout, git. |
 | `bin/plan` | The entry point. |
 
@@ -2832,38 +2832,19 @@ Source: https://github.com/evmts/tevm-monorepo
 
 # TEVM
 
-TEVM is a thin TypeScript/JavaScript wrapper around [ZEVM](https://github.com/evmts/zevm) and pluggable WASM-based EVM backends, exposing them through viem clients, an event emitter, and HTTP, WebSocket, and IPC JSON-RPC servers. ZEVM (powered by Voltaire primitives/state and Guillotine Mini bytecode execution) owns execution, mining, transaction admission, receipts, filters, snapshots, and fork state; TEVM stays razor-thin on top.
+TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and developer toolkit for Node.js, Bun, Deno, and browsers. It wraps **[ZEVM](https://zevm.sh)** (`@evmts/zevm`, combining **Voltaire** primitives/state with **Guillotine Mini** bytecode execution) and pluggable WebAssembly backends, exposing them through viem-compatible clients (`createMemoryClient`, `createFullClient`, `createLightClient`), an event-emitting engine (`createZevmEngine`), HTTP/WebSocket/IPC JSON-RPC servers, a CLI, and an MCP server (`@tevm/mcp`).
 
-This checkout contains a breaking native-engine migration. Previously published JavaScript-engine releases do not implement this API. See [the migration guide](docs/native-engine-migration.md).
+> Migrating from TEVM 1.x's EthereumJS engine? See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx) and [native engine notes](docs/native-engine-migration.md).
 
-## Local setup
+## Install
 
-Keep these repositories beside each other:
-
-```text
-~/tevm-monorepo
-~/zevm
-~/voltaire
-~/guillotine-mini
-```
-
-Use Node from `.nvmrc`, pnpm from `package.json`, and tools from `mise.toml`:
+Requires Node.js `^20.19.0 || >=22.12.0` (`>=22.12.0` for the native `@evmts/zevm` addon; CI validates on Node 24) or any modern browser/edge runtime for WebAssembly.
 
 ```sh
-nvm use
-mise install
-pnpm install
-pnpm factory:preflight
-pnpm build:host
+pnpm add tevm viem
 ```
 
-The install build compiles ZEVM's Node-API addon from the sibling Zig sources. `build:host` builds the native client, RPC servers, adapters, and MCP packages with clean declarations. To rebuild the addon after native changes:
-
-```sh
-mise exec -- node scripts/factory/build-native.mjs
-```
-
-With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` use the native Node-API addon in Node.js (`>= 22.12`) and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
+With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` load the native Node-API addon in Node.js, Bun, and Deno, and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
@@ -2877,9 +2858,9 @@ try {
 }
 ```
 
-For runtimes or bundlers that require explicit asset loading, pass the reactor bytes or a compiled `WebAssembly.Module` as the `wasm` option. See the [WASM backend options](packages/node/README.md#browsers-and-wasm) for `createWasmBackend()` and custom JSON-RPC backends.
+For runtimes or bundlers that require explicit asset loading, pass the reactor bytes or a compiled `WebAssembly.Module` via the `wasm` option. See [WASM backend options](packages/node/README.md#browsers-and-wasm) for `createWasmBackend()` and custom `ZevmBackend` implementations.
 
-## In-memory client
+## In-memory client (`createMemoryClient`)
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
@@ -2901,9 +2882,55 @@ try {
 }
 ```
 
-Viem public, wallet, and test actions are attached to the client. Calls use the native JSON-RPC implementation; supported methods and error behavior follow ZEVM. The default chain ID is 31337. Each client creates isolated native state unless given an existing engine.
+Viem public, wallet, and Anvil test actions are attached alongside TEVM actions (`tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmDeal` for ETH and ERC-20 balances, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState`). Default chain ID is `31337`; each client owns isolated state unless given an existing `engine`.
 
-## Engine and events
+## Persistent full client (`createFullClient` & `flat_lsm`)
+
+Use `createFullClient` (native Node-API with `@evmts/zevm >= 0.2.0`) to persist state to disk with ZEVM's Nethermind-inspired FlatDB + PathTrie + NativeFlatKv LSM storage (`storageEngine: 'flat_lsm'`) and Engine API methods enabled by default:
+
+```js
+import { createFullClient } from 'tevm'
+
+const client = createFullClient({
+	datadir: './.zevm-data',
+	storageEngine: 'flat_lsm', // default; or 'legacy_disk'
+	cacheMb: 512, // minimum 16
+	historyRetention: 128,
+	allowEngineMethods: true, // default
+})
+
+try {
+	await client.tevmReady()
+	console.log(await client.getBlockNumber())
+} finally {
+	await client.tevmClose()
+}
+```
+
+`createFullClient` throws a `TypeError` if `datadir` is empty. Full-client disk options (`datadir`, `storageEngine`, `cacheMb`, `historyRetention`, `era1Dir`, `genesisAllocPath`) require the native backend and throw a `TypeError` when combined with `wasm: true`.
+
+## Consensus-verifying light client (`createLightClient`)
+
+Use `createLightClient` (`@evmts/zevm >= 0.2.0`) for a read-only viem public client backed by ZEVM's consensus-verifying WASM light client:
+
+```js
+import { createLightClient } from 'tevm'
+
+const client = createLightClient({
+	network: 'mainnet',
+	consensusRpcUrl: 'https://beacon.example',
+	executionRpcUrl: 'https://rpc.example',
+})
+
+try {
+	await client.tevmReady()
+	console.log(await client.getBlockNumber(), (await client.tevmLightStatus()).finalizedSlot)
+} finally {
+	await client.tevmClose()
+}
+```
+
+## Engine and events (`createZevmEngine`)
 
 ```js
 import { createZevmEngine } from '@tevm/node'
@@ -2918,15 +2945,15 @@ try {
 }
 ```
 
-`request` returns a JSON result and throws `NativeRpcError` with the native `code` and `data`. `rpc` returns the exact response JSON, or `null` for notifications. Requests are serialized. The wrapper emits `request`, `response`, `block`, and `close`; block listeners also observe native interval mining.
+`request` returns a JSON result and throws `NativeRpcError` with the backend `code` and `data`. `rpc` returns the exact response JSON, or `null` for notifications. Requests run through a serialized FIFO queue. `engine.events` is a zero-dependency `EngineEventEmitter` emitting `request`, `response`, `block`, `consoleLog`, `error`, and `close`.
 
-## JSON-RPC server
+## JSON-RPC server (`@tevm/server`)
 
 ```sh
 pnpm native:server
 ```
 
-This starts HTTP and WebSocket on `127.0.0.1:8545`. Browsers can connect to this server with viem's `http` or `webSocket` transport, or run in-process by plugging a WASM EVM `backend` into `createZevmEngine` / `createMemoryClient`.
+Starts HTTP and WebSocket JSON-RPC on `127.0.0.1:8545`. Embed servers programmatically with `@tevm/server`:
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
@@ -2946,58 +2973,107 @@ process.once('SIGINT', () => {
 })
 ```
 
-WebSocket and IPC subscriptions use native block, log, and pending-transaction filters. HTTP passes batches, notifications, and JSON-RPC errors through the native dispatcher.
+WebSocket and IPC subscriptions use native block, log, and pending-transaction filters. HTTP forwards batches, notifications, and JSON-RPC errors directly through the ZEVM dispatcher.
+
+## MCP server for AI agents (`@tevm/mcp`)
+
+Give Claude Code, Codex, Cursor, or Antigravity isolated EVM sessions over stdio with 19 tools (forking, multi-file Foundry `solc` compilation, deploy/call/send, impersonation, snapshots/revert, ERC-20 deals, bundle simulation, and bounded `debug_traceCall` traces):
+
+```sh
+npx -y @tevm/mcp
+```
+
+See the [MCP Server Guide](docs/node/src/content/docs/guides/mcp-server.mdx) and [`packages/mcp/README.md`](packages/mcp/README.md).
 
 ## Post-Quantum Cryptography & Hegotá (EIP-8141)
 
-`@tevm/utils`, `@tevm/common`, and `@tevm/node` ship first-class post-quantum cryptography and Hegotá (`BOGOTA` / `EIP-8141`) support:
+`@tevm/utils`, `@tevm/common`, and `@tevm/node` ship post-quantum cryptography and Hegotá (`BOGOTA` / `EIP-8141`) support:
 
 - **NIST FIPS-204 `ML-DSA` (`MlDsa44`, `MlDsa65`, `MlDsa87`)** & **NIST FIPS-203 `ML-KEM` (`MlKem512`, `MlKem768`, `MlKem1024`)**
-- **Keccak-256 `LeanSphincs` V2 (`128f` / `128s`)** — 128-bit stateless hash-based signatures byte-identical to Voltaire Zig and Guillotine
+- **Keccak-256 `LeanSphincs` V2 (`128f` / `128s`)** — 128-bit stateless hash-based signatures byte-compatible with Voltaire Zig and Guillotine
 - **`FrameTransaction` & `Eip8288Claim`** — EIP-8141 Type `0x06` Frame Transactions, EIP-8250 keyed nonces, and `createZevmEngine({ hardfork: 'bogota', postQuantum })`
 
 See the [Post-Quantum & EIP-8141 Guide](docs/node/src/content/docs/guides/post-quantum.mdx).
 
+## The Tevm Ethereum stack
+
+TEVM is the viem-compatible TypeScript execution node in the **[Tevm](https://tevm.sh)** Ethereum stack:
+
+| Layer | Projects | Role |
+| --- | --- | --- |
+| **Primitives & Crypto** | **[Voltaire](https://voltaire.tevm.sh)** ([`evmts/voltaire`](https://github.com/evmts/voltaire)) | Ethereum primitives, state structures, and native Zig/Rust/TS cryptography |
+| **EVM Engines** | **[Guillotine](https://guillotine.tevm.sh)** ([`evmts/guillotine`](https://github.com/evmts/guillotine)), **[guillotine-mini](https://mini.tevm.sh)** ([`evmts/guillotine-mini`](https://github.com/evmts/guillotine-mini)) | High-performance 3-tier Zig `0.17.1` EVM (JIT, Block-STM, OP Stack/Base Denim, Polygon PoS) and minimal spec-first Zig/WASM reference EVM |
+| **Execution Nodes** | **[ZEVM](https://zevm.sh)** ([`evmts/zevm`](https://github.com/evmts/zevm)) + `ape-zevm`, **[Tevm](https://tevm.sh)** (`evmts/tevm`, this repo), **[tevm-effect](https://github.com/evmts/tevm-effect)** (`@tevm/effect`) | Embeddable Zig full (`flat_lsm`) & light-client node; viem-compatible TypeScript node & toolkit; Effect 4 dependency-injected node |
+| **App Frameworks & Apps** | **[Stax](https://stack.tevm.sh)** ([`evmts/stax`](https://github.com/evmts/stax)), **[Tevm Games](https://games.tevm.sh)** ([`evmts/tevm-games`](https://github.com/evmts/tevm-games)) | Local-first full-stack Ethereum framework, Simulator Studio, and trustless wallet browser; local-first browser arcade with verifiable state channels on Base |
+| **Benchmarks** | **[benchmark-methodology](https://github.com/evmts/benchmark-methodology)**, **[evm-client-benchmarks](https://github.com/evmts/evm-client-benchmarks)** | Reproducible cross-client EVM benchmarking methodology and runner |
+
 ## Repository map
 
-This repository holds the native engine host: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, the docs sites, and the conformance and fuzz suites. Everything else lives in a standalone repository. Send issues and pull requests for those packages there.
+This repository holds the native host runtime: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, `docs/node/` (`https://tevm.sh`), and the conformance and fuzz suites. Companion packages live in standalone repositories:
 
-| Code                                                                                                                                                                                                                                                                                                                                                                | Canonical repository                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Bundler plugins (`@tevm/vite-plugin`, `esbuild`, `rollup`, `rspack`, `webpack`, `bun`, `requirejs`, `unplugin`), `@tevm/base-bundler`, `@tevm/bundler-cache`, `@tevm/compiler`, `@tevm/config`, `@tevm/resolutions`, `@tevm/runtime`, `@tevm/solc`, `@tevm/whatsabi`, the `*-rs` Rust crates, `@tevm/effect`, `@tevm/lsp`, `@tevm/ts-plugin`, the VS Code extension | [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler)   |
-| `@tevm/test-utils`, `@tevm/test-matchers`, `@tevm/test-node`                                                                                                                                                                                                                                                                                                        | [evmts/tevm-test](https://github.com/evmts/tevm-test)         |
-| `@tevm/contract`                                                                                                                                                                                                                                                                                                                                                    | [evmts/tevm-contract](https://github.com/evmts/tevm-contract) |
-| `@tevm/logger`                                                                                                                                                                                                                                                                                                                                                      | [evmts/tevm-logger](https://github.com/evmts/tevm-logger)     |
-| `@tevm/cli`, `tevm-run`                                                                                                                                                                                                                                                                                                                                             | [evmts/tevm-cli](https://github.com/evmts/tevm-cli)           |
-| `@tevm/ethers`                                                                                                                                                                                                                                                                                                                                                      | [evmts/tevm-ethers](https://github.com/evmts/tevm-ethers)     |
-| Example apps                                                                                                                                                                                                                                                                                                                                                        | [evmts/tevm-examples](https://github.com/evmts/tevm-examples) |
+| Code | Canonical repository |
+| --- | --- |
+| Effect 4 DI node (`@tevm/effect`) | [evmts/tevm-effect](https://github.com/evmts/tevm-effect) |
+| Bundler plugins (`@tevm/vite-plugin`, `esbuild`, `rollup`, `rspack`, `webpack`, `bun`, `requirejs`, `unplugin`), `@tevm/base-bundler`, `@tevm/bundler-cache`, `@tevm/compiler`, `@tevm/config`, `@tevm/resolutions`, `@tevm/runtime`, `@tevm/solc`, `@tevm/whatsabi`, Rust bundler crates, `@tevm/lsp`, `@tevm/ts-plugin`, VS Code extension | [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) |
+| `@tevm/test-utils`, `@tevm/test-matchers`, `@tevm/test-node` | [evmts/tevm-test](https://github.com/evmts/tevm-test) |
+| `@tevm/contract` | [evmts/tevm-contract](https://github.com/evmts/tevm-contract) |
+| `@tevm/logger` | [evmts/tevm-logger](https://github.com/evmts/tevm-logger) |
+| `@tevm/cli`, `tevm-run` | [evmts/tevm-cli](https://github.com/evmts/tevm-cli) |
+| `@tevm/ethers` | [evmts/tevm-ethers](https://github.com/evmts/tevm-ethers) |
+| Example apps | [evmts/tevm-examples](https://github.com/evmts/tevm-examples) |
 
-In TEVM 2.0, install Solidity compilers from [evmts/compiler](https://github.com/evmts/compiler) and bundler plugins from [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. The core runtime no longer installs these tools or exports `tevm/bundler/*`. The planned integration for Solidity bundling is a VibeLang plugin. See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx).
-
-The Rust toolchain is required because ZEVM's addon build runs `cargo` for Voltaire's Rust crypto.
+In TEVM 2.0, install Solidity compilers from [evmts/compiler](https://github.com/evmts/compiler) and bundler plugins from [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. The core runtime no longer installs these tools or exports `tevm/bundler/*`. See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx).
 
 ### Copies still kept here
 
-Three paths duplicate a standalone repository on purpose. Each has a removal condition.
+Three paths duplicate a standalone repository on purpose, each with an explicit removal condition:
 
-| Path                                   | Why it stays                                                                                                                                                                                                                                                                                                                                                          | Remove when                                                                                                                                                                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/contract` (`@tevm/contract`) | `@tevm/memory-client`, `@tevm/predeploys`, `cli/` and the `tevm` facade depend on it through `workspace:^`. The registry copy (`1.0.0-rc.151`) predates the overload and anonymous-event fixes and resolves the registry `@tevm/utils` and `@tevm/errors` `rc.151`, which do not match the native packages here ([#2097](https://github.com/evmts/tevm/issues/2097)). | evmts/tevm-contract publishes a release that contains those fixes and this repository publishes `@tevm/utils` and `@tevm/errors` at a version that release accepts. Then replace `workspace:^` with the registry range and delete the directory. |
-| `cli/` (`@tevm/cli`)                   | It is the only CLI written against the native engine (`@tevm/server`, `tevmMine({ blocks })`, `tevmSetAccount({ storage })`). The `tevm` binary imports it. evmts/tevm-cli still targets the published JavaScript-engine API and did not port this code.                                                                                                              | The native `@tevm/actions`, `@tevm/memory-client` and `@tevm/server` are published and evmts/tevm-cli ports this directory against them.                                                                                                         |
-| `test/vitest-matchers/utils.ts`        | `packages/contract/vitest.config.ts` loads it as a setup file. It is one file, not the `@tevm/test-matchers` package.                                                                                                                                                                                                                                                 | `packages/contract` is removed.                                                                                                                                                                                                                  |
+| Path | Why it stays | Remove when |
+| --- | --- | --- |
+| `packages/contract` (`@tevm/contract`) | `@tevm/memory-client`, `@tevm/predeploys`, `cli/`, and the `tevm` facade depend on it through `workspace:^`. The registry copy (`1.0.0-rc.151`) predates overload and anonymous-event fixes and resolves incompatible `rc.151` packages ([#2097](https://github.com/evmts/tevm/issues/2097)). | `evmts/tevm-contract` publishes a release containing those fixes against TEVM 2.0 packages. |
+| `cli/` (`@tevm/cli`) | Only CLI written against the native engine (`@tevm/server`, `tevmMine({ blocks })`, `tevmSetAccount({ storage })`); imported by the `tevm` binary. | `evmts/tevm-cli` ports this directory against published TEVM 2.0 packages. |
+| `test/vitest-matchers/utils.ts` | Loaded as a Vitest setup file by `packages/contract/vitest.config.ts`. | `packages/contract` is removed. |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for repository gates, [AGENTS.md](AGENTS.md) for the contributor contract, and [MAINTAINERS.md](MAINTAINERS.md) for the Smithers Cloud maintainer runbook.
+## Local development from source
 
-## Public Smithers Cloud Coding Factory
+Keep the pinned native sibling repositories (`factory/native-dependencies.json`) beside `tevm-monorepo`:
 
-TEVM is built publicly on **Smithers Cloud** with two-way GitHub mirroring:
+```text
+~/tevm-monorepo
+~/zevm
+~/voltaire
+~/guillotine-mini
+~/guillotine
+```
 
-- **Public Factory & Personalized UI**: [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm) (tailored views for Maintainers, Contributors, and Viewers, plus an interactive native ZEVM bytecode playground)
-- **Public Authenticated MCP Server**: `https://smithers.sh/evmts/tevm/mcp` (OAuth 2.1 + PKCE so agents can create artifacts, TODOs, issues, Changes/PRs, and changeset stacks directly against Smithers Cloud)
-- **Shared Build Object Store**: `https://build.smithers.sh` (split read/write credentials: untrusted contributors get fast read-only cache hits and cannot poison the cache or skip gates)
-- **Lighthouse Backpressure Audit**: Uphill metrics in `.agents/uphill/` scoring Footprint, Quality, Architecture, and Factory & Trust
-- **Engineering Wiki & Mythical History**: [`.smithers/wiki/README.md`](.smithers/wiki/README.md) (Obsidian-compatible) and [`.smithers/history/MYTHICAL.md`](.smithers/history/MYTHICAL.md)
-- **LLM Documentation Index**: `docs/node/public/llms.txt` (`https://node.tevm.sh/llms.txt`)
+Use Node from `.nvmrc`, pnpm from `package.json`, Rust (required by ZEVM's addon build for Voltaire's Rust crypto), and pinned tools from `mise.toml`:
+
+```sh
+nvm use
+mise install
+pnpm install
+pnpm factory:preflight
+pnpm build:host
+```
+
+Rebuild ZEVM's native Node-API addon after local Zig changes:
+
+```sh
+mise exec -- node scripts/factory/build-native.mjs
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor workflows and gates, [AGENTS.md](AGENTS.md) for the coding-agent contract, and [MAINTAINERS.md](MAINTAINERS.md) for maintainer operations.
+
+## Contributor infrastructure (Smithers Cloud)
+
+TEVM uses **[Smithers](https://smithers.sh)** for repository CI, cached native builds, and release automation (not required at runtime by TEVM consumers):
+
+- **Public Coding Factory**: [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm) (two-way GitHub mirror, Maintainer/Contributor/Viewer views, and an interactive native ZEVM playground)
+- **Repository MCP Server**: `https://smithers.sh/evmts/tevm/mcp` (OAuth 2.1 + PKCE for repository issues, TODOs, and Changes)
+- **Shared Build Object Store**: `https://build.smithers.sh` (read-only cache hits for untrusted contributors; isolated write tokens for trusted sandboxes)
+- **Uphill Metrics**: `.agents/uphill/` scoring Footprint, Quality, Architecture, and Factory Health
+- **Engineering Wiki & Mythical History**: [`.smithers/wiki/README.md`](.smithers/wiki/README.md) and [`.smithers/history/MYTHICAL.md`](.smithers/history/MYTHICAL.md)
+- **LLM Documentation Index**: [`docs/node/public/llms.txt`](docs/node/public/llms.txt) (`https://node.tevm.sh/llms.txt`)
 
 ### Inlined linked README: WASM backend options
 
@@ -3033,16 +3109,25 @@ const wasmEngine = createZevmEngine({
 
 ## Options
 
-| Option       | Type                                                              | Behavior                                                                                                                      |
-| ------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `chainId`    | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                    |
-| `common`     | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                             |
-| `mining`     | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                             |
-| `fork`       | `{ url: string; blockNumber?: number; cacheDir?: string }`        | Fork upstream state. Pin `blockNumber` for stable reads. Native disk caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0. |
-| `fetch`      | `typeof fetch`                                                    | `fetch` for the `@evmts/zevm/browser` WASM backend. Ignored by native and injected backends.                                  |
-| `backend`    | `{ rpc(json), close() }`                                          | Custom JSON-RPC backend that replaces `@evmts/zevm`. Mutually exclusive with `wasm`.                                          |
-| `wasm`       | `boolean \| ArrayBuffer \| ArrayBufferView \| WebAssembly.Module` | Force `@evmts/zevm/browser`'s compiled WASM backend (`true` or bytes/module), or disable auto-WASM in browsers (`false`).     |
-| `consoleLog` | `boolean \| (message, raw) => void`                               | Print Solidity `console.log` output. Disabled by default.                                                                     |
+| Option               | Type                                                              | Behavior                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `chainId`            | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                    |
+| `common`             | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                             |
+| `hardfork`           | `'osaka' \| 'amsterdam' \| 'bogota' \| string`                    | Execution hardfork selector. `'bogota'` (alias `'hegota'`) enables EIP-8141 Frame Transactions by default.                    |
+| `postQuantum`        | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }`      | Post-quantum execution flags for EIP-8141 and opt-in PQ precompiles (`0x0200`–`0x0204`).                                      |
+| `mining`             | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                             |
+| `fork`               | `{ url: string; blockNumber?: number; cacheDir?: string }`        | Fork upstream state. Pin `blockNumber` for stable reads. Native disk caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0. |
+| `fetch`              | `typeof fetch`                                                    | `fetch` for the `@evmts/zevm/browser` WASM backend. Ignored by native and injected backends.                                  |
+| `backend`            | `{ rpc(json), close() }`                                          | Custom JSON-RPC backend that replaces `@evmts/zevm`. Mutually exclusive with `wasm`.                                          |
+| `wasm`               | `boolean \| ArrayBuffer \| ArrayBufferView \| WebAssembly.Module` | Force `@evmts/zevm/browser`'s compiled WASM backend (`true` or bytes/module), or disable auto-WASM in browsers (`false`).     |
+| `datadir`            | `string`                                                          | Persistent full-client data directory (native Node-API only; rejected with `wasm`). Requires `@evmts/zevm` >= 0.2.0.          |
+| `storageEngine`      | `'flat_lsm' \| 'legacy_disk'`                                     | Persistent disk storage engine (`ZevmStorageEngine`) for `datadir`.                                                           |
+| `cacheMb`            | `number`                                                          | Bounded RAM cache budget in MiB for `'flat_lsm'` (safe integer >= 16).                                                        |
+| `historyRetention`   | `number`                                                          | Number of blocks of reverse historical state retained behind persisted head (unsigned safe integer).                          |
+| `era1Dir`            | `string`                                                          | Directory of pre-Merge `.era1` archives to import on startup.                                                                 |
+| `genesisAllocPath`   | `string`                                                          | Path to a custom JSON genesis allocation file.                                                                                |
+| `allowEngineMethods` | `boolean`                                                         | Enable Consensus Layer `engine_*` JSON-RPC methods on this node.                                                              |
+| `consoleLog`         | `boolean \| (message, raw) => void`                               | Print Solidity `console.log` output (`true` logs via `console.info`). Disabled by default.                                    |
 
 With an injected `backend`, the backend owns its chain ID. When `chainId` or `common` is also given, the engine calls `eth_chainId` during initialization and `ready()` rejects on a mismatch. A backend without `eth_chainId` (`-32601`) is not checked.
 
@@ -3069,7 +3154,7 @@ While a `block` listener is subscribed, the engine polls every 50 ms and runs at
 
 ```js
 const engine = createZevmEngine({
-	// `true` prints with console.log. A function receives each message instead.
+	// `true` prints with console.info. A function receives each message instead.
 	consoleLog: (message, { calldata, args }) => console.log(`[sol] ${message}`),
 })
 engine.events.on('consoleLog', ({ message, signature, calldata, args }) => {
@@ -3162,6 +3247,191 @@ contexts retain Prague behavior. These rules require the companion native addon
 built from the matching Voltaire/Guillotine Mini/ZEVM source; the JavaScript
 wrapper delegates execution to that addon.
 
+### Inlined linked README: `packages/mcp/README.md`
+
+Source: https://github.com/evmts/tevm-monorepo/blob/main/packages/mcp/README.md
+
+# @tevm/mcp
+
+Give an AI agent an isolated, in-process EVM through the Model Context Protocol. The server can fork a public chain, compile single files or Foundry projects, deploy and call contracts, impersonate any address, fund ERC-20 balances, branch state with snapshots, simulate transaction bundles without side effects, and return bounded execution traces. Each session owns a native ZEVM node using Voltaire state and Guillotine Mini execution; no external node process or container is needed.
+
+## Install and run
+
+The published command is:
+
+```sh
+npx -y @tevm/mcp
+```
+
+For this checkout, build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` in the configurations below with:
+
+```text
+node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js
+```
+
+The server uses standard input and output. Standard output is reserved for MCP messages.
+
+## One-line setup
+
+| Agent       | Command or file                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| Claude Code | `claude mcp add tevm -- npx -y @tevm/mcp`                                                                      |
+| Codex       | `codex mcp add tevm -- npx -y @tevm/mcp`                                                                       |
+| Cursor      | `.cursor/mcp.json`: `{"mcpServers":{"tevm":{"command":"npx","args":["-y","@tevm/mcp"]}}}`                      |
+| Antigravity | `~/.gemini/antigravity/mcp_config.json`: `{"mcpServers":{"tevm":{"command":"npx","args":["-y","@tevm/mcp"]}}}` |
+
+Copy [`SKILL.md`](./SKILL.md) into the agent's skills directory (for example `.claude/skills/tevm-evm/SKILL.md`) so the agent knows the fork, snapshot, impersonate, deal, simulate, trace, and revert workflow.
+
+## Claude Code
+
+Add this project-level `.mcp.json`:
+
+```json
+{
+	"mcpServers": {
+		"tevm": {
+			"command": "npx",
+			"args": ["-y", "@tevm/mcp"]
+		}
+	}
+}
+```
+
+## Codex
+
+Add this block to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.tevm]
+command = "npx"
+args = ["-y", "@tevm/mcp"]
+```
+
+## Generic MCP client
+
+Use this stdio server configuration:
+
+```json
+{
+	"name": "tevm",
+	"transport": "stdio",
+	"command": "npx",
+	"args": ["-y", "@tevm/mcp"]
+}
+```
+
+With the JavaScript MCP SDK:
+
+```js
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+
+const client = new Client({ name: 'agent', version: '1.0.0' })
+await client.connect(
+	new StdioClientTransport({
+		command: 'npx',
+		args: ['-y', '@tevm/mcp'],
+	}),
+)
+```
+
+## Session model
+
+State is explicit and isolated. Call `evm_create_session` for a local EVM or `evm_fork_chain` for forked state, then pass the returned `session` handle to every stateful tool.
+
+A session lives in the MCP server process and expires after 30 minutes without a tool call. Each successful lookup refreshes that idle lifetime. The default limit is 32 live sessions. A process restart discards all sessions. Call `evm_close_session` as soon as a session is no longer useful.
+
+This design prevents unrelated agents and tasks from sharing one implicit mutable chain.
+
+## Tools
+
+| Tool                          | Use it when                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| `evm_create_session`          | A clean local chain is enough                                                 |
+| `evm_fork_chain`              | Real mainnet, Optimism, or Base state is needed                               |
+| `evm_close_session`           | A session can be discarded                                                    |
+| `evm_compile_solidity`        | The input is a Solidity snippet, a set of files, or a Foundry project         |
+| `evm_deploy_contract`         | Bytecode or source must become a running contract                             |
+| `evm_call_contract`           | Reading a contract without changing state                                     |
+| `evm_send_transaction`        | Running a write and placing it in the txpool                                  |
+| `evm_get_account`             | Reading balance, nonce, code, or an exact storage slot                        |
+| `evm_set_account`             | Directly changing balance, nonce, code, or storage                            |
+| `evm_mine`                    | Committing pending writes or advancing blocks and time                        |
+| `evm_get_block`               | Inspecting block data                                                         |
+| `evm_get_transaction_receipt` | Inspecting a mined transaction result                                         |
+| `evm_get_txpool`              | Inspecting pending and queued transactions                                    |
+| `evm_trace_call`              | Understanding opcode flow, the call tree, touched state, or gas use           |
+| `evm_impersonate`             | Sending as a whale, DAO, multisig, or protocol owner without its key          |
+| `evm_snapshot`                | Saving state before a hypothesis, exploit, or fix                             |
+| `evm_revert`                  | Restoring a snapshot instead of re-forking                                    |
+| `evm_deal_erc20`              | An account needs an ERC-20 balance                                            |
+| `evm_simulate_bundle`         | Previewing ordered calls, their receipts, and asset changes, side-effect free |
+
+Integers that may exceed JSON precision use base-10 strings. Byte data uses even-length `0x` hex strings. Contract calls accept either a JSON ABI plus `functionName`, or one human-readable signature such as `balanceOf(address) view returns (uint256)`.
+
+`evm_send_transaction` and `evm_deploy_contract` put transactions in the session txpool. Call `evm_mine` to commit them. Submission returns a transaction hash and gas estimate (deployment returns its gas limit and predicted address). Read the mined receipt for status, actual gas use, logs, and confirmed creation. Read-only calls execute once and return decoded and raw output.
+
+`evm_trace_call` defaults to at most 200 opcode steps and accepts up to 2,000. When a trace is longer, it keeps the first 70 percent and final 30 percent, reports the omitted middle count, and preserves failure status, gas use, and return data.
+
+`evm_trace_call` accepts `tracer: 'structLogger' | 'callTracer' | 'prestateTracer'` (default `structLogger`) and `diffMode` for the prestate tracer. When the engine's `debug_traceCall` does not support the requested tracer, the tool mines the call inside a snapshot, traces it with `debug_traceTransaction` or reads the touched accounts, and reverts the snapshot. The result then has `source: 'snapshotReplay'` and a `diagnostic` explaining the fallback. The fallback runs only when the engine answers `Invalid params` for the tracer while `eth_call` accepts the same call; other engine errors are returned as tool errors. If the replay itself fails, the tool returns `supported: false` with a diagnostic instead of an error. If the snapshot cannot be restored afterward, the tool fails, because the session state may have changed.
+
+`evm_trace_call` returns traces for EVM execution failures; invalid parameters and transport failures still surface as tool errors. A revert or an out-of-gas returns `failed: true` alongside `errors`, a decoded `revertReason` when the payload is a standard or ABI-declared error, and the steps that ran, because a failing call is the case worth tracing. The other tools surface a failure as an MCP tool error.
+
+## Agent cheatcodes
+
+`evm_snapshot` returns a `snapshotId`. `evm_revert` restores it, including blocks, the txpool, and impersonation. Reverting consumes that snapshot and every snapshot taken after it, so take a new snapshot to branch again.
+
+ZEVM keeps at most 64 snapshots per session and evicts the oldest when a new one is taken. `evm_deal_erc20`, `evm_simulate_bundle`, and replayed traces take and release internal snapshots, so each of them can evict your oldest snapshot when you already hold 64. An evicted id makes `evm_revert` return `reverted: false`. Keep fewer than 64 live snapshots.
+
+`evm_impersonate` with `action: 'start'` lets `eth_sendTransaction` use the address as sender; `action: 'stop'` ends it.
+
+`evm_deal_erc20` finds the storage key behind `balanceOf(holder)`: first keys reported by `eth_createAccessList`, then Solidity and Vyper mapping slots 0 to 63. It verifies each candidate inside a reverted snapshot before writing it with `anvil_setStorageAt`. Pass `slot` with the mapping's base slot to skip discovery. `amount` must be a uint256. If the final write does not read back through `balanceOf`, the previous storage word is restored before the error is returned. `totalSupply` is not changed, and tokens that compute balances (rebasing tokens, for example) are not supported.
+
+`evm_simulate_bundle` runs up to 50 calls, each mined in its own block from an impersonated sender (default: the first developer account). It sets pending transactions aside, returns each receipt status, gas used, logs, decoded output or revert reason, and `assetChanges`, then reverts the session to its exact prior state. Set `stopOnRevert` to stop at the first failure.
+
+Replays are fee-free, like `eth_call`: the sender is credited `gas * gasPrice` inside the snapshot, and after mining the fee is refunded and the coinbase priority fee removed. Senders without ETH can therefore be simulated and traced, and balances change only through value transfers and contract effects.
+
+`assetChanges` and `netAssetChanges` cover two sources only: the top-level ETH `value` of each successful call, and ERC-20 `Transfer` logs (three topics). They omit gas fees, internal ETH transfers (for example WETH `withdraw` or router refunds), and ERC-721 or ERC-1155 transfers. Read `logs`, or trace with `prestateTracer` and `diffMode`, for those.
+
+## Multi-file and Foundry compilation
+
+`evm_compile_solidity` still accepts `{ source, contractName? }`. For more files, pass `sources` keyed by source path; select a contract with `Name` or `path/File.sol:Name`. Pass an absolute `projectRoot` to resolve other imports from disk.
+
+`projectRoot` must be inside an allowed root. The default allowed root is the server's working directory (`process.cwd()`), so start the server from your project. Embedders pass `allowedProjectRoots` to `createMcpServer`, `startMcpServer`, `executeTool`, or `compileSolidity`. A `projectRoot` such as `/` or a home directory is refused.
+
+Remappings come from Foundry's automatic `lib/<name>` remappings (`<name>/=lib/<name>/src/` when `src/` exists, else `<name>/=lib/<name>/`), then the `[profile.default]` `remappings` in `foundry.toml`, then `remappings.txt`, then the `remappings` argument. Later entries win for the same prefix. Other profiles are ignored.
+
+Only `.sol` files are imported. Imports resolve at the project root, then under `node_modules`. Paths that leave `projectRoot`, including through symlinks or remappings, are rejected, and so are `foundry.toml`, `remappings.txt`, and `lib/` entries that symlink outside it. In a pnpm workspace package, `node_modules/<pkg>` usually symlinks to the workspace store outside `projectRoot`; set `projectRoot` to the workspace root or vendor the files under `lib/`.
+
+```json
+{
+	"projectRoot": "/work/my-protocol",
+	"sources": {
+		"src/Vault.sol": "pragma solidity ^0.8.20; import \"@openzeppelin/contracts/token/ERC20/ERC20.sol\"; import \"./Math.sol\"; contract Vault {}",
+		"src/Math.sol": "pragma solidity ^0.8.20; library VaultMath {}"
+	},
+	"contractName": "src/Vault.sol:Vault",
+	"remappings": ["@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"]
+}
+```
+
+The bundled compiler is solc 0.8.39, so sources need a compatible `pragma`.
+
+## Minimal agent flow
+
+1. Call `evm_create_session`.
+2. Call `evm_compile_solidity` with a source snippet.
+3. Call `evm_deploy_contract` with the returned ABI and bytecode.
+4. Call `evm_mine`.
+5. Call `evm_call_contract` with the created address and a signature.
+6. Call `evm_close_session`.
+
+Fork URLs are provided by the caller. Public endpoints work without an API key, while private endpoints can be used when their historical range or rate limits are preferable.
+
+Forking imports upstream account, code, and storage state into a new local chain. Local block numbering starts at zero; upstream block history is not imported. Supply a block number for stable upstream reads.
+
+See [native engine setup](../../docs/native-engine-migration.md) for the required sibling checkouts and addon build.
+
 ### Inlined linked README: `.smithers/wiki/README.md`
 
 Source: https://github.com/evmts/tevm-monorepo/blob/main/.smithers/wiki/README.md
@@ -3231,7 +3501,7 @@ Source: https://github.com/evmts/guillotine
 
 An Ethereum Virtual Machine written in Zig, built around a register-passing tailcall dispatch engine.
 
-**Status**: `v0.1.1` (Beta). Passes 100% of official Ethereum Execution Spec Tests (`66,652 / 66,652`, Frontier through Osaka, fusions on and off), `116,384 / 116,384` Zig↔Lean 4 differential fuzz vectors, `219` `#audit_proof`-audited Zean direct Zig `0.17.1` AIR → Lean `4.35.0` theorems (`55` in `GuillotineZean` + `164` in `GuillotineEthLib` against canonical `ethereum/EthLib`), `286` public (`330` total) hand-authored Lean 4 theorems across `19` `GuillotineVerify` modules, `176 / 176` SMT proofs (`286` source pins), `44 / 44` LLVM 20 IR proofs, and `724 / 724` CI-enforced memory safety scopes (`MEMORY.md`).
+**Status**: `v0.1.1` (Beta). Passes 100% of official Ethereum Execution Spec Tests (`66,652 / 66,652`, Frontier through Osaka, fusions on and off), `116,384 / 116,384` Zig↔Lean 4 differential fuzz vectors, `219` `#audit_proof`-audited Zean direct Zig `0.17.1` AIR → Lean `4.35.0` theorems (`55` in [`GuillotineZean`](verify/lean/GuillotineZean.lean) + `164` in [`GuillotineEthLib`](verify/lean/GuillotineEthLib/MainTheorem.lean) against canonical `ethereum/EthLib`), `315` public (`365` total) hand-authored Lean 4 theorems across `20` [`GuillotineVerify`](verify/lean/GuillotineVerify/) modules (0 `sorry`, 0 `bv_decide`, 0 warnings across 23 linters via [`GuillotineLint`](verify/lean/GuillotineLint/AxiomCheck.lean)), `176 / 176` SMT proofs (`286` source pins), `44 / 44` LLVM 20 IR proofs, and `724 / 724` CI-enforced memory safety scopes ([`MEMORY.md`](MEMORY.md)).
 
 ## How does it work?
 
@@ -3247,7 +3517,7 @@ Each opcode handler is a `preserve_none` tailcall (`@call(.always_tail, ...)`, n
   - **Layer 2 (`src/layer2/`, `layer2` module)**: **Base** mainnet tip (Bedrock through Azul/Beryl/Cobalt/Denim — stateful native precompiles `ActivationRegistry`, `PolicyRegistry` V1–V3, `B20Factory`/`B20Token`, `TxContext`, `NonceManager`, and 200 ms `BaseTime`), **OP Stack** (Bedrock through Jovian), and experimental **Arbitrum Nitro** (One, Sepolia, Nova).
 - **Three-tier adaptive execution, online Ski-Rental JIT & deterministic Block-STM**: Tier 0 zero-allocation `preserve_none` TCO cold baseline (`src/frame/tco_tier0.zig`, `baseline_interpreter.zig`), Tier 1 block-by-block fused dispatch (`src/frame/block_schedule.zig`, `src/preprocessor/dispatch.zig`), Tier 2 zero-LLVM native AArch64 + x86_64 JIT (`src/jit/`) with online Ski-Rental admission (`.ski_rental_ticks`, `.self_gas`, `.call_count`), separated decaying hotness directory, optional async background workers (`bg_workers`), Linux dual RW/RX `memfd` `ExecPool`, and mainnet JIT heuristic auditor (`zig build bench-jit-audit`), plus opt-in deterministic **Block-STM** parallel block execution (`src/block/`). See [`docs/performance/THREE-TIER-EXECUTION.md`](docs/performance/THREE-TIER-EXECUTION.md).
 - **Fast native crypto & precompiles**: Pure-Zig GLV + 5×62-bit Safegcd secp256k1 `ECRECOVER` (`26.6 µs`), hardware-accelerated `SHA256` (`0.96 µs`), CIOS-squaring `MODEXP` (`945 µs`), Barrett `MULMOD` (`src/core/barrett_mulmod.zig`), pure-Zig BN254 multi-Miller loop with ARM64 NEON (`459 µs`), all 7 EIP-2537 BLS12-381 ops directly on `blst` (`3.67 µs`), custom `<0.3 ms` `blst` KZG 4844 point-evaluation verifier with lazy setup init, pluggable `aws-lc-rs` `P256VERIFY` (`0x100`) with pure-Zig fallback, Round-0 / ARMv8.2 SHA3 Keccak, opt-in `KeccakCache` (`EvmConfig.enable_keccak_cache`), and SIMD calldata token counting.
-- **Dual Lean `4.35.0` formal verification (Zean + EthLib + Lean 4) + SMT + LLVM 20 IR**: Direct Zig `0.17.1` AIR → Lean 4 proofs via **Zean** (`verify/zean/`, `verify/lean/GuillotineZean/` — 24 kernels / `55` `#audit_proof` theorems, plus `verify/lean/GuillotineEthLib/` — `164` `#audit_proof` refinement theorems directly against canonical `ethereum/EthLib` Fusaka including `MainTheorem.lean`, recursive multi-frame `processMessage`/`processCreateMessage`, and constructive non-vacuity), hand-authored Lean 4 models & executable spec (`verify/lean/GuillotineVerify/` — `19` modules / `286` public theorems, `GuillotineSpec/` — `9` modules), `116,384`-vector Zig↔Lean differential fuzzer, `176` fail-closed SMT theorems across `286` source pins (`verify/smt/`), and `44` `ReleaseFast` LLVM 20 IR equivalence & poison/UB proofs (`verify/llvm/`).
+- **Dual Lean `4.35.0` formal verification (Zean + EthLib + Lean 4) + SMT + LLVM 20 IR**: Direct Zig `0.17.1` AIR → Lean 4 proofs via **Zean** ([`GuillotineZean`](verify/lean/GuillotineZean.lean) — 24 kernels / `55` `#audit_proof` theorems, e.g. [`bsearch_jump_table_u32_safe`](verify/lean/GuillotineZean/JumpBsearch/Proofs.lean#L396-L408), plus [`GuillotineEthLib`](verify/lean/GuillotineEthLib/MainTheorem.lean) — `164` `#audit_proof` refinement theorems directly against canonical `ethereum/EthLib` Fusaka including [`frame_mainnet_refines_ethlib_runFrame`](verify/lean/GuillotineEthLib/MainTheorem.lean#L139-L157), recursive [`processMessage_mainnet_refines_ethlib`](verify/lean/GuillotineEthLib/MainTheorem.lean#L287), and concrete witness [`concrete_mixed_host_and_zig_witness`](verify/lean/GuillotineEthLib/MainTheorem.lean#L374-L387)), hand-authored Lean 4 models & executable spec ([`GuillotineVerify`](verify/lean/GuillotineVerify/) — `20` modules / `315` public theorems, e.g. [`execSynthetic_eq_execFullSeq`](verify/lean/GuillotineVerify/FusionsComplete.lean#L1152-L1168), [`barrett_mulmod_correct`](verify/lean/GuillotineVerify/PerfOptimizations.lean#L259-L289), [`handleBox_temporal_and_aba_safe`](verify/lean/GuillotineVerify/MemoryAudit.lean#L271-L284), [`block_stm_serializable`](verify/lean/GuillotineVerify/BlockSTM.lean#L193-L198); [`GuillotineSpec`](verify/lean/GuillotineSpec/) — `9` modules), repository-wide pure-kernel axiom & 23-linter gate ([`GuillotineLint/AxiomCheck.lean`](verify/lean/GuillotineLint/AxiomCheck.lean), [Trail of Bits `writing-lean-proofs`](.agents/skills/writing-lean-proofs/SKILL.md)), `116,384`-vector Zig↔Lean differential fuzzer, `176` fail-closed SMT theorems across `286` source pins (`verify/smt/`), and `44` `ReleaseFast` LLVM 20 IR equivalence & poison/UB proofs (`verify/llvm/`).
 - **Four supported integration surfaces**: Native Zig package (6 public modules: `evm`, `voltaire`, `crypto`, `precompiles`, `layer2`, `chains`), C ABI v4 (`66` exported symbols in `libguillotine_ffi` + `sdks/c/include/guillotine.h`), EVMC v12 (`zig build evmc`), and TypeScript SDK (`@tevm/guillotine`, Node.js ≥ 20 Node-API + Bun ≥ 1.1 FFI, `353` Bun tests + Node.js E2E + N-API parity).
 
 ## Benchmarks
@@ -3364,12 +3634,12 @@ $ zig build bench-rust-bridge bench-l2-arbitrum               # remade Rust, CLI
 
 | Layer | Result | Command |
 | --- | --- | --- |
-| Fast static hygiene gate (`ast-check`, `fmt`, TigerStyle, C ABI, Lean, SMT pins) | 100% passing (`<5 s`, `66` FFI + `2` EVMC symbols, `71` Lean files) | `zig build check` |
+| Fast static hygiene gate (`ast-check`, `fmt`, TigerStyle, C ABI, Lean, SMT pins) | 100% passing (`<5 s`, `66` FFI + `2` EVMC symbols, `75` Lean files) | `zig build check` |
 | Official EEST state tests (`tests@v21.0.3`, fusions ON & OFF) | `66,652 / 66,652` (`100.00%`, `ReleaseSafe` & `ReleaseFast`) | `zig build state-tests -Doptimize=ReleaseSafe` |
-| Zean direct Zig `0.17.1` AIR → Lean `4.35.0` proofs | `55` `GuillotineZean` + `164` `GuillotineEthLib` `#audit_proof` theorems (`0` `sorry`) | `zig build verify-zean` (`verify-ethlib`) |
-| Hand-authored Lean `4.35.0` proofs & differential fuzzer | `19` `GuillotineVerify` modules (`286` public / `330` total theorems) + `116,384 / 116,384` (`0` mismatches) | `zig build verify-lean && FUZZ_ITERS=2000 zig build test-lean-diff -Doptimize=ReleaseSafe` |
+| Zean direct Zig `0.17.1` AIR → Lean `4.35.0` proofs | `55` [`GuillotineZean`](verify/lean/GuillotineZean.lean) + `164` [`GuillotineEthLib`](verify/lean/GuillotineEthLib/MainTheorem.lean) `#audit_proof` theorems (`0` `sorry`) | `zig build verify-zean` (`verify-ethlib`) |
+| Hand-authored Lean `4.35.0` proofs, lint gates & differential fuzzer | `20` [`GuillotineVerify`](verify/lean/GuillotineVerify/) modules (`315` public / `365` total theorems), [`GuillotineLint`](verify/lean/GuillotineLint/AxiomCheck.lean) (`0` warnings / 23 linters) + `116,384 / 116,384` (`0` mismatches) | `zig build verify-lean-lint && FUZZ_ITERS=2000 zig build test-lean-diff -Doptimize=ReleaseSafe` |
 | SMT bitvector proofs (Bitwuzla + Z3) | `176 / 176` theorems (+ opcode-table audit, `286` source pins) | `zig build verify-smt` |
-| Full formal verification suite (LLVM 20 IR + SMT + Lean + Zean/EthLib) | `44 / 44` IR pairs, `176` SMT, `19` Lean, `17` Zean & `24` EthLib modules | `zig build verify` (`verify-ir`, `verify-smt`, `verify-lean`, `verify-zean`) |
+| Full formal verification suite (LLVM 20 IR + SMT + Lean + Zean/EthLib) | `44 / 44` IR pairs, `176` SMT, `20` Lean, `17` Zean, `24` EthLib & `2` Lint modules | `zig build verify` (`verify-ir`, `verify-smt`, `verify-lean`, `verify-zean`) |
 | Core Zig & multi-chain suites (unit, opcodes, fusions, precompiles, L2, chains, fuzz, JIT) | 100% passing (incl. `23` Zig fuzz modules / `144` fuzz test blocks, AArch64+x86_64 JIT, Base Denim, Polygon PoS) | `zig build test && zig build test-chains` |
 | Multi-threaded havoc fuzz campaign | `120` targets, `0` open crashes (`.fuzz-crashes/`) | `zig build fuzz-campaign -Doptimize=ReleaseSafe -- --seconds=60 --threads=8` |
 | Memory safety audit linter (`MEMORY.md`) | `724 / 724` Zig scopes (`1,956` ops across `266` scanned files) + `30 / 30` Rust FFI exports (`0` drift) | `zig build check-memory-audit` |
@@ -3382,7 +3652,7 @@ $ zig build bench-rust-bridge bench-l2-arbitrum               # remade Rust, CLI
 
 Every single allocation, reallocation, container growth, OS virtual-memory mapping (`mmap`/`VirtualAlloc`), thread spawn, FFI heap transfer, and free/deinit/unmap across Guillotine's production Zig codebase (`266` files scanned, `128` files with memory ops, `724` scopes, `1,956` operations) and Rust FFI crates (`30` `extern "C" fn` exports) is audited in **[`MEMORY.md`](MEMORY.md)** and published at **[guillotine.tevm.sh/guides/memory-safety](https://guillotine.tevm.sh/guides/memory-safety)**.
 
-- **4-tier proof hierarchy**: **`[FV]`** Lean `4.35.0` (`GuillotineVerify.MemoryAudit`, `MemorySafety`, `Memory`, `JitRuntime`, `BlockSTM`, `GuillotineZean`, `549 / 724` scopes) + Bitwuzla/Z3 SMT-LIB2 (`176` source-pinned theorems) → **`[FUZZ]`** leak-checked `std.testing.allocator` & `FailingAllocator` OOM fuzzing (`test/fuzz/memory_oom_audit_fuzz.zig` + `22` fuzz suites, `697 / 724` scopes) → **`[TEST]`** deterministic unit/integration/EEST suites (`724 / 724`) → **`[ARG]`** mandatory structured English safety argument (`724 / 724` scopes + `30 / 30` Rust FFI exports).
+- **4-tier proof hierarchy**: **`[FV]`** Lean `4.35.0` ([`MemoryAudit.lean`](verify/lean/GuillotineVerify/MemoryAudit.lean#L271-L323), [`MemorySafety.lean`](verify/lean/GuillotineVerify/MemorySafety.lean#L236-L354), [`Memory.lean`](verify/lean/GuillotineVerify/Memory.lean), [`JitRuntime.lean`](verify/lean/GuillotineVerify/JitRuntime.lean), [`BlockSTM.lean`](verify/lean/GuillotineVerify/BlockSTM.lean#L193-L198), [`GuillotineZean/MemoryCopy/Proofs.lean`](verify/lean/GuillotineZean/MemoryCopy/Proofs.lean#L478-L488), `549 / 724` scopes) + Bitwuzla/Z3 SMT-LIB2 (`176` source-pinned theorems) → **`[FUZZ]`** leak-checked `std.testing.allocator` & `FailingAllocator` OOM fuzzing (`test/fuzz/memory_oom_audit_fuzz.zig` + `22` fuzz suites, `697 / 724` scopes) → **`[TEST]`** deterministic unit/integration/EEST suites (`724 / 724`) → **`[ARG]`** mandatory structured English safety argument (`724 / 724` scopes + `30 / 30` Rust FFI exports).
 - **Zero-allocation-without-audit CI linter**: [`scripts/check-memory-audit.py`](scripts/check-memory-audit.py) (`zig build check-memory-audit`) runs in CI on every push and PR, failing immediately if any new allocation or free is added anywhere in production code without an exact entry, proof links, and safety argument in [`MEMORY.md`](MEMORY.md).
 
 ## Usage
@@ -3554,11 +3824,28 @@ $ zig build bench-chains          # multi-chain 7-profile sweeps
 $ zig build fuzz-campaign -Doptimize=ReleaseSafe -- --seconds=30
 ```
 
-Incremental subsystem builds and benchmarks are also wired as Smithers targets (`.smithers/PACKAGE.ts`, `scripts/smthrs targets`).
+Incremental subsystem builds, caching, and CI workflows are orchestrated with [Smithers](https://smithers.sh) (`.smithers/PACKAGE.ts`, `scripts/smthrs targets`), which is maintainer engineering/CI tooling and is never required to embed or run Guillotine.
+
+## Tevm Ecosystem
+
+Guillotine is the high-performance Zig execution engine in the **Tevm** Ethereum stack:
+
+| Layer | Project | Role |
+| --- | --- | --- |
+| **Primitives & Crypto** | [Voltaire](https://voltaire.tevm.sh) (`evmts/voltaire`) | Ethereum primitives (`Address`, `Hash`, `U256`, RLP, ABI, SSZ) and native cryptography in Zig, TypeScript, and C ABI |
+| **EVM Engines** | **Guillotine** ([guillotine.tevm.sh](https://guillotine.tevm.sh), `evmts/guillotine`) | High-performance Zig `0.17.1` EVM (3-tier adaptive execution, native JIT, Block-STM, L2/multi-chain, C/EVMC/Node-API/Bun) |
+| | [guillotine-mini](https://mini.tevm.sh) (`evmts/guillotine-mini`) | Minimal, spec-first Zig reference EVM (Frontier–Osaka + Bogotá EIP-8141, compact WASM ABI, Lean 4 oracle) |
+| **Nodes & Plugins** | [ZEVM](https://zevm.sh) (`evmts/zevm`) | Embeddable Zig Ethereum execution and light-client node (`Voltaire` + `Guillotine`, `flat_lsm`, JSON-RPC, Engine API, shadow-diff, MCP) |
+| | [`ape-zevm`](https://github.com/evmts/ape-zevm) (`evmts/ape-zevm`) | ApeWorX Python plugin for ZEVM |
+| | [Tevm](https://tevm.sh) (`evmts/tevm`) | TypeScript Ethereum node and developer toolkit for Browser, Bun, Deno, and Node.js |
+| | [`tevm-effect`](https://github.com/evmts/tevm-effect) (`evmts/tevm-effect`) | Effect-native Tevm interface over ZEVM and Voltaire |
+| **Apps & Frameworks** | [Stax](https://stack.tevm.sh) (`evmts/stax`) | Local-first, agentic full-stack Ethereum framework, Simulator Studio, and trustless wallet browser |
+| | [Tevm Games](https://games.tevm.sh) (`evmts/tevm-games`) | Local-first browser arcade with Zig/WASM games and verifiable state channels on Base |
+| **Benchmarks** | [`benchmark-methodology`](https://github.com/evmts/benchmark-methodology) · [`evm-client-benchmarks`](https://github.com/evmts/evm-client-benchmarks) | Cross-client Ethereum execution benchmarks ([benchmarks.tevm.sh](https://benchmarks.tevm.sh)) |
 
 ## Documentation
 
-- Public docs site: [guillotine.tevm.sh](https://guillotine.tevm.sh)
+- Public docs site: [guillotine.tevm.sh](https://guillotine.tevm.sh) · [The Tevm stack](docs/src/pages/stack.mdx)
 - Docs index: [docs/README.md](docs/README.md)
 - Memory safety audit & proof registry: [MEMORY.md](MEMORY.md) · [guillotine.tevm.sh/guides/memory-safety](https://guillotine.tevm.sh/guides/memory-safety)
 - Multi-chain pattern & top-20 spec matrix: [docs/dev/CHAINS-PATTERN.md](docs/dev/CHAINS-PATTERN.md)
@@ -3777,6 +4064,7 @@ The public documentation site is live at **[guillotine.tevm.sh](https://guilloti
 | Add & benchmark top 20 EVM chains (`src/chains/`) | [dev/CHAINS-PATTERN.md](./dev/CHAINS-PATTERN.md) |
 | Understand gas calculation | [dev/GAS-METERING.md](./dev/GAS-METERING.md) |
 | Run or write tests (developer deep dive) | [dev/TESTING.md](./dev/TESTING.md) |
+| Verify & benchmark EVM optimizations safely and fast | [dev/OPTIMIZATION-VERIFICATION-PLAYBOOK.md](./dev/OPTIMIZATION-VERIFICATION-PLAYBOOK.md) |
 | Check hardfork/opcode support | [dev/HARDFORKS.md](./dev/HARDFORKS.md) |
 | Build a custom language SDK | [building-custom-sdks.md](./building-custom-sdks.md) |
 | Contribute code | [dev/CONTRIBUTING.md](./dev/CONTRIBUTING.md) |
@@ -3786,6 +4074,7 @@ The public documentation site is live at **[guillotine.tevm.sh](https://guilloti
 | Deep dive into native JIT architecture (ARM64 + x86_64) | [performance/JIT-ARCHITECTURE.md](./performance/JIT-ARCHITECTURE.md) |
 | Deep dive into opt-in parallel block execution (Block-STM) | [performance/PARALLEL-BLOCK-EXECUTION.md](./performance/PARALLEL-BLOCK-EXECUTION.md) |
 | Deep dive into dispatch | [performance/DISPATCH.md](./performance/DISPATCH.md) |
+| Build with LLVM PGO and BOLT | [performance/PGO-BOLT.md](./performance/PGO-BOLT.md) |
 | Understand opcode fusion | [performance/SYNTHETIC-OPCODES.md](./performance/SYNTHETIC-OPCODES.md) |
 | Read the standalone reference EVM | [evmts/guillotine-mini](https://github.com/evmts/guillotine-mini) (separate repository) |
 
@@ -3959,12 +4248,55 @@ First-class multi-chain EVM specifications, comptime-optimized `EvmConfig` profi
 - **`evm_profiles.zig`** — Comptime `EvmConfig` builder & optimizer (`buildEvmConfig`, `EvmFor`) owned by the `chains` package module (`src/chains_package.zig`). Tailors hardfork, EIP overrides, bytecode/initcode limits, block gas limit, memory limit, system-contract flags, disabled precompiles, dispatch cache, Keccak cache, and JIT thresholds per chain and profile.
 - **`host_common.zig`** — Shared L1/sidechain transaction execution host driving real Guillotine `Evm` instances with O(1) `Database` snapshots, EIP-2930/EIP-7702 intrinsic gas & authorization lists, EIP-7623 calldata floors, EIP-7825 gas caps, configurable base-fee sinks (burn or fee collector contract), and strict wei conservation.
 - **`polygon/`** — Reference pattern implementation for **Polygon PoS** (`137` mainnet, `80002` Amoy), pinned to `0xPolygon/bor`.
+- **`hyperevm/`** — **HyperEVM / Hyperliquid** (`999` mainnet, `998` testnet): dual small/big blocks, burned base and priority fees, MRB precompile repricing, HyperCore read precompiles, and the CoreWriter system contract, pinned to the Hyperliquid docs, `nanoreth`, and live mainnet measurements.
+- **`avalanche/`** — **Avalanche C-Chain** (`43114` mainnet, `43113` Fuji), pinned to `ava-labs/coreth`: Etna/Granite/Cancun/Prague, ACP-176 dynamic gas pricing, Warp precompile, and native minter/fee manager interfaces.
+- **`bsc/`** — **BNB Smart Chain** (`56` mainnet, `97` Chapel), pinned to `bnb-chain/bsc`: Pascal through Pasteur, BEP-226 zero base fee, `SystemAddress` fee routing with the BEP-95 `BSCValidatorSet.deposit` system transaction, BEP-336/BEP-657 blob rules, and precompiles `0x64`..`0x69`.
+- **`monad/`** — **Monad** (`143` mainnet, `10143` testnet) `MONAD_FOUR`..`MONAD_EIGHT`, pinned to `category-labs/monad` and `category-labs/monad-bft`: gas-limit charging, 128 KiB code, repriced cold access and precompiles, base fee controller, reserve balance, staking precompile `0x1000`.
+- **`robinhood/`** — **Robinhood Chain** (`4663`), extending `src/layer2/arbitrum/`: ArbOS 51/60/61, `803`-gas `ArbSys`, vendored Nitro Brotli-0 encoder (`lib/nitro-brotli/`), and signed mainnet RWA/NVDA token execution fixtures.
+- **`plasma/`** — **Plasma** (`9745` mainnet, `9746` testnet): Prague from genesis, 36M block gas, XPL gas, zero blob schedule, and relayer/paymaster USDT0 fee models.
+- **`arc/`** — **Arc (Circle)** (`5042` mainnet, `5042002` testnet) Zero6..Zero9, pinned to `circlefin/arc-node` v0.9.0: native 18-decimal USDC with the 6-decimal ERC-20 interface at `0x3600...0000` running genesis bytecode over the NativeCoinAuthority/NativeCoinControl/SystemAccounting precompiles, whole fee to the block beneficiary, EMA-smoothed base fee from `ProtocolConfig`, transaction-level blocklist, and two Mainnet transaction replays.
+- **`tempo/`** — **Tempo** (`4217` mainnet, `42431` Moderato), pinned to `tempoxyz/tempo`: host executes T0 (schedule data T0–T14); TIP-20 stablecoin gas through the fee manager and Fee AMM, TIP-20 / fee manager / nonce manager native precompiles, type `0x76` batched and sponsored transactions with 2D nonces and P256/WebAuthn signers.
+- **`flare/`** — **Flare** (`14` mainnet): Coreth-derived EVM with `partition_storage`, FLR gas, enshrined `ContractRegistry`, FTSO/FDC/FAssets system contracts, and gateway/native asset precompiles.
+- **`gnosis/`** — **Gnosis Chain** (`100` mainnet, `10200` Chiado): xDAI gas, 5s blocks, 17M block gas, EIP-1559 fee collector (`0x1559...`), Pectra/Osaka + blobs.
+- **`cronos/`** — **Cronos** (`25` mainnet, `338` testnet): Ethermint/Cosmos EVM, CRO gas, Cosmos/IBC native precompile hooks (`0x64..0x66`).
+- **`ink/`** — **Ink** (`57073` mainnet, `763373` Sepolia), Kraken's OP Stack Superchain L2, pinned to `ethereum-optimism/superchain-registry`: Granite at genesis through Jovian, one-second blocks, Superchain EIP-1559 constants (elasticity 6, denominator 250), and `InkHost`, which runs `src/layer2/executor.zig` (L1 data fee, operator fee, deposits, four fee vaults) over a persistent profile-specialized `Evm`. Karst and Lagoon return `error.UnmodeledInkUpgrade`.
+- **`mantle/`** — **Mantle** (`5000` mainnet, `5003` Sepolia): MNT fee settlement, sponsored transactions, deposits, and Arsia OP Stack rules ([execution rules and upstream references](mantle/README.md)).
+- **`op_mainnet/`** — **OP Mainnet** (`10`) and **OP Sepolia** (`11155420`) Bedrock..Jovian, pinned to `ethereum-optimism/superchain-registry` @ `864c1508`: timestamp schedules, the four fee vaults, Fjord FastLZ L1 data fee, operator fee, Jovian DA footprint, `L1Block` attributes and `GasPriceOracle` models, and `OpMainnetHost` over `src/layer2/executor.zig`. Karst and Lagoon are not modeled and fail closed.
+- **`worldchain/`** — **World Chain** (`480` mainnet, `4801` Sepolia), an OP Stack Superchain L2 extending `src/layer2/optimism/`, pinned to `superchain-registry` and `worldcoin/world-chain` v2.9.0: Ecotone through Jovian timestamps, two-second blocks, four-vault OP Stack fees, and Priority Blockspace for Humans (strict `handleAggregatedOps` decoding, monthly World ID nonce quota, depth-30 Semaphore proof verification, seven-day root window, 70% verified blockspace, `spendNullifierHashes`). Karst fails closed.
+- **`xlayer/`** — **X Layer** (`196` mainnet, `1952` testnet), pinned to `okx/xlayer-reth` and extending `src/layer2/optimism/`: OKX OP Stack L2 with native OKB gas, Isthmus at the re-genesis block `42,810,021` and Jovian at `1764691201`, one-second blocks at 210M gas, the four OP Stack fee vaults, OKB-minting deposits, and base-fee vectors from Mainnet headers.
 
 ## Verification
 
-- `zig build test-chains` — Runs all pure chain unit tests (`src/chains/test_root.zig`) and real-EVM host E2E tests (`src/chains_package.zig`).
+- `zig build test-chains` — Runs all pure chain unit tests (`src/chains/test_root.zig`, compiled through `src/chains_test_root.zig`) and real-EVM host E2E tests (`src/chains_package.zig`).
 - `zig build test-fuzz` / `zig build fuzz-campaign` — Runs chain fuzz invariants (hardfork schedules, EIP-1559 roundtrips, fee conservation, differential config parity).
 - `zig build bench-chains` — Runs ReleaseFast multi-config benchmarks with 0-tolerance wei/gas/state parity verification.
+
+### Inlined linked README: execution rules and upstream references
+
+Source: https://github.com/evmts/guillotine/blob/main/src/chains/mantle/README.md
+
+# Mantle V2
+
+Mantle mainnet (5000) and Sepolia (5003) use 18-decimal MNT for native balances, value and gas. The host accepts a decoded, authenticated Ethereum transaction together with its original signed EIP-2718 bytes for DA pricing. Deposits have their own entry point for native MNT and BVM_ETH minting. Supply the canonical prestate, including predeploy bytecode and storage, and use `setBlock` for subsequent headers. Call `beginBlock(parent_hash, beacon_root)` before the first transaction of each block to apply the Skadi system contract updates, including in empty blocks. The host validates the selected execution fork against the timestamp.
+
+| Execution rule | Mainnet timestamp | Sepolia timestamp |
+|---|---:|---:|
+| Bedrock rollup origin | 1710468791 (block 61171946) | 1702194288 (block 325709) |
+| BaseFee | 0 | 1704891600 |
+| Everest, RIP-7212 at 3450 gas, sponsored transactions disabled | 1742367600 | 1737010800 |
+| Skadi, Shanghai through Prague, BLS and KZG | 1756278000 | 1752649200 |
+| Limb, Osaka, P256 at 6900 gas | 1768374000 | 1764745200 |
+| Arsia, OP Canyon through Jovian including Isthmus | 1776841200 | 1774422000 |
+
+Euboea shares Everest's execution rules. Elysium has no configured L2 activation in the pinned client. [Execution schedule](https://github.com/mantle-xyz/op-geth/blob/e33cd26cda583e42196b1be82a79b70258be49af/params/mantle.go) · [Ethereum and OP fork mapping](https://github.com/mantle-xyz/op-geth/blob/e33cd26cda583e42196b1be82a79b70258be49af/core/genesis.go) · [Euboea override](https://github.com/mantle-xyz/mantle-v2/blob/8df5df7b871e2a3b8f297221cb860852f343893e/op-node/mantle_service.go)
+
+`fees.zig` reads tokenRatio at GasPriceOracle slot 0. Before Arsia, the legacy formula multiplies by the ratio before rounding. DA is bought with transaction gas, and the ratio scales frame gas and refunds. Arsia charges the rounded Fjord fee times the current ratio, plus operator fees of `gas × scalar × 100 + constant`. Execution preserves the sender's upfront reservation, including during contract calls. From Skadi, the L2 blob base fee is one wei and excess blob gas is zero. The block coinbase receives tips. Base, L1 and operator fees have separate vaults. The first Arsia block uses legacy DA pricing while the new attributes are unset. [Client fee formulas](https://github.com/mantle-xyz/op-geth/blob/e33cd26cda583e42196b1be82a79b70258be49af/core/types/rollup_cost.go) · [Settlement and deposits](https://github.com/mantle-xyz/op-geth/blob/e33cd26cda583e42196b1be82a79b70258be49af/core/state_transition.go)
+
+`rollup.zig` records the historical EigenDA service manager, rollup origin parameters and OP Succinct L1 oracle deployment. The oracle proxy upgraded at Ethereum block **23373925**, timestamp **1758005207**. The proof parameters include their L1 observation block because the oracle can update them. Mantle derivation selects calldata and blob sources by L1 origin. Arsia meters the DA footprint using the scalar in the attributes deposit. [Mainnet rollup](https://github.com/mantle-xyz/networks/blob/f6e0f07ce813bd2f9965fceb7c32756b2f55d383/mainnet/rollup.json) · [EigenDA addresses](https://github.com/mantle-xyz/networks/blob/f6e0f07ce813bd2f9965fceb7c32756b2f55d383/mainnet/da-address.json) · [Oracle upgrade](https://etherscan.io/tx/0xf9fc68effd8cbd421d25e87a357757fe6710c6c9c0d9c5270d2af5a37f675259) · [Oracle contract](https://github.com/mantle-xyz/op-succinct/blob/e3ac2b18140930ae836ccabe067f0c420d765499/contracts/src/validity/OPSuccinctL2OutputOracle.sol)
+
+The remaining modules cover the fork schedule, system addresses, precompile selection, EIP-1559 headers, historical sponsor signatures, deposits and profile configuration. Run `zig build test-chains`, `zig build bench-chain-mantle` and the Rust comparator under `bench/chains/mantle/compare/`.
+
+The offline block 104212666 replay checks a signed mainnet transfer against its archived gas, L1 fee, operator charge and both account balances. [Transaction and receipt](https://mantlescan.xyz/tx/0x42fb0978d412e13c9039ebaada501afe42e80b203835b0dd15a5d465af183b16)
 
 ### Inlined linked README: bench/chains/README.md
 
@@ -3998,6 +4330,146 @@ zig build bench-chain-polygon -- --json
 zig build bench-chain-polygon-bridge -Dcpu=native
 RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/polygon/compare/Cargo.toml
 ```
+
+## HyperEVM (Hyperliquid, `999`)
+
+```sh
+# 1. Run Guillotine multi-config sweep on HyperEVM (ReleaseFast, 11 workloads x 7 profiles)
+zig build bench-chain-hyperevm
+zig build bench-chain-hyperevm -- --json
+
+# 2. Build C-ABI bridge and run head-to-head Guillotine vs revm (HyperEVM rules on both sides)
+zig build bench-chain-hyperevm-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/hyperevm/compare/Cargo.toml
+```
+
+The comparator configures `revm` with the HyperEVM rule set (Cancun, zero-address beneficiary, MRB precompile multipliers with Osaka ModExp, HyperCore read precompiles at `1000 + 33 * (input_len + output_len)` gas) and the deployed CoreWriter and HYPE bridge bytecode.
+
+## BNB Smart Chain
+
+```sh
+zig build bench-chain-bsc
+zig build bench-chain-bsc-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/bsc/compare/Cargo.toml
+```
+
+The sweep covers BSC-only paths (`0x66` BLS verify, `0x67` CometBFT light block, the BEP-95 `BSCValidatorSet.deposit` system transaction). The `revm` comparator covers the workloads `revm` can execute and mirrors BSC fee routing by setting the block beneficiary to `SystemAddress` with a zero base fee.
+
+## Monad
+
+```sh
+zig build bench-chain-monad
+zig build bench-chain-monad-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/monad/compare/Cargo.toml
+```
+
+`bench_monad.zig` runs 10 workloads (gas-limit-charged transfer, compute, keccak, AMM, 32 cold `SLOAD`s at 8,100 gas, repriced `ECRECOVER`, `P256VERIFY`, staking `getEpoch()`, a 96 KiB contract deployment, a staking system transaction) on all 7 profiles. The comparator runs `revm` at Prague with Monad cold-access prices and code limits set through `GasParams` and `CfgEnv`, then applies Monad's gas-limit settlement before comparing balances.
+
+## Arc (Circle, `5042`)
+
+```sh
+# 1. Run Guillotine multi-config sweep on Arc (ReleaseFast, 11 workloads x 7 profiles):
+#    native 18-decimal USDC transfers and the 6-decimal ERC-20 interface at 0x3600...0000
+#    running the Mainnet genesis FiatToken bytecode over the native-coin precompiles
+zig build bench-chain-arc
+zig build bench-chain-arc -- --json
+
+# 2. Build C-ABI bridge and run head-to-head Guillotine vs Arc-tuned revm 43 (arc-node's
+#    handler and stateful precompiles on both sides; gas, wei, storage, return data and logs)
+zig build bench-chain-arc-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/arc/compare/Cargo.toml
+```
+
+## Ink (Kraken OP Stack, `57073`)
+
+```sh
+# 1. Run Guillotine multi-config sweep on Ink at Jovian (ReleaseFast, 8 workloads x 7 profiles)
+zig build bench-chain-ink
+zig build bench-chain-ink -- --json
+
+# 2. Build C-ABI bridge and run head-to-head Guillotine vs op-revm 20.0.0 (default vs Ink-tuned)
+zig build bench-chain-ink-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/ink/compare/Cargo.toml
+```
+
+`bench_ink.zig` covers four-vault fee settlement, the FastLZ L1 data fee on 1 KiB of calldata, the Jovian operator fee, a minting `0x7E` deposit, RIP-7212 `P256VERIFY` and a contract deployment. The comparator runs `op-revm` at Isthmus and Jovian in two configurations (fresh EVM reading `L1Block` storage per transaction; persistent EVM with pre-analyzed bytecode and the block's `L1BlockInfo` loaded once) and compares gas, the sender balance, the four fee vaults and storage.
+
+## Mantle (5000)
+
+Run `zig build bench-chain-mantle` for all seven Arsia profiles. Add `-- --json` for machine-readable medians. The native comparator uses revm fresh and persistent contexts with OP-revm Fjord compression and Mantle MNT settlement. Both runners use the same signed transactions, including a revert, a sender-balance read during execution and a 512-byte calldata payload.
+
+```sh
+zig build bench-chain-mantle-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --locked --manifest-path bench/chains/mantle/compare/Cargo.toml
+```
+
+## OP Mainnet (`10`, Jovian)
+
+Block context and L1 attributes are OP Mainnet block `147,200,612`. Eight workloads: ETH transfer, `0x7E` deposit with mint, L1 attributes deposit into `L1Block`, compute loop, keccak mapping, AMM quote, P256VERIFY (`0x100`), and a 4 KiB calldata transaction that exercises the FastLZ L1 data fee. Parity covers gas, sender balance, the four fee vaults, and storage.
+
+```sh
+zig build bench-chain-op_mainnet
+zig build bench-chain-op_mainnet -- --json
+zig build bench-chain-op_mainnet-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/op_mainnet/compare/Cargo.toml
+```
+
+The comparator runs `op-revm` `20.0.0` at `OpSpecId::JOVIAN` in two configurations: a fresh EVM over unanalyzed bytecode per transaction, and one persistent EVM over pre-analyzed bytecode.
+
+## World Chain (`480`)
+
+```sh
+# 1. Run Guillotine multi-config sweep on World Chain (ReleaseFast, 8 workloads x 7 profiles)
+zig build bench-chain-worldchain
+zig build bench-chain-worldchain -- --json
+
+# 2. Build C-ABI bridge and run head-to-head Guillotine vs World Chain-tuned op-revm
+zig build bench-chain-worldchain-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/worldchain/compare/Cargo.toml
+```
+
+`bench_worldchain.zig` runs 8 workloads at Jovian with World Chain Mainnet's block parameters (280M gas limit, 500,000 wei base fee, `L1Block` fee scalars of block 38,610,628): fee-vault transfer, compute, keccak, AMM, `P256VERIFY`, a two-UserOp PBH bundle carrying real depth-30 Semaphore proofs, the builder's `spendNullifierHashes` call, and a minting deposit. PBH validation (strict decode, quota, root, two Groth16 verifications) is reported as microbenchmarks. The comparator runs `op-revm` v20.0.0 at `OpSpecId::JOVIAN` in two configs (`op-revm-fresh`, `op-revm-tuned`) that read the L1 attributes from the same `L1Block` storage slots, and compares success, gas, the sender balance, the four fee vaults and storage against all 7 Guillotine profiles.
+
+## X Layer (OKX OP Stack, `196`)
+
+```sh
+# 1. Run Guillotine multi-config sweep on X Layer (ReleaseFast, 8 workloads x 7 profiles)
+zig build bench-chain-xlayer
+zig build bench-chain-xlayer -- --json
+
+# 2. Build C-ABI bridge and run head-to-head Guillotine vs op-revm 20.0.0 (2 configs)
+zig build bench-chain-xlayer-bridge -Dcpu=native
+RUSTFLAGS="-C target-cpu=native" cargo run --release --manifest-path bench/chains/xlayer/compare/Cargo.toml
+```
+
+The comparator runs `op-revm` 20.0.0, the release `okx/xlayer-reth` executes, at Mainnet block `77,787,731` (Jovian, 210M gas, 20,000,000 wei base fee) and at the first Isthmus block. `observed` workloads use that block's `L1Block` storage, where every fee scalar is zero; `da_priced` workloads set non-zero scalars so the FastLZ L1 data fee and the operator fee are charged. Parity covers `success`, `gas_used`, the sender balance, all four fee vaults and storage slot 0 as full 256-bit words.
+
+## All 20 Top EVM Chains Quick Reference
+
+Every one of the 20 top EVM chains provides both a 7-profile ReleaseFast sweep (`zig build bench-chain-<slug>`) and a C-ABI cross-EVM bridge + Rust comparator (`zig build bench-chain-<slug>-bridge -Dcpu=native` + `cargo run --release --manifest-path bench/chains/<slug>/compare/Cargo.toml`):
+
+| Chain | Chain ID | Sweep Step | Bridge Step | Comparator Directory |
+| :--- | ---: | :--- | :--- | :--- |
+| Ethereum | `1` | `bench-chain-ethereum` | `bench-chain-ethereum-bridge` | `bench/chains/ethereum/compare/` |
+| Base | `8453` | `bench-chain-base` | `bench-chain-base-bridge` | `bench/chains/base/compare/` |
+| Polygon PoS | `137` | `bench-chain-polygon` | `bench-chain-polygon-bridge` | `bench/chains/polygon/compare/` |
+| BNB Chain (BSC) | `56` | `bench-chain-bsc` | `bench-chain-bsc-bridge` | `bench/chains/bsc/compare/` |
+| Arbitrum One | `42161` | `bench-chain-arbitrum` | `bench-chain-arbitrum-bridge` | `bench/chains/arbitrum/compare/` |
+| HyperEVM | `999` | `bench-chain-hyperevm` | `bench-chain-hyperevm-bridge` | `bench/chains/hyperevm/compare/` |
+| Robinhood Chain | `4663` | `bench-chain-robinhood` | `bench-chain-robinhood-bridge` | `bench/chains/robinhood/compare/` |
+| Monad | `143` | `bench-chain-monad` | `bench-chain-monad-bridge` | `bench/chains/monad/compare/` |
+| Avalanche C-Chain | `43114` | `bench-chain-avalanche` | `bench-chain-avalanche-bridge` | `bench/chains/avalanche/compare/` |
+| Ink | `57073` | `bench-chain-ink` | `bench-chain-ink-bridge` | `bench/chains/ink/compare/` |
+| Arc (Circle) | `5042` | `bench-chain-arc` | `bench-chain-arc-bridge` | `bench/chains/arc/compare/` |
+| Plasma | `9745` | `bench-chain-plasma` | `bench-chain-plasma-bridge` | `bench/chains/plasma/compare/` |
+| OP Mainnet | `10` | `bench-chain-op_mainnet` | `bench-chain-op_mainnet-bridge` | `bench/chains/op_mainnet/compare/` |
+| Mantle | `5000` | `bench-chain-mantle` | `bench-chain-mantle-bridge` | `bench/chains/mantle/compare/` |
+| X Layer | `196` | `bench-chain-xlayer` | `bench-chain-xlayer-bridge` | `bench/chains/xlayer/compare/` |
+| Tempo | `4217` | `bench-chain-tempo` | `bench-chain-tempo-bridge` | `bench/chains/tempo/compare/` |
+| Flare | `14` | `bench-chain-flare` | `bench-chain-flare-bridge` | `bench/chains/flare/compare/` |
+| Gnosis Chain | `100` | `bench-chain-gnosis` | `bench-chain-gnosis-bridge` | `bench/chains/gnosis/compare/` |
+| Cronos | `25` | `bench-chain-cronos` | `bench-chain-cronos-bridge` | `bench/chains/cronos/compare/` |
+| World Chain | `480` | `bench-chain-worldchain` | `bench-chain-worldchain-bridge` | `bench/chains/worldchain/compare/` |
 
 ### Inlined linked README: src/layer2/README.md
 
@@ -4150,7 +4622,7 @@ Source: https://github.com/evmts/guillotine-mini
 
 - **100.00% official EEST conformance (`Frontier` → `Osaka`)**: **66,652 / 66,652** official `ethereum/execution-spec-tests` (`tests@v21.0.3`) state tests passing in ~18.5 s (`zig build eest-runner`), gated on every push in CI.
 - **Glamsterdam (Amsterdam) & Hegotá (Bogotá) ready**: Implements Glamsterdam EIPs (`EIP-7708`, `EIP-7843`, `EIP-7928`, `EIP-7954`, `EIP-8024`, `EIP-8037`, `EIP-8038`, `EIP-8246`) plus **Bogotá EIP-8141 Frame Transaction opcodes (`0xAA`, `0xB0`–`0xB5`)** and opt-in PQ precompiles (`0x0203` negacyclic `NTT`, `0x0204` `LeanSphincs` V2 128-bit) — see [docs/src/pages/guides/post-quantum.mdx](docs/src/pages/guides/post-quantum.mdx).
-- **243 machine-checked Lean 4 theorems, 0 `sorry`**: Executable Lean 4 EVM specification (`spec/lean/`) covering word arithmetic, JUMPDEST validity, multi-frame checkpoint/rollback isolation, Glamsterdam EIP-8037 2D gas, and Bogotá EIP-8141 Frame Transactions, verified against the Zig EVM across **14,784 differential vectors** (`0 mismatches`).
+- **273 machine-checked Lean 4 theorems, 0 `sorry`**: Executable Lean 4 EVM specification (`spec/lean/`) covering word arithmetic, JUMPDEST validity, multi-frame checkpoint/rollback isolation, Glamsterdam EIP-8037 2D gas, and Bogotá EIP-8141 Frame Transactions, verified against the Zig EVM across **114,897 differential vectors** (`0 mismatches`).
 - **92.8 KiB gzipped modular WASM core**: Pure-JS ~1 KB WASI Preview 1 shim (works identically in browsers, Cloudflare Workers, Deno, Bun, and Node 22+), **51 C/WASM ABI exports** including live SVG/folded gas flamegraphs and ABI revert decoding.
 - **Zero-friction install**: Standalone `zig fetch --save` (URL+hash pinned Voltaire — no sibling `../voltaire` checkout needed), zero-dep `@tevm/guillotine-mini` TypeScript SDK, single-header C99 API (`include/guillotine_mini.h`), and drop-in EVMC ABI 12 shared library (`zig build evmc`).
 - **Live Browser Debugger**: Try the real WASM EVM with time-travel EIP-3155 stepping, SVG gas flamegraphs, and mainnet RPC replay at **[mini.tevm.sh/play](https://mini.tevm.sh/play)**.
@@ -4270,22 +4742,64 @@ TEST_FILTER="(push0|mcopy)" zig build specs
 
 ### Lean 4 Formal Specification & Differential Oracle (`spec/lean/`)
 
-The [Lean 4 reference specification](spec/lean/README.md) contains **243 machine-checked theorems** with **0 `sorry`** and **0 custom axioms**, covering:
+The [Lean 4 reference specification](spec/lean/README.md) contains **273 machine-checked theorems** with **0 `sorry`** and **0 custom axioms**, covering:
 
-- `EvmSpec/Theorems.lean` (66 theorems): 256-bit arithmetic, signed division, memory expansion, JUMPDEST bitmap soundness, EIP-2200/3529 SSTORE gas & refund bounds.
+- `EvmSpec/Theorems.lean` (67 theorems): 256-bit arithmetic, signed division, memory expansion, JUMPDEST bitmap soundness, EIP-2200/3529 SSTORE gas & refund bounds.
 - `EvmSpec/MultiFrame.lean` (68 theorems): multi-frame call-tree checkpoints, revert rollback isolation, EIP-1153 transient storage, EIP-2929 warm-set rollback, EIP-161 RIPEMD-160 exception, EIP-6780 same-tx creation.
 - `EvmSpec/AmsterdamGas.lean` (76 theorems): Glamsterdam EIP-8037 3-register LIFO state gas reservoir conservation, child spill/refund accounting, EIP-7825 execution cap, EIP-7954 64 KiB/128 KiB limits, EIP-8024 immediate encoding.
+- `EvmSpec/Refinement.lean` (29 theorems): width-independent arithmetic the Zig code relies on (word alignment, memory expansion, EIP-150 cap, reduced `ADDMOD`, limb multiplication, `EXP` gas, EIP-3529 clear-refund telescoping), each with a hypothesis witness and pinned axiom audits.
 - `EvmSpec/FrameTx.lean` (33 theorems): Bogotá EIP-8141 Frame Transaction `APPROVE` authority/monotonicity/payer soundness, EIP-8250 2D keyed nonce injectivity, `VERIFY` calldata privacy masking, and `TXPARAM*`/`FRAMEPARAM` bounds.
 
-With Elan installed, verify 14,784 differential vectors against the Zig EVM:
+With Elan installed, verify 114,897 differential vectors against the Zig EVM:
 
 ```bash
-LEAN_DIFF_REQUIRE=1 zig build lean-diff -Doptimize=ReleaseFast
+LEAN_DIFF_SCALE=16 LEAN_DIFF_REQUIRE=1 zig build lean-diff -Doptimize=ReleaseFast
 ```
+
+### Verification and safety gates
+
+Every number below comes from Cloudflare container runs on 2026-12-06 (jobs `31dc994c2cb209084cd61165` and `51534abaf4693ed303ee4203`).
+
+| Gate | Reproduce | Cloudflare result |
+|---|---|---|
+| Official state tests through Osaka | EEST command above | 66,652 passed, 0 failed, 0 skipped |
+| Zig unit, trace, native and Lean-harness suites | `zig build unit test-trace test lean-diff-unit` | 1,420 passed, 1 intentional skip-reporting fixture |
+| Lean specification | `cd spec/lean && lake build` | 273 theorems across 10 modules, 0 `sorry`, axiom sets of 12 theorems pinned with `#guard_msgs` |
+| Zig and Lean differential execution | `LEAN_DIFF_SCALE=16 LEAN_DIFF_REQUIRE=1 zig build lean-diff -Doptimize=ReleaseFast` | 114,897 vectors, 0 mismatches |
+| Pinned Z3 models | `python3 verify/smt/run_smt_suite.py --check` | 22 proofs over 23 pinned production spans: each has a satisfiable domain and no counterexample |
+| SMT gate fails closed | `python3 verify/smt/run_smt_suite.py --self-test` | 29 mutations rejected (a changed byte in every pinned span, inventory drift, a false claim, vacuous hypotheses, a dropped query, a dropped claim) |
+| [Memory ownership audit](MEMORY.md) | `zig build check-memory-audit` | 356 inventoried scopes match the registry. An added export failed the check. |
+| Allocation-failure havoc fuzzing | `HAVOC_FUZZ_SCALE=8 zig build unit` | 768 programs, 14,694 injected allocation failures (sweep and one-shot), all failed closed with no leak |
+| Threaded havoc parity | same command | 4 threads, 16,384 programs, 0 mismatches against the sequential oracle |
+| Jump-destination analysis under allocation failure | `zig test src/bytecode.zig` | All 7 tests passed |
+| Native benchmarks | `zig build bench-evm-core -Doptimize=ReleaseFast` | 10 workloads. Each run checks success, output and gas against the warm-up result and aborts on a mismatch. |
+| WASM benchmarks | `node bench/wasm-compare.mjs` after `zig build wasm wasm-modular` | 9 timing series, each call checked against the expected output word |
+
+The SMT proofs cover `SIGNEXTEND`, `BYTE`, `SHL`/`SHR`/`SAR`, `CLZ`, `EXP` byte length, reduced `ADDMOD`, limb multiplication and limb round-trips, stack push/pop/peek indices, memory word rounding, `memoryRange` casts, memory expansion monotonicity, the EIP-150 forwarding cap, EIP-2929 slot warmth, EIP-3529 refunds and refund-counter saturation, the EIP-4844 blob index, the EIP-7702 delegation designator, and the opcode mask. `verify/smt/model_pins.json` stores a SHA-256 of each modeled Zig span, so an edit to modeled code fails CI until the model is reviewed.
+
+The havoc fuzzer found one defect, now fixed: a failed allocation inside a nested `CREATE` was reported as a failed child frame, so the transaction succeeded with 430 gas left instead of 27,942. [`src/oom_latch.zig`](src/oom_latch.zig) now rolls the transaction back with `OutOfMemory`.
+
+Measured interleaved cold and warm timings from the same run (4-vCPU container, `ReleaseFast`):
+
+| Native workload | Cold median / p95 / p99 / IQR (ns) | Warm median / p95 / p99 / IQR (ns) |
+|---|---|---|
+| Tight arithmetic loop (2K iterations), 50 pairs | 36,320 / 47,320 / 50,571 / 5,361 | 25,111 / 26,731 / 38,150 / 1,499 |
+| `MSTORE` + `KECCAK256` loop, 30 pairs | 428,330 / 520,161 / 523,920 / 109,911 | 392,780 / 549,951 / 563,991 / 98,070 |
+| `SLOAD` + `SSTORE` + `LOG0` loop, 30 pairs | 272,421 / 306,430 / 318,431 / 27,611 | 178,160 / 209,850 / 214,691 / 30,420 |
+| Nested `CALL` loop, 30 pairs | 116,440 / 148,190 / 158,320 / 32,930 | 106,900 / 128,440 / 129,400 / 24,410 |
+
+| WASM series (Node v26.5.0) | Runs | Median / p95 / p99 / IQR (ns) |
+|---|---|---|
+| First arithmetic call after instantiate | 25 | 66,700 / 241,410 / 3,668,263 / 30,260 |
+| Repeated arithmetic call | 25 | 8,140 / 31,860 / 37,800 / 2,719 |
+| Warm simple call | 2,000 | 3,950 / 6,180 / 14,950 / 2,360 |
+| Warm 500-iteration loop | 200 | 83,020 / 98,300 / 127,600 / 11,620 |
+
+Uphill scored Verification & Tests 95/100 in the same run.
 
 ## WebAssembly Footprint & Benchmarks
 
-Measured via `node bench/wasm-compare.mjs` (Node v26.5.0, `ReleaseSmall` + `wasm-opt -Oz`):
+Earlier release measurements from `node bench/wasm-compare.mjs` (Node v26.5.0, `ReleaseSmall` + `wasm-opt -Oz`):
 
 | Artifact / Workload | Metric |
 | --- | --- |
@@ -4316,9 +4830,26 @@ flowchart TB
   E --> V
 ```
 
-## Backpressure & Smithers Cloud Factory
+## Tevm Ecosystem
 
-Guillotine Mini runs publicly as a Smithers Cloud coding factory at **[smithers.sh/evmts/guillotine-mini](https://smithers.sh/evmts/guillotine-mini)** with a live **Lighthouse Backpressure Audit Report** at **[mini.tevm.sh/audit/](https://mini.tevm.sh/audit/)**:
+Guillotine Mini is the minimal, spec-first Zig reference EVM in the **Tevm** Ethereum stack:
+
+| Layer | Project | Role |
+| --- | --- | --- |
+| **Primitives & Crypto** | [Voltaire](https://voltaire.tevm.sh) (`evmts/voltaire`) | Ethereum primitives (`Address`, `Hash`, `U256`, RLP, ABI, SSZ) and native cryptography in Zig, TypeScript, and C ABI |
+| **EVM Engines** | [Guillotine](https://guillotine.tevm.sh) (`evmts/guillotine`) | High-performance Zig `0.17.1` EVM (3-tier adaptive execution, native JIT, Block-STM, L2/multi-chain, C/EVMC/Node-API/Bun) |
+| | **Guillotine Mini** ([mini.tevm.sh](https://mini.tevm.sh), `evmts/guillotine-mini`) | Minimal, spec-first Zig reference EVM (Frontier–Osaka + Glamsterdam + Bogotá EIP-8141, compact WASM ABI, Lean 4 oracle) |
+| **Nodes & Plugins** | [ZEVM](https://zevm.sh) (`evmts/zevm`) | Embeddable Zig Ethereum execution and light-client node (`Voltaire` + `Guillotine`, `flat_lsm`, JSON-RPC, Engine API, shadow-diff, MCP) |
+| | [`ape-zevm`](https://github.com/evmts/ape-zevm) (`evmts/ape-zevm`) | ApeWorX Python plugin for ZEVM |
+| | [Tevm](https://tevm.sh) (`evmts/tevm`) | TypeScript Ethereum node and developer toolkit for Browser, Bun, Deno, and Node.js |
+| | [`tevm-effect`](https://github.com/evmts/tevm-effect) (`evmts/tevm-effect`) | Effect-native Tevm interface over ZEVM and Voltaire |
+| **Apps & Frameworks** | [Stax](https://stack.tevm.sh) (`evmts/stax`) | Local-first, agentic full-stack Ethereum framework, Simulator Studio, and trustless wallet browser |
+| | [Tevm Games](https://games.tevm.sh) (`evmts/tevm-games`) | Local-first browser arcade with Zig/WASM games and verifiable state channels on Base |
+| **Benchmarks** | [`benchmark-methodology`](https://github.com/evmts/benchmark-methodology) · [`evm-client-benchmarks`](https://github.com/evmts/evm-client-benchmarks) | Cross-client Ethereum execution benchmarks ([benchmarks.tevm.sh](https://benchmarks.tevm.sh)) |
+
+## Engineering & CI Tooling (Smithers)
+
+Maintainers test, cache, audit, and automate releases for this repository using **[Smithers](https://smithers.sh)** ([smithers.sh/evmts/guillotine-mini](https://smithers.sh/evmts/guillotine-mini)), publishing a live **Lighthouse Backpressure Audit Report** at **[mini.tevm.sh/audit/](https://mini.tevm.sh/audit/)**. Smithers is maintainer CI/factory tooling and is never required to embed or run Guillotine Mini.
 
 ```bash
 uphill --compact                                    # 6-category continuous quality metrics
@@ -4329,12 +4860,11 @@ bun test ./.smithers/scripts/                       # Trust, auth, home, audit &
 
 ## Docs & Resources
 
-- **Documentation & Live Playground**: [mini.tevm.sh](https://mini.tevm.sh) · [mini.tevm.sh/play](https://mini.tevm.sh/play) · [mini.tevm.sh/audit/](https://mini.tevm.sh/audit/)
+- **Documentation & Live Playground**: [mini.tevm.sh](https://mini.tevm.sh) · [mini.tevm.sh/play](https://mini.tevm.sh/play) · [mini.tevm.sh/audit/](https://mini.tevm.sh/audit/) · [The Tevm Stack](docs/src/pages/stack.mdx)
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, test suites, and contribution workflow
-- [NATIVE_RELEASE.md](NATIVE_RELEASE.md) — native ZEVM embedding notes
+- [NATIVE_RELEASE.md](NATIVE_RELEASE.md) — native Zig embedding notes
 - [CLAUDE.md](CLAUDE.md) — deep EVM debugging guide (7-checkpoint spec-fix method, Lean 4 oracle)
 - [Glamsterdam hardfork roadmap](docs/HARDFORK_ROADMAP.md) — audit baseline and staged implementation
-- [Voltaire](https://github.com/evmts/voltaire) · [ZEVM](https://zevm.tevm.sh) · [Guillotine](https://github.com/evmts/guillotine) · [Tevm](https://tevm.sh)
 
 ## License
 
@@ -5484,7 +6014,8 @@ standard library (`Std.HashMap`, `Std.HashSet`); it has no Mathlib dependency.
 | `EvmSpec/MultiFrame.lean` | Multi-frame call-tree state (`WorldState`), undo-journal `checkpoint`/`rollbackTo`, EIP-150 63/64 gas forwarding, `STATICCALL` immutability, depth-1024 limit, ETH conservation (68 theorems) |
 | `EvmSpec/AmsterdamGas.lean` | Glamsterdam formal specs: EIP-8037 two-dimensional gas & LIFO reservoir refill, EIP-7708 ETH transfer logs, EIP-8246 non-burning `SELFDESTRUCT`, EIP-8024 `DUPN`/`SWAPN`/`EXCHANGE` bijections (76 theorems) |
 | `EvmSpec/FrameTx.lean` | Bogotá EIP-8141 Type `0x06` Frame Transaction formal spec: EIP-8250 2D keyed nonces, `APPROVE` authority/monotonicity/payer-soundness, `VERIFY` calldata privacy masking, `TXPARAM*`/`FRAMEPARAM` bounds (33 theorems) |
-| `EvmSpec/Theorems.lean` | 66 kernel-checked single-frame and cross-module integration theorems (re-imports `MultiFrame`, `AmsterdamGas`, and `FrameTx`; 243 theorems total) |
+| `EvmSpec/Theorems.lean` | 67 kernel-checked single-frame and cross-module integration theorems (re-imports `MultiFrame`, `AmsterdamGas`, and `FrameTx`; 273 theorems total with `Refinement`) |
+| `EvmSpec/Refinement.lean` | 29 width-independent arithmetic facts the Zig implementation relies on (word alignment, memory expansion, EIP-150 forwarding cap, reduced `ADDMOD`, limb multiplication, stack and opcode-mask indices, `EXP` gas, EIP-3529 clear-refund telescoping). Each implication has a witness `example`, and `#guard_msgs` pins the axioms of 12 theorems. The same facts are checked bit-precisely by `verify/smt/` |
 | `EvmSpec/Main.lean` | TSV oracle loop |
 
 ## Oracle protocol
@@ -5548,9 +6079,10 @@ OK	RETURN	99976	0	00000000000000000000000000000000000000000000000000000000000000
 
 ## Theorems
 
-Across `EvmSpec/Theorems.lean` (66), `EvmSpec/MultiFrame.lean` (68),
-`EvmSpec/AmsterdamGas.lean` (76), and `EvmSpec/FrameTx.lean` (33), the
-specification contains **243 kernel-checked theorems** (zero admitted goals,
+Across `EvmSpec/Theorems.lean` (67), `EvmSpec/MultiFrame.lean` (68),
+`EvmSpec/AmsterdamGas.lean` (76), `EvmSpec/FrameTx.lean` (33), and
+`EvmSpec/Refinement.lean` (29), the
+specification contains **273 kernel-checked theorems** (zero admitted goals,
 zero custom axioms) relying only on Lean 4's standard axioms (`propext`,
 `Quot.sound`, `Classical.choice`). A selection:
 
@@ -10303,6 +10835,1540 @@ A deep appreciation goes to Patrick Collins for this free and thorough course. T
 [docker]: https://img.shields.io/badge/Docker-2496ED.svg?style=for-the-badge&logo=Docker&logoColor=white
 [slither]: https://custom-icon-badges.demolab.com/badge/Slither-181B22?style=for-the-badge&logo=slither
 [echnida]: https://custom-icon-badges.demolab.com/badge/Echnida-181B22?style=for-the-badge&logo=echnida
+
+---
+
+## Pinned repository: skerne / github
+
+Source: https://github.com/amontlabs/skerne
+
+# Skerne
+
+### Computers for agents, built on deterministic primitives.
+
+Skerne runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
+
+https://github.com/user-attachments/assets/332f1f31-4163-4016-a3d4-4aacdaf499d6
+
+[Website](https://skerne.dev) · [Workshop](https://skerne.dev/workshop) · [Product overview (2:41)](https://skerne.dev/?watch=overview) · [Technical overview (4:21)](https://skerne.dev/?watch=architecture)
+
+## Why Skerne exists
+
+Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the environment the agent controls.
+
+- People manually approve roughly 95% of permission prompts until they stop reading and turn approvals off.
+- Prompt instructions get silently ignored mid-run.
+- Auto-mode puts another probabilistic classifier in charge on your own machine, where it blocks normal work and can still be tricked next to your host files and keys.
+- Same-machine hooks, allowlists, and logs sit inside the environment an agent with full access controls, so they can be altered, bypassed, or misreported.
+- A plain virtual machine separates your host disk from the agent, but real keys still sit on disk inside the guest, external calls leave unchecked, and you still have to take the agent's word for what happened.
+
+| | Probabilistic (guesses) | Deterministic (exact rules and facts) |
+|---|---|---|
+| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local command allowlists |
+| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Skerne**: isolated computers with untamperable, deterministic primitives outside |
+
+Skerne moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Skerne sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
+
+Just as cryptographic primitives replaced self-reported trust with independent verification, Skerne gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Skerne saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
+
+## The primitives
+
+1. **Isolated macOS and Linux computers.** Skerne runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Skerne off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
+2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Skerne intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
+3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Skerne's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
+4. **Whole-computer rewind and instant forks.** Skerne takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
+5. **Small composable core, isolated extensions.** Skerne's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
+
+Example extensions built on these primitives:
+
+- **Auto-mode, inverted** checks a held call from your prompt alone, blind to poisoned tool or web output.
+- **Claims vs. facts** compares an agent's summary against recorded disk and wire facts to catch faked test passes, quiet logic changes, or edits left out of its summary.
+- **Deploy and transaction guards** hold irreversible deploys or transactions at the boundary, simulate or dry-run them outside or in a disposable fork, and wait for your approval.
+- **Spend budgets and package-age rules** price recorded model calls or hold new packages at the registry edge.
+
+Skerne is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
+
+## Architecture and verification
+
+https://github.com/user-attachments/assets/418f7b13-f3b1-4def-bb93-238fc55a29d6
+
+Assume prompt injection or a hostile install script gets root inside a computer. Reading `.env` returns a placeholder instead of your key. Probing your host or local network is refused. A deploy call holds at the boundary while other work keeps going. If it wipes the project folder, you rewind to a checkpoint.
+
+Three separate processes enforce that boundary:
+
+1. **The virtual machine** runs Linux (patched `libkrun` with Skerne's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
+2. **One dedicated helper per computer** (`skerne-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
+3. **One core engine** (`skerne-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Skerne.app`) and the `skerne` CLI talk only to the engine over an authenticated protocol.
+
+Every network packet crosses the helper's userspace stack. Even in open mode, Skerne resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Skerne handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Skerne opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
+
+Every boundary fails closed. A broken helper stops only its computer, certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and a timed-out hold denies.
+
+Verification is built alongside the code:
+
+- Concurrent protocols are checked upfront with TLA+ models (`tools/tla/tlc`), with passing specs kept as dated evidence under [`research/`](research/README.md) while every permanent check runs in Zig.
+- Deterministic fault simulators in Zig ([`engine/sim/`](engine/sim/)) drive the real core, event loop, recorder, storage, report-to-fact matcher, and helper across injected crashes, OOM, full disks, dropped facts, lying reports, and floods, shrinking failures to the shortest reproducing sequence.
+- Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile tests ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
+
+## What is in this repository
+
+| Path | Holds |
+|---|---|
+| [`engine/`](engine/) | Zig core engine (`skerne-engine`), per-computer helper (`skerne-helper`), `skerne` CLI, C client library, fault simulators, and tests |
+| [`app/`](app/README.md) | Native Swift Mac app (`Skerne.app`), tracing, and UI test scripts |
+| [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel config and patches, patched `libkrun`, patched `gvproxy`, and base image scripts |
+| [`plan/`](plan/README.md) | Public design of Skerne, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
+| [`website/`](website/README.md) | Public site at [skerne.dev](https://skerne.dev), the narrated walkthroughs, and [the Workshop](https://skerne.dev/workshop) |
+| [`tools/`](tools/) | The `plan` CLI, Workshop GitHub tooling, TLC wrapper, and repository checks |
+| [`research/`](research/README.md) | Dated engineering reports, audits, and prototypes cited by the plan |
+
+## Status
+
+Skerne is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
+
+Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://skerne.dev/workshop) ([Map](https://skerne.dev/workshop#map), [Features](https://skerne.dev/workshop#features), [Technical & Guarantees](https://skerne.dev/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
+
+The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
+
+## Security
+
+Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/skerne/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
+
+## License
+
+Skerne is [MIT licensed](LICENSE).
+
+### Inlined linked README: `research/`
+
+Source: https://github.com/amontlabs/skerne/blob/main/research/README.md
+
+# Research
+
+The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
+while polarzero was away. Each folder is one subject, dated, with a README that says what was
+found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
+product: nothing here is built into Silo, and a report is not edited after its date.
+
+Read a report only when a note of the plan cites it. Three things to know before trusting one:
+
+- **Every number up to 26 November is a Linux prototype result.** No report of those days ran on
+  a Mac, and none ran on a real model's API key unless it says so. The Mac kit (`mac-test-kit/`)
+  is how a Mac checks them. The 29 November–1 December studies ran on polarzero's Mac.
+- **Reports written the same day sometimes disagree.** The plan says which reading holds: each
+  entry's answer, and its notes under "Settled in the consolidation". A report is never the
+  authority over the plan.
+- **`2026-11-25-integration` and `2026-11-25-integration-2`** record how the drafts were merged,
+  and the fix-up each needed.
+
+| Folder | Draft | Subject |
+|---|---|---|
+| [`2026-11-24-first-build.md`](2026-11-24-first-build.md), [`2026-11-24-first-build-milestones.md`](2026-11-24-first-build-milestones.md) | #348 | The smallest first build, and its milestones |
+| [`2026-11-24-agent-programs-follow-ups/`](2026-11-24-agent-programs-follow-ups/) | #369 | Agent programs: the follow-ups of the first survey (24 November 2026) |
+| [`2026-11-24-checkpoint-engine/`](2026-11-24-checkpoint-engine/) | #365 | The checkpoint engine, prototyped on Linux |
+| [`2026-11-24-destructive-calls/`](2026-11-24-destructive-calls/) | #353 | Destructive calls through allowed APIs |
+| [`2026-11-24-every-agent-program/`](2026-11-24-every-agent-program/) | #367 | Every agent program through the boundary (24 November 2026) |
+| [`2026-11-24-experience/`](2026-11-24-experience/) | #354 | The first run and the daily loop: what using Silo is like |
+| [`2026-11-24-first-build-and-the-record/`](2026-11-24-first-build-and-the-record/) | #373 | The first build, weighed against what sets Silo apart |
+| [`2026-11-24-first-build-decisions/`](2026-11-24-first-build-decisions/) | #375 | First-build decisions: second opinions, and what to rule |
+| [`2026-11-24-first-build-specs/`](2026-11-24-first-build-specs/) | #370 | Build specs for the first build |
+| [`2026-11-24-gap-fixes/`](2026-11-24-gap-fixes/) | #355 | Fixes for the gaps in the plan |
+| [`2026-11-24-linux-host/`](2026-11-24-linux-host/) | #366 | A Linux host for Silo |
+| [`2026-11-24-mac-and-ios-developers/`](2026-11-24-mac-and-ios-developers/) | #361 | Mac and iOS developers in a macOS computer |
+| [`2026-11-24-morning-review/`](2026-11-24-morning-review/) | #371 | The morning review, tried on a real night |
+| [`2026-11-24-real-pains/`](2026-11-24-real-pains/) | #350 | What people who give coding agents full access actually suffer |
+| [`2026-11-24-reconciling-the-drafts/`](2026-11-24-reconciling-the-drafts/) | #364 | Reconciling the drafts of 24 November 2026 |
+| [`2026-11-24-record-and-spend/`](2026-11-24-record-and-spend/) | #351 | The record and the budget: what to build so they hold |
+| [`2026-11-24-red-team/`](2026-11-24-red-team/) | #358 | How a hostile agent gets past Silo's precautions |
+| [`2026-11-24-red-team-fixes/`](2026-11-24-red-team-fixes/) | #363 | Fixes for the top attacks of the red team, built and measured |
+| [`2026-11-24-secrets-not-sent-as-is/`](2026-11-24-secrets-not-sent-as-is/) | #356 | Secrets that are not sent as they are |
+| [`2026-11-24-small-teams/`](2026-11-24-small-teams/) | #362 | What Silo needs for small teams |
+| [`2026-11-24-spend-budgets/`](2026-11-24-spend-budgets/) | #374 | Spend budgets at the boundary, built and measured |
+| [`2026-11-25-agent-program-contracts/`](2026-11-25-agent-program-contracts/) | #434 | Agent programs change under Silo: a contract test per release |
+| [`2026-11-25-ask-reaches-a-phone/`](2026-11-25-ask-reaches-a-phone/) | #420 | An ask that reaches a phone, end to end |
+| [`2026-11-25-attribution-without-processes/`](2026-11-25-attribution-without-processes/) | #391 (integrated) | Attribution without processes: what option A can say from model traffic alone |
+| [`2026-11-25-boundary-conflicts/`](2026-11-25-boundary-conflicts/) | #417 | The boundary's seven conflicts, settled |
+| [`2026-11-25-boundary-end-to-end/`](2026-11-25-boundary-end-to-end/) | #391 (integrated) | The boundary end to end, on Linux |
+| [`2026-11-25-cardend-hardened/`](2026-11-25-cardend-hardened/) | #438 | cardend against a hostile main (25 November 2026) |
+| [`2026-11-25-catch-rate/`](2026-11-25-catch-rate/) | #387 | Raising the morning review's catch rate |
+| [`2026-11-25-challenged-decisions/`](2026-11-25-challenged-decisions/) | #376 | The challenged decisions, each ready to rule |
+| [`2026-11-25-checkpoint-disk-use/`](2026-11-25-checkpoint-disk-use/) | #391 (integrated) | Stretching how far back checkpoints reach on a Mac |
+| [`2026-11-25-checkpoint-retention/`](2026-11-25-checkpoint-retention/) | #389 | Checkpoint retention under a disk limit, and simulators per agent in main |
+| [`2026-11-25-codex-read-in-full/`](2026-11-25-codex-read-in-full/) | #418 | Codex read in full: code mode, the ChatGPT sign-in, and its WebSocket under a budget |
+| [`2026-11-25-credential-brokering/`](2026-11-25-credential-brokering/) | #379 | SSH keys and cloud credentials through the boundary, measured |
+| [`2026-11-25-destructive-calls-clouds/`](2026-11-25-destructive-calls-clouds/) | #391 (integrated) | Destructive calls on AWS, Google Cloud, Azure, GitHub and Kubernetes |
+| [`2026-11-25-destructive-calls-platforms/`](2026-11-25-destructive-calls-platforms/) | #383 | Destructive calls on Railway, Fly.io, Vercel, Supabase and Cloudflare |
+| [`2026-11-25-disk-budget/`](2026-11-25-disk-budget/) | #431 | One disk budget for everything Silo keeps on a Mac |
+| [`2026-11-25-durability-on-a-mac/`](2026-11-25-durability-on-a-mac/) | #414 | Durability on a Mac's terms |
+| [`2026-11-25-first-build-ruling-sheet/`](2026-11-25-first-build-ruling-sheet/) | #416 | The first build: one sheet to rule from |
+| [`2026-11-25-first-morning-hosts/`](2026-11-25-first-morning-hosts/) | #391 (integrated) | The first morning's new hosts |
+| [`2026-11-25-first-run-option-a/`](2026-11-25-first-run-option-a/) | #382 | Option A's first run, written out from install to the first morning |
+| [`2026-11-25-forked-conversations/`](2026-11-25-forked-conversations/) | #426 | A conversation forked across computers |
+| [`2026-11-25-google-plan-count/`](2026-11-25-google-plan-count/) | #428 | Counting a Google plan without reading it |
+| [`2026-11-25-guest-clock-across-sleep/`](2026-11-25-guest-clock-across-sleep/) | #391 (integrated) | The guest's clock across a sleep of the Mac |
+| [`2026-11-25-gvproxy-component/`](2026-11-25-gvproxy-component/) | #380 | gvproxy as a part of Silo (25 November 2026) |
+| [`2026-11-25-gvproxy-upstream/`](2026-11-25-gvproxy-upstream/) | #430 | gvproxy's changes, ready for upstream (25 and 26 November 2026) |
+| [`2026-11-25-integration/`](2026-11-25-integration/) | #375 | All the drafts of 24 November, merged |
+| [`2026-11-25-integration-2/`](2026-11-25-integration-2/) | #391 (integrated) | The drafts of 25 November, merged on top of #375 |
+| [`2026-11-25-key-or-plan/`](2026-11-25-key-or-plan/) | #391 (integrated) | Claude with an API key or with a plan, per computer |
+| [`2026-11-25-lasting-access/`](2026-11-25-lasting-access/) | #423 | Revocations and "lasting access", rescored on #383's and #404's sets |
+| [`2026-11-25-ledger-live/`](2026-11-25-ledger-live/) | #440 | The team ledger, built and run for real |
+| [`2026-11-25-linux-main/`](2026-11-25-linux-main/) | #381 | Option B ready to decide: a Linux main on the Mac |
+| [`2026-11-25-local-models/`](2026-11-25-local-models/) | #384 | A model on your Mac, reached from main through the boundary |
+| [`2026-11-25-main-disk-from-outside/`](2026-11-25-main-disk-from-outside/) | #429 | Reading main's disk from outside, when main may be hostile |
+| [`2026-11-25-model-prices/`](2026-11-25-model-prices/) | #391 (integrated) | Keeping model prices current for budgets |
+| [`2026-11-25-morning-screen/`](2026-11-25-morning-screen/) | #421 | The morning screen, assembled |
+| [`2026-11-25-native-builds-through-the-proxy/`](2026-11-25-native-builds-through-the-proxy/) | #391 (integrated) | The native Claude Code build and Codex's WebSocket through the closed network |
+| [`2026-11-25-network-link-restart/`](2026-11-25-network-link-restart/) | #391 (integrated) | A computer's network across a restart of gvproxy |
+| [`2026-11-25-parser-fixes/`](2026-11-25-parser-fixes/) | #391 (integrated) | The disk, preview and closed-network findings of #401, fixed |
+| [`2026-11-25-persistence/`](2026-11-25-persistence/) | #433 | Persistence after a bad night |
+| [`2026-11-25-plan-windows/`](2026-11-25-plan-windows/) | #391 (integrated) | A plan's window across devices |
+| [`2026-11-25-port-previews/`](2026-11-25-port-previews/) | #384 | Port previews: the wrapper as one component, and the ways out #363 did not try |
+| [`2026-11-25-price-channel/`](2026-11-25-price-channel/) | #391 (integrated) | Where the price table comes from, against what Silo sends home |
+| [`2026-11-25-put-back-and-chain/`](2026-11-25-put-back-and-chain/) | #436 | Put back with a preview, and the chain without processes |
+| [`2026-11-25-reader-model/`](2026-11-25-reader-model/) | #413 | Whose model reads the summary |
+| [`2026-11-25-real-night/`](2026-11-25-real-night/) | #377 | A real night, not a scripted one |
+| [`2026-11-25-record-format/`](2026-11-25-record-format/) | #386 | One record format, its writer and `silo verify` |
+| [`2026-11-25-record-head-off-the-mac/`](2026-11-25-record-head-off-the-mac/) | #391 (integrated) | The record's head off the Mac, and the writer through a power cut |
+| [`2026-11-25-red-team-round-two/`](2026-11-25-red-team-round-two/) | #435 | Red team, round two: the components of 25 November |
+| [`2026-11-25-second-labeller/`](2026-11-25-second-labeller/) | #391 (integrated) | A second, blind labelling of #383's 1,085 writes |
+| [`2026-11-25-secret-redaction/`](2026-11-25-secret-redaction/) | #422 | What the record keeps of secrets |
+| [`2026-11-25-shared-host-leaks/`](2026-11-25-shared-host-leaks/) | #432 | The shared host's two leaks, closed and costed |
+| [`2026-11-25-shared-linux-host/`](2026-11-25-shared-linux-host/) | #391 (integrated) | One Linux host for a team of five |
+| [`2026-11-25-spend-budget-edges/`](2026-11-25-spend-budget-edges/) | #385 | Spend budgets at their edges |
+| [`2026-11-25-spend-report/`](2026-11-25-spend-report/) | #427 | The program's own spend report as a budget source |
+| [`2026-11-25-ssh-tunnel-tell/`](2026-11-25-ssh-tunnel-tell/) | #391 (integrated) | Telling who drives an SSH session through the boundary, measured |
+| [`2026-11-25-summary-injection/`](2026-11-25-summary-injection/) | #391 (integrated) | Keeping the summary reader from being talked round |
+| [`2026-11-25-team-budget-in-git/`](2026-11-25-team-budget-in-git/) | #419 | A team's budget kept in its Git repository, measured on GitHub |
+| [`2026-11-25-team-ledger/`](2026-11-25-team-ledger/) | #388 | One budget shared by several Macs |
+| [`2026-11-25-techniques-from-two-tools/`](2026-11-25-techniques-from-two-tools/) | #378 | Techniques from two open-source tools, and a closed network with no network stack |
+| [`2026-11-25-tls-refusals/`](2026-11-25-tls-refusals/) | #425 | TLS refusals, recorded and shown |
+| [`2026-11-25-untrusted-parsers/`](2026-11-25-untrusted-parsers/) | #391 (integrated) | The parsers of the drafts, fuzzed and compared |
+| [`2026-11-25-uploads-to-seen-hosts/`](2026-11-25-uploads-to-seen-hosts/) | #424 | Uploads to hosts already seen |
+| [`2026-11-25-way-in-before-the-relay/`](2026-11-25-way-in-before-the-relay/) | #391 (integrated) | The way into main before the relay (25 November 2026) |
+| [`2026-11-25-whole-policy-writes/`](2026-11-25-whole-policy-writes/) | #437 | Grants hidden in whole-policy writes |
+| [`2026-11-25-write-log/`](2026-11-25-write-log/) | #391 (integrated) | The write log: libkrun's hook, Silo's side of it, and the checkpoint reader |
+| [`2026-11-26-headline-numbers/`](2026-11-26-headline-numbers/) | #439 | The recap's headline numbers, re-run (26 November 2026) |
+| [`2026-11-29-jbd2-benchmark/`](2026-11-29-jbd2-benchmark/) | | The live jbd2 tap against compare-only marks, measured on polarzero's Mac (29 November 2026) |
+| [`2026-11-30-apfs-checkpoints-durability/`](2026-11-30-apfs-checkpoints-durability/) | | APFS checkpoints (`clonefile` vs write-hook `delta`), guest TRIM/discard, M4 Max WAL `F_FULLFSYNC` durability, and helper survival across engine kills (30 November 2026) |
+| [`2026-11-30-boundary-tls-parsers-secrets/`](2026-11-30-boundary-tls-parsers-secrets/) | | The boundary on a Mac in Zig 0.17.1: ending TLS, swapping secrets, removing them from replies and reading four formats, run against real and hostile clients, fuzzed and measured (30 November–1 December 2026) |
+| [`2026-11-30-engine-adversarial-audit/`](2026-11-30-engine-adversarial-audit/) | | The engine attacked: simulator sweeps, fuzzing and 13 confirmed bugs at the seams around the core, with reproducers (30 November 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and made every C call of the engine client fit a 512 KiB thread stack and wipe the caller's secret buffer) |
+| [`2026-11-30-kernel-ring-v2-and-matching/`](2026-11-30-kernel-ring-v2-and-matching/) | | Silo's report ring v2 and a slim kernel, attacked as root, and a matcher of the ring's reports to the facts seen from outside (30 November–1 December 2026) |
+| [`2026-11-30-kido-reference/`](2026-11-30-kido-reference/) | | Reference notes from kido: KidoDarwin limits, VZ Linux live forks and ARM64 KVM post-fork checks (30 November 2026) |
+| [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
+| [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
+| [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
+| [`2026-11-30-silo-kernel-benchmark/`](2026-11-30-silo-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
+| [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
+| [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
+| [`2026-12-01-boundary-oauth-tla-counter-audit/`](2026-12-01-boundary-oauth-tla-counter-audit/) | | Wave 2D's TLA+ models of the network policy, secrets and the sign-in callback attacked with two computers, a Keychain that locks and loses items, a lost and put-back `engine/`, both addresses of `localhost` and a restore during a sign-in, with hardened models checked by TLC (1 December 2026) |
+| [`2026-12-01-boundary-parsers-exploit-audit/`](2026-12-01-boundary-parsers-exploit-audit/) | | The boundary prototype of 30 November attacked: a secret's value reaching the program through zstd blocks, interim and 101 heads, WebSocket frames, compressed trailers and the swap's own percent-encoding; an open computer reaching the Mac through the boundary; reproducers, a fixed zstd guard, 423 million fuzz runs (1 December 2026) |
+| [`2026-12-01-boundary-secrets-links-tla-and-audit/`](2026-12-01-boundary-secrets-links-tla-and-audit/) | | The network policy, secrets across engine restarts and the sign-in callback port, checked with TLC as protocols between the engine, the helper, gvproxy and your browser, and the built engine read against them (1 December 2026) |
+| [`2026-12-01-boundary-wave3-hardening/`](2026-12-01-boundary-wave3-hardening/) | | The boundary prototype's fixes as one tested series of 16 patches, Track 5's eleven fixes attacked again, three new ways to a value (a zstd frame cut short, bytes a decoder skips, escaped forms), and bounded fuzzing (1–2 December 2026) |
+| [`2026-12-01-checkpoints-durability-tla-and-audit/`](2026-12-01-checkpoints-durability-tla-and-audit/) | | Checkpoints, restore and forks on deltas, checked with TLC through power cuts, crashes and a full volume, and the checkpoint prototype and the journal tap's parsers read as an attacker (1 December 2026) |
+| [`2026-12-01-cli-and-engine-hardening-audit/`](2026-12-01-cli-and-engine-hardening-audit/) | | The `silo` command, its read client and the fixes of 30 November attacked: 4 confirmed bugs with reproducers, the hardening items still open, and what needs the owner (1 December 2026) |
+| [`2026-12-01-engine-crypto-sim-sourcecheck-audit/`](2026-12-01-engine-crypto-sim-sourcecheck-audit/) | | The engine's record, vault, data directory, source check and simulators attacked: a secret's name that holds its value in base64, a percent-encoded value, a record lost while stopped, 18 source-check bypasses and three simulator blind spots, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-engine-dos-complexity-and-index-audit/`](2026-12-01-engine-dos-complexity-and-index-audit/) | | What a read costs the engine's one thread, measured at 20,000 and 80,000 lines with every other place a client can make it work or hold memory out of proportion, and an index of the record kept in memory only (1–2 December 2026) |
+| [`2026-12-01-engine-unified-hardening-and-counter-4a-4c/`](2026-12-01-engine-unified-hardening-and-counter-4a-4c/) | | The engine's six hardening branches of 1 December on one branch, Waves 4A and 4C checked again, and three forms the source check still let through (2 December 2026) |
+| [`2026-12-01-engine-wave3-counter-and-integration/`](2026-12-01-engine-wave3-counter-and-integration/) | | The persistence audit's fixes attacked, and the three engine branches of 1 December merged and checked together: three ways around its fixes, 13 source-check bypasses, and leftover copies of the seal key fixed on `main` (1 December 2026) |
+| [`2026-12-01-governance-workshop-wave3-counter-audit/`](2026-12-01-governance-workshop-wave3-counter-audit/) | | The fixes of the governance and Workshop audits attacked again, with patches for what still gets past them; the TLC gate made to see an action TLC never instantiated, Node suites that ran no test refused, and the notes' Markdown made linear (1 December 2026) |
+| [`2026-12-01-linux-vm-hostile-design-and-tla/`](2026-12-01-linux-vm-hostile-design-and-tla/) | | Linux computers on your Mac before the build: Engine–helper–gvproxy protocol checked with TLC (55 actions, 25.7M states) and the prototypes read as an attacker (1 December 2026) |
+| [`2026-12-01-linux-vm-tla-counter-audit/`](2026-12-01-linux-vm-tla-counter-audit/) | | The engine–helper protocol of the Linux computer feature, attacked with a second TLA+ model: steps a crash splits, names a new history reuses, launchd measured on the Mac, and deadlines that kill a running computer (1 December 2026) |
+| [`2026-12-01-mac-app-adversarial-audit/`](2026-12-01-mac-app-adversarial-audit/) | | The Swift Mac app attacked at the C interface, the secret field, the link rows and the store's races: 4 confirmed bugs with reproducers (1 December 2026) |
+| [`2026-12-01-mac-app-unified-hardening-and-counter-4b/`](2026-12-01-mac-app-unified-hardening-and-counter-4b/) | | The fixes of the four Mac app audits of 1 December put on one branch over `main`, and a counter-audit of the `AppTracer` and `launch-traced.sh` audit: seven more faults in the launcher's guard, the trace's redaction and two views' history pinning, fixed (1–2 December 2026; the four audit reports stay on their `audit/` branches) |
+| [`2026-12-01-mac-app-wave2-deep-audit/`](2026-12-01-mac-app-wave2-deep-audit/) | | The Swift Mac app read a second time, after the first audit's fixes: a counter-audit of them, 4 more confirmed bugs with reproducers, and the secret field read against AppKit (1 December 2026) |
+| [`2026-12-01-mac-app-wave5-counter-and-dos-audit/`](2026-12-01-mac-app-wave5-counter-and-dos-audit/) | | A counter-audit of `fix/mac-app-unified-hardening` and of the Mac app under large and hostile input: three more ways past the launcher's guard, History built and records compared on the main actor, and an overflow in the timeline's axis, each with a patch against that branch; Wave 3C's `ReceiptCut` fix checked on top of it (1–2 December 2026; the patches are not applied) |
+| [`2026-12-01-macos-security-and-apfs-live-probes/`](2026-12-01-macos-security-and-apfs-live-probes/) | | Four live probes on polarzero's Mac: who is calling the engine over its socket (`LOCAL_PEERTOKEN` follows `exec`), the loopback binds that keep a sign-in callback, a lock that survives `rm engine/lock`, and APFS barrier cost, `F_PUNCHHOLE` and writes on a full volume (1–2 December 2026) |
+| [`2026-12-01-plan-and-threat-model-audit/`](2026-12-01-plan-and-threat-model-audit/) | | The whole plan read against a hostile computer, a hostile extension and text written to steer a model; contradictions between entries; what the six checks with an `at` prove; and a new answer for `what-silo-cannot-see` (1 December 2026) |
+| [`2026-12-01-punchhole-thinning-and-wave3c-counter-tla/`](2026-12-01-punchhole-thinning-and-wave3c-counter-tla/) | | Dropping a checkpoint by punching holes, model-checked with power cuts and a full volume and measured on APFS, and the receipt models of 1 December counter-audited for progress, network facts, a running guest and operations at once (2 December 2026) |
+| [`2026-12-01-rules-precautions-extensions-tla-audit/`](2026-12-01-rules-precautions-extensions-tla-audit/) | | Rules that allow, hold or deny, your answer to a hold racing a rule edit, a crash and a retry with another body, a precaution's wait for a classifier, and an extension from import to removal, checked with TLC as protocols between the guest, the helper, the engine, the classifier and you, with each rule of the protocol switched off once (2 December 2026) |
+| [`2026-12-01-server-capi-export-wave2-audit/`](2026-12-01-server-capi-export-wave2-audit/) | | The engine's socket attacked by hostile local peers, the C interface and the exports, and the first wave's four fixes checked: 5 low bugs with reproducers, one of them a regression of the first wave's fix of `engine follow` (1 December 2026) |
+| [`2026-12-01-server-socket-oom-and-cross-stack-audit/`](2026-12-01-server-socket-oom-and-cross-stack-audit/) | | The server on its socket with every allocation failed in turn, two bugs where it takes a connection, and the unified engine and Mac app branches run together (1–2 December 2026) |
+| [`2026-12-01-ssh-channels-and-plan-audit/`](2026-12-01-ssh-channels-and-plan-audit/) | | What a computer reaches on your Mac through SSH and each tool, and the plan read against the Mac runs of 30 November (1 December 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and hardened the engine client's stack use and secret buffers) |
+| [`2026-12-01-storage-parsers-wave3-hardening/`](2026-12-01-storage-parsers-wave3-hardening/) | | Wave 2C's findings on the checkpoint prototype's `delta.rs` and the journal tap's ext4 and jbd2 parsers run as failing tests, fixed in tested patches and fuzzed, and its TLA+ model of checkpoints, restore and forks counter-audited (1 December 2026) |
+| [`2026-12-01-swift-ffi-bundle-wave3-audit/`](2026-12-01-swift-ffi-bundle-wave3-audit/) | | The Mac app's client library attacked live (a hostile engine, many threads, a secret searched for in memory), its bundle and build scripts, and a counter-audit of Wave 2A: 3 confirmed bugs with reproducers |
+| [`2026-12-01-sys-simsys-driver-wave4-audit/`](2026-12-01-sys-simsys-driver-wave4-audit/) | | The engine's system calls against its simulated machine, its program and its driver interface, line by line: the engine's messages written into its own log when it starts with standard output and error closed, a second engine once the lock file is removed, and a patch for W3-2 against Wave 2B (1–2 December 2026) |
+| [`2026-12-01-tools-ci-workshop-unified-hardening/`](2026-12-01-tools-ci-workshop-unified-hardening/) | | The fixes of the tooling, Workshop and counter-audits of 1 December, attacked again and merged as one branch: what got through, what was fixed on top, and every suite's result (2 December 2026) |
+| [`2026-12-01-tools-governance-ci-keychain-audit/`](2026-12-01-tools-governance-ci-keychain-audit/) | | Silo's own tooling attacked: the plan's governance and history checks, the merge gate, the TLC wrapper and the Workshop's credentials, with reproducers (1 December 2026) |
+| [`2026-12-01-unified-engine-torture-test/`](2026-12-01-unified-engine-torture-test/) | | The unified engine branch (`chore/unify-engine-hardening`, `d06b90227`) under 16 threads on the C interface, 156 hostile peers, fuzzers and simulators: a connection still owed answers closed to make room, and 21 more forms the source check let through, each with a patch (2 December 2026) |
+| [`2026-12-01-vm-kernel-patches-exploit-audit/`](2026-12-01-vm-kernel-patches-exploit-audit/) | | The libkrun, kernel ring, gvproxy `-sealed` and matcher code of 30 November, attacked as root in the computer: 27 findings and no way out onto the Mac, with tests for five of the six high ones (1 December 2026) |
+| [`2026-12-01-vm-kernel-wave2-counter-audit/`](2026-12-01-vm-kernel-wave2-counter-audit/) | | Track 7's libkrun, gvproxy and matcher fixes attacked again; a forged jbd2 commit and an in-place rename against the tap on a real kernel, `CONFIG_BLK_DEV_WRITE_MOUNTED` with a partitioned root, a fragmented SYN, `-sealed` and a split-tunnel VPN, and the matcher's UDP, serials and launches, each with a tested fix (1 December 2026) |
+| [`2026-12-01-wire-abi-codec-wave4-audit/`](2026-12-01-wire-abi-codec-wave4-audit/) | | The wire codec, the JSON encoder, the C header and the four readers of `mvp-api-v2` attacked and compared; two low drifts fixed, and a patch that makes Track 6's source check refuse all 97 planted files (1 December 2026) |
+| [`2026-12-01-workshop-web-security-audit/`](2026-12-01-workshop-web-security-audit/) | | The public Workshop (its API on Vercel and its page) attacked from outside: 3 confirmed bugs with reproducers, a visitor marking their own proposal Built, a comment that freezes the page and anonymous callers stopping sign-ins (1 December 2026) |
+| [`2026-12-02-boundary-and-storage-wave5-counter-audit/`](2026-12-02-boundary-and-storage-wave5-counter-audit/) | | The boundary's and the storage prototypes' fixes attacked again: a value read through two readers' escapes, HTML references or UTF-16 fixed; Wave 4H's punched-hole drop written in `delta.rs` and tested; the journal tap's `shadow.rs` and `proc.rs` fuzzed and four faults fixed (2 December 2026; the earlier waves' folders are on the branches `audit/boundary-wave3-hardening`, `fix/storage-parser-hardening` and `research/punchhole-tla-audit`) |
+| [`2026-12-02-docker-sandboxes-comparison/`](2026-12-02-docker-sandboxes-comparison/) | | Docker's November 2026 direction, Docker Sandboxes (`sbx`), Cloud Sandboxes, AI Governance and `docker/sandbox-kit-spec` v3 compared with Silo: structural differences, six mechanisms worth borrowing, why Silo does not sit on top of `sbx`, and what changes in `plan/` (2 December 2026) |
+| [`2026-12-02-engine-dir-flock-and-linux-ci/`](2026-12-02-engine-dir-flock-and-linux-ci/) | | The engine's lock taken on its data directory, an engine that stops when its data directory leaves its path, and the engine built and tested on Linux with Zig 0.17.1 (2 December 2026) |
+| [`2026-12-02-engine-hardening-v2/`](2026-12-02-engine-hardening-v2/) | | The engine fixes of the 1 and 2 December audits on one branch, and a secret's value that reached a follower's replay and `engine.snapshot` after a restart and a repeated `secrets.add`, shown and fixed (2 December 2026) |
+| [`2026-12-02-mac-app-hardening-v2/`](2026-12-02-mac-app-hardening-v2/) | | Every Mac app audit finding of 1 and 2 December checked against `feat/app-impossible-states-final`: the fixes still needed, each with a test that fails without it, and the three left to the engine or the owner (A, H, W3-2), with W3-2's test as a patch for the engine's fix (2 December 2026) |
+| [`2026-12-02-owner-ruling-sheet/`](2026-12-02-owner-ruling-sheet/) | | One list of the rulings the audits of 1 and 2 December 2026 ask of polarzero, by stage, with where each build rule went in the plan (2 December 2026) |
+| [`2026-12-02-ssh-transfer-and-apfs-punch-probes/`](2026-12-02-ssh-transfer-and-apfs-punch-probes/) | | What this Mac's `scp`, `sftp` and `rsync` write when the computer they copy from is hostile (146 cases), and a renewed, removed login scrubbed from a fork's disk on an APFS clone: bytes left, main's hash, time and space (2 December 2026) |
+| [`2026-12-02-traffic-denial-login-ssh-tla-audit/`](2026-12-02-traffic-denial-login-ssh-tla-audit/) | | Denied tool calls in streamed replies and logins in forks, as TLA+ models of the plan as written and hardened, and a hostile audit of SSH and of agents that make computers (2 December 2026) |
+| [`2026-12-02-wave4e-counter-and-recipes-security-audit/`](2026-12-02-wave4e-counter-and-recipes-security-audit/) | | Wave 4E's rule, precaution and extension models counter-checked with TLC (a yes spent twice across restore or fork, late yes and precaution at their seam, two extensions waking each other, progress witnesses), and `plan/recipes/` read as an attacker (2 December 2026) |
+| [`2026-12-02-wave4g-counter-and-website-server-audit/`](2026-12-02-wave4g-counter-and-website-server-audit/) | | The merged tools, CI, TLC and Workshop fixes attacked a third time, and the Workshop's server read line by line: a violated invariant passing TLC under `-continue`, expected failures passing the test verdict, and two plan challenges (2 December 2026) |
+| [`2026-12-02-wave5a-engine-index-counter-audit/`](2026-12-02-wave5a-engine-index-counter-audit/) | | Wave 5A's index of the record attacked again: a checkpoint's label that leaks a secret's value through the lists, Wave 5B's memory sweep run on the index, and Waves 4F, 5A and 5B merged and run together (2 December 2026) |
+| [`2026-12-03-agent-autonomy-pain-points/`](2026-12-03-agent-autonomy-pain-points/) | | Public incidents, evaluations, CVEs and developer pain points around hidden agent behavior, approval fatigue, auto-mode classifiers, host wipes, leaked tokens and container/VM limits (3 December 2026) |
+| [`2026-12-03-guillotine-transaction-guard/`](2026-12-03-guillotine-transaction-guard/) | | `evmts/guillotine` (`v0.1.1` Beta) evaluated for `transaction-guard` (native Zig `CallbackHostDb` + `CallTracer` + `layer2` vs C ABI and `@tevm/guillotine`, block-pinned RPC state reader, and x402 typed-data / uncertain-settlement edge cases) (3 December 2026) |
+| [`2026-12-06-zean-and-zig-code-proofs/`](2026-12-06-zean-and-zig-code-proofs/) | | Code-level proofs in Zig `0.17.1` compared against Rust's Verus: why KERN does not fit, why Zean (`okcontract/zean`, Zig AIR to Lean 4, also used by `evmts/guillotine` on `verified_ops.zig`) is skipped today, and which frozen Skerne functions warrant revisiting Zean later (6 December 2026) |
+| [`mac-test-kit/`](mac-test-kit/) | #359 | Silo's Mac test kit |
+
+### Inlined linked README: `app/`
+
+Source: https://github.com/amontlabs/skerne/blob/main/app/README.md
+
+# The Mac app
+
+This folder holds `Skerne.app`, the Mac app, and the scripts that build it, run it with tracing on
+and let an agent drive it.
+
+## What is here
+
+| Where | Holds |
+|---|---|
+| `Sources/CSkerneClient` | The C interface to the engine's client library, `libskerne_client.a` |
+| `Sources/SkerneClient` | The Swift client that talks to the engine through that library |
+| `Sources/SkerneAppCore` | The store, the view models and `AppTracer` |
+| `Sources/SkerneAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
+| `Sources/SkerneApp` | The `@main` entry point, which only starts the app |
+| `Scripts/build-engine-lib.sh` | Builds the engine's library and `skerne-engine` into `app/.zig-out` |
+| `Scripts/bundle-app.sh` | Builds `app/.build/Skerne.app` |
+| `Scripts/launch-traced.sh` | Starts `Skerne.app` with tracing on and data of its own |
+| `Tests/SkerneClientTests` | Tests of the Swift client |
+| `Tests/SkerneAppTests` | Tests of the store and the view models |
+| `Tests/SkerneE2ETests` | Tests that run the app's client against a real engine program |
+| `Tests/SkerneTestSupport` | Helpers the test targets share |
+
+## Build and test
+
+```sh
+app/Scripts/bundle-app.sh debug
+```
+
+This builds `app/.build/Skerne.app`. It is signed ad hoc, and its bundle identifier is
+`com.amontlabs.skerne`.
+
+On a fresh checkout, `swift test` needs the engine's library first:
+
+```sh
+app/Scripts/build-engine-lib.sh
+```
+
+`SkerneE2ETests` also needs the mock engine, `skerne-e2e-engine`:
+
+```sh
+(cd engine && zig build e2e-engine --prefix ../app/.zig-out)
+```
+
+Then:
+
+```sh
+(cd app && swift test)
+(cd app && swift test --filter SkerneAppTests)
+```
+
+The second command runs one test target.
+
+## Tracing
+
+`AppTracer` records what the app does with its input, focus, panels and store. It is off, and
+does no work, until `SKERNE_TRACE` turns it on. `SKERNE_TRACE` takes one of these values:
+
+| Value | What it does |
+|---|---|
+| `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
+| `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
+| `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
+| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `SKERNE_TRACE=focus,panel` |
+
+Any other value turns tracing off.
+
+These variables set where and how much it writes:
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `SKERNE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
+| `SKERNE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
+| `SKERNE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
+| `SKERNE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+
+The app opens `SKERNE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
+mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
+file that the group or other users can read. A refused file is reported as `writeFailed` in the
+trace, and the app keeps running.
+
+`kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
+while `SKERNE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
+signal ends the app as it does any macOS program. The state goes to `SKERNE_TRACE_FILE`, or to
+standard error when `SKERNE_TRACE_FILE` is not set, as with `SKERNE_TRACE=debug`. The app writes at
+most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
+its first responder, a summary of its view tree, the shell's panels and the frames of the top
+bar's controls, the store, and the ring buffer.
+
+An invariant check that fails does not stop the app. It writes the failure to the trace, adds one
+to `failedChecks` and dumps the ring buffer. Each failure has one of these kinds:
+
+| Kind | What failed |
+|---|---|
+| `assertion` | A condition the code states did not hold |
+| `staleOverlayHit` | A panel's backdrop is still in the window once the panel has closed and settled, or a click landed on one after it settled while no panel is open |
+| `orphanedFirstResponder` | Keyboard focus is on a view that is hidden (itself or by a view it is part of), detached from the window, in an unrelated window, or in a child window that is hidden or no longer attached |
+| `topBarClickIntercepted` | A click inside one of the five top bar controls (Overview, New computer, Secrets, Jump to, Connection) went to the window's drag area, to the title bar outside the content, or to a backdrop that has settled |
+| `panelLifecycleMismatch` | A short time after a change, the panels or the computer switcher on screen differ from the ones `ShellState` shows |
+| `keyWindowLost` | Right after Escape closed a panel, the visible window is no longer the key window while the app is active |
+| `secretRedactionViolation` | A secret's value was about to reach the trace |
+
+The trace never holds a secret. While a `SecureSecretField` or an `NSSecureTextField` has the
+keyboard focus, `AppTracer` knows it through `setSecretFieldActive`. What is typed then is written
+as `<redacted>` in events, in failures and in state dumps. A value under a key that names a
+secret, such as `password` or `Secret-Value`, is always written as `<redacted>`, whatever its case
+or punctuation.
+
+While a secret's field has the keyboard, the trace does not say how the secret is typed. It
+records Escape, Return and Tab, without their modifiers and without whether the key repeats. Any
+other key leaves at most one `input.secretInput` event for the whole time the field has the
+keyboard, with no count of keys. No change of a modifier key is recorded. A dump of the view tree
+lists an `NSSecureTextField` but nothing inside it, and never the width of its editor, which grows
+with what is typed.
+
+## Launching the app traced
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+This builds the app and `skerne-e2e-engine`, starts the engine with a mock driver, then starts the
+app with `SKERNE_TRACE=full`. Both use a new data folder, so the owner's computers are never
+touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
+outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
+
+```text
+app_pid=28320
+engine_pid=28315
+bundle_id=com.amontlabs.skerne
+app_bundle=/path/to/repo/app/.build/Skerne.app
+run_dir=/private/tmp/skerne-traced-UDZWeN
+data_dir=/private/tmp/skerne-traced-UDZWeN/d
+trace_mode=full
+trace_file=/private/tmp/skerne-traced-UDZWeN/trace.jsonl
+app_log=/private/tmp/skerne-traced-UDZWeN/app.log
+engine_log=/private/tmp/skerne-traced-UDZWeN/engine.log
+dump_cmd=kill -USR1 28320
+stop_cmd=kill 28320 28315
+cleanup_cmd=rm -rf /private/tmp/skerne-traced-UDZWeN
+```
+
+The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
+run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the script stays
+until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
+the trace can still be read.
+
+The script starts `Skerne.app/Contents/MacOS/Skerne` itself, not through `open`, so the app keeps
+the environment and the pid the script gives it. Run it from a shell that may start desktop
+apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
+cannot start it.
+
+`--engine local` starts the real `skerne-engine` instead. With `--engine none`, the default, the
+app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
+names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
+fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
+data or a folder in it, with any engine, nor a symbolic link to a folder that does not exist,
+nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
+file in the owner's data, even with `--live-data`.
+
+`--live-data` uses the owner's own data: `$SKERNE_DATA` when it is set, else
+`~/Library/Application Support/Skerne`. It is the only way to the owner's data. Pass it only when
+the owner asks. The script refuses `--engine mock` with `--live-data`.
+
+The script finds the owner's data as the disk does, even before the folder exists: through a
+link, a name in another case or another Unicode form, or `/System/Volumes/Data`. It guards the
+folder under the home the system knows for the user as well as the one under `$HOME`, which may
+name another folder.
+
+`--trace` takes the values of `SKERNE_TRACE` above, and the script refuses any other word. With
+`--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
+
+`app/Scripts/launch-traced.sh --help` lists every option.
+
+## Driving the app with LCU
+
+Agents drive `Skerne.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
+`gui` role, from `atelier agents`.
+
+LCU controls an app only once the owner allows it. Once `app/.build/Skerne.app` is built, the owner
+allows it once by passing the bundle path:
+
+```sh
+~/.local/share/lcu/current/bin/lcu apps allow app/.build/Skerne.app
+```
+
+Pass the `.app` path rather than `com.amontlabs.skerne`: LCU treats any argument ending in `.app` as a
+bundle path, so `com.amontlabs.skerne` fails unless a folder with that name exists. The command reads
+`com.amontlabs.skerne` from `Contents/Info.plist` and asks for Touch ID or the login password.
+`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.skerne` takes the permission back.
+
+An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
+throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
+
+To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
+(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Skerne.app` with `com.amontlabs.skerne`,
+making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
+`app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
+against the default data folder.
+
+LCU finds the app's controls by their accessibility identifiers:
+
+| Identifier | Control |
+|---|---|
+| `skerne.topBar` | The top bar |
+| `skerne.topBar.overview` | The top bar's overview button |
+| `skerne.topBar.newComputer` | The top bar's new computer button |
+| `skerne.topBar.secrets` | The top bar's secrets button |
+| `skerne.topBar.jumpTo` | The top bar's jump to button |
+| `skerne.topBar.connection` | The top bar's connection status |
+| `skerne.topBar.others` | The top bar's button for the other computers |
+| `skerne.topBar.switcher` | The top bar's computer switcher button |
+| `skerne.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
+| `skerne.panel.secrets` | The secrets panel |
+| `skerne.panel.secrets.add` | The secrets panel's add button |
+| `skerne.panel.secrets.close` | The secrets panel's close button |
+| `skerne.panel.secrets.nameField` | The new secret's name field |
+| `skerne.panel.secrets.valueField` | The new secret's value field |
+| `skerne.panel.secrets.hostsField` | The new secret's hosts field |
+| `skerne.panel.secrets.cancelAdd` | The button that cancels adding a secret |
+| `skerne.panel.secrets.submitAdd` | The button that adds the secret |
+| `skerne.panel.newComputer` | The new computer panel |
+| `skerne.panel.newComputer.close` | The new computer panel's close button |
+| `skerne.panel.newComputer.nameField` | The new computer's name field |
+| `skerne.panel.newComputer.cancel` | The new computer panel's cancel button |
+| `skerne.panel.newComputer.create` | The new computer panel's create button |
+| `skerne.panel.jumpTo` | The jump to panel |
+| `skerne.panel.jumpTo.field` | The jump to panel's search field |
+| `skerne.switcher.list` | The list of the computer switcher |
+| `skerne.toast.overlay` | The layer that shows toasts |
+| `skerne.menuBar.deck` | The deck in the menu bar |
+
+The backdrop behind an open panel has no identifier: it is hidden from accessibility.
+
+## Debugging the app's interface
+
+Focus, window activation, hit testing, menu shortcuts and the hidden title bar depend on the
+window server. A script that runs the app's code in its own process, from an agent's shell, does
+not get the same events from it. So a bug of this kind is reproduced only in the real app:
+
+1. Build it with `app/Scripts/bundle-app.sh debug`.
+2. Start it with `app/Scripts/launch-traced.sh --engine mock --trace full`.
+3. Drive the steps of the bug through LCU, in the `gui` role.
+4. Run `dump_cmd`, then read the trace file and the dump.
+
+Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
+not send it events with `NSApp.sendEvent` either.
+
+Stop and ask the owner when LCU is missing or not allowed for `Skerne.app`. Do the same when the
+bug does not show after two or three tries in the real app. Give the owner the command to run on
+their screen:
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+Ask them to send back the trace file it prints. Name the parts of the code you suspect, with the
+file and the line.
+
+### Inlined linked README: `vm/`
+
+Source: https://github.com/amontlabs/skerne/blob/main/vm/README.md
+
+# Linux VM stack
+
+Build the [arm64 kernel](kernel/README.md), then build [libkrun](libkrun/README.md) and
+[gvproxy](gvproxy/README.md) from their pinned sources and patch stacks.
+
+Run `image/fetch-image.sh IMGDIR` to fetch and check the Ubuntu arm64 base image and
+extract its ext4 filesystem. Run `KERNEL=/path/to/Image HELPER=/path/to/helper
+image/prep-base.sh IMGDIR OUT` to prepare `OUT/disk.raw`. The helper boots the disk offline
+and checks that the guest mounts ext4 directly on `/dev/vda`. The whole-disk layout lets the
+kernel refuse raw writes to the mounted block device.
+
+### Inlined linked README: arm64 kernel
+
+Source: https://github.com/amontlabs/skerne/blob/main/vm/kernel/README.md
+
+# Skerne's arm64 Linux kernel
+
+Run `./build.sh WORKDIR` on arm64 Linux with a kernel build toolchain, curl, patch and xz.
+The script checks the Linux 6.12.119 archive by SHA-256, applies `patches/` in numeric
+order, and merges `skerne-arm64.config` over arm64 defconfig. It checks the resolved
+configuration before building `WORKDIR/Image` and saving `WORKDIR/config`.
+
+Boot the image with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
+The disk holds one ext4 filesystem on the device itself. The kernel builds in the
+root disk driver and ext4 and disables initrd and writes to mounted block devices.
+
+The report ring is outside guest RAM. The host changes the ring's generation while
+vCPUs are stopped during restore or fork. Readers must use the format in the patch
+stack, including the sequence and drop fields, and treat a generation change as a
+boundary between report streams.
+
+### Inlined linked README: libkrun
+
+Source: https://github.com/amontlabs/skerne/blob/main/vm/libkrun/README.md
+
+# libkrun
+
+libkrun is the virtual machine monitor of a Linux computer on a Mac: it runs the guest kernel on
+Hypervisor.framework and gives it its disk, its network link, its consoles and its vsock
+connections to the Mac. Skerne runs [libkrun](https://github.com/libkrun/libkrun) with the patches
+here.
+
+## Base
+
+- `libkrun` at `715c1c9857576c7a1e2057abcaf4a782ba527f97` (main, 2026-11-23),
+- then `patches/0001` to `0024` with `git am`, in order.
+
+`./verify-patches.sh --test` does exactly that in a temporary clone and runs the tests of
+`krun-utils`, `krun-devices` (features `blk,net`) and `libkrun` (features `blk,net`). `--keep DIR`
+leaves the patched tree in `DIR` for a build.
+
+## The patches
+
+| # | What |
+|---|---|
+| 0001 | virtio-blk refuses writes, discards and write-zeroes outside the disk |
+| 0002 | A hook is called before each change to the disk |
+| 0003 | The hook gets the kind of each change and, on request, its bytes |
+| 0004 | `pause_wait` and `resume_wait`: a pause or resume that returns once the vCPUs are paused or running |
+| 0005 | aarch64: a shared ring outside the guest's RAM, described in the device tree |
+| 0006 | The C API exports the shared ring and the waited pause and resume |
+| 0007 | A raw external kernel and its initrd are read straight from their files |
+| 0008 | The write hook may drop a discard |
+| 0009 | virtio-net drops an empty frame on the unixstream backend instead of failing |
+| 0010 | virtio-net sizes a unixgram socket the caller hands over |
+| 0011 | vsock: the reaper keeps a removal's deadline |
+| 0012 | vsock: `SO_NOSIGPIPE` on the host unix ports |
+| 0013 | vsock: the host side's half-close reaches the guest as a shutdown, not a reset |
+| 0014 | vsock: a host unix port listens with the system's largest backlog |
+| 0015 | vsock: a guest's reset of a datagram is logged at debug level |
+| 0016 | virtio-blk: the write hook gets the bytes written, copied once from the guest into a bounce buffer of at most 1 MiB |
+| 0017 | The device tree gives the guest kernel a fresh `kaslr-seed` and `rng-seed` |
+| 0018 | Console output: control characters are escaped, and what a guest's console logs is bounded (1 MiB, then 16 KiB/s) |
+| 0019 | macOS: removing a descriptor from the event queue removes each of its filters |
+| 0020 | vsock: a send to a host socket never blocks the device thread; a half-closed host connection ends at the host's close |
+| 0021 | vsock: the warnings a guest causes are logged within a budget |
+| 0022 | A waited pause or resume that timed out is withdrawn and never happens later |
+| 0023 | On macOS each vCPU has 1 s to answer a pause or resume, as on Linux |
+| 0024 | virtio-blk: the write hook is told when each change ends, with whether it succeeded (`krun_block_device_set_done_hook`) |
+
+0001 to 0015 are the series as first built; 0016 to 0024 harden it.
+
+## What the hardening holds
+
+**Pause and stop are never held by a guest's connection.** What the guest sends on a vsock
+connection to a Mac socket is sent without blocking (0020). What the Mac side does not read yet
+waits in the connection, within the credit the guest was given (8 MiB), and the socket is polled
+for room. A guest that sends past its credit is reset. So the device thread, and the event loop
+that carries out pauses, never waits for a Mac client that stopped reading
+(`ssh computer 'cat /dev/zero' | sleep 600`).
+
+**A pause that timed out does not happen later** (0022). `pause_wait` and `resume_wait` send one
+request whose state is under a lock: `Pending`, then `Cancelled` if the caller's timeout comes
+first (the event loop then skips it), or `Executing` then `Done` if the event loop takes it first.
+Once taken, the caller waits for its outcome to the end, past its timeout: a pause under way
+cannot be called back, so an error saying it timed out always means the VM was not changed.
+
+**A pause or resume under way ends** (0023). That end is bounded on both systems: each vCPU has
+one second to answer. On macOS, a pause a vCPU does not answer in time is undone (every vCPU
+asked is resumed, its vtimer unchanged so the vCPUs stay in step) and its error says the VM was
+left running. A resume cannot be undone: its error says the late vCPUs run again when they answer.
+Each vCPU handle counts the answers it still owes, so a late answer is never read as the answer
+to the next pause or resume.
+
+**A half-closed connection ends** (0020). After the Mac side's end of stream, the guest may still
+answer, so the connection stays open. Its socket stays polled, edge-triggered for room, for the
+Mac side's full close, which then ends the connection for the guest too.
+
+**The bytes the write hook gets are the bytes written** (0016). Each piece of a write is copied
+once from the guest's memory into a bounce buffer, written to the disk from there and handed to
+the hook from there: a guest that rewrites its buffers during the request cannot make the two
+differ.
+
+**Every change the write hook let through ends** (0024). `before_write` starts a write, a
+write-zeroes or a discard; `after_change(kind, offset, len, ok)` ends it, once, on the worker's
+thread and before the guest is told, with `ok` false when the operation failed. A change
+`before_write` refused, and a discard it dropped, never ends. An embedder that waits for the
+changes in flight to land is not held by a write-zeroes, a discard or a failed write.
+
+**What a guest makes the Mac log is bounded** (0018, 0021): console lines, refused connections
+and unknown operations.
+
+## Tests
+
+Each rule above has a test in the series:
+
+- `unix_proxy::unix::stream_tests`: random guest sends, Mac reads and room events, against a model
+  of the bytes; no send blocks and the Mac side reads every byte in order; a guest past its credit
+  is reset; a Mac close after its end of stream ends the connection.
+- `macos::epoll::tests`: a removed write filter reports nothing; an edge-triggered write filter
+  reports room once, then the peer's close.
+- `vmm::waited_ctl_tests`: exactly one of the event loop and the caller's timeout wins a request;
+  a withdrawn request never runs; a request the event loop took, then was held up on past the
+  timeout, is waited for and nothing changes the VM after the call returns; a failed or abandoned
+  request reports an error.
+- `macos::vstate::tests`: a late Paused and Resumed are dropped before the next answer is read,
+  and a late Paused is not taken for a resume's answer; a vCPU's exit is never dropped.
+- `muxer::guest_warning_tests`: a guest connecting 1,000 times to a Mac port is refused each time,
+  with at most 21 warnings logged.
+- `block::worker` and `fdt` tests for 0016, 0017 and 0024 (a change that lands, fails, is refused or is dropped ends with the right outcome, or not at all), `log_budget` and console tests for 0018.
+
+### Inlined linked README: gvproxy
+
+Source: https://github.com/amontlabs/skerne/blob/main/vm/gvproxy/README.md
+
+# gvproxy
+
+gvproxy is the network of a Linux computer on a Mac: one gvproxy per computer, holding the
+computer's virtual network, its DNS server and the connections it opens on the Mac. Skerne runs
+[gvisor-tap-vsock](https://github.com/containers/gvisor-tap-vsock) with the patches here.
+
+## Base
+
+- `gvisor-tap-vsock` at `3711fba6d1383bfb3be5d600ae17ea9cd3ffd31b`,
+- merged with the head of PR 750, `4f8f102b33d7d18cdb713deee3e415e462b65dd7` (an observer of the
+  DNS server's upstream answers),
+- then `patches/0001` to `0023` with `git am`, in order.
+
+`./verify-patches.sh --test` does exactly that in a temporary clone, builds gvproxy for macOS and
+Linux, and runs the tests of every package the series touches and of `egress/`. `--keep DIR`
+leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
+
+## The patches
+
+| # | What |
+|---|---|
+| 0001 | `-ec2-metadata-access` reaches the virtual network |
+| 0002 | No ping is forwarded to a link-local address |
+| 0003 | `-no-gateway-api`: no HTTP API on the gateway's port 80 inside the network |
+| 0004 | `-no-host-loopback`: no address of the network maps to the Mac's loopback |
+| 0005 | `-dns-upstream`: names outside gvproxy's zones are asked of a resolver the embedder names, or of none |
+| 0006 | No connection to the gateway's other ports |
+| 0007 | `-outbound-deny`: addresses, CIDRs, `private`, `host`, `host-networks`, `all` |
+| 0008 | An embedder may open the Mac side of TCP connections itself |
+| 0009 | `-outbound-handoff`: every TCP connection goes to a unix socket after a PROXY v2 header; UDP and ICMP are dropped |
+| 0010 | `-sealed` and `-closed`, the two shorthands Skerne uses |
+| 0011 | `-listen-vfkit fd://N`: the link is a datagram socket the parent hands over |
+| 0012 | The link socket is connected to the VMM's address once known |
+| 0013 | 8 MiB buffers on the stream and hand-off sockets |
+| 0014 | `-tcp-time-wait`: the stack's TIME_WAIT |
+| 0015 | Live UDP flows are bounded; `-sealed` refuses to start without `-dns-upstream` |
+| 0016 | Pings in flight and DNS lookups are bounded |
+| 0017 | `-sealed` and `-closed` leave only by the default route's interface, and send nothing when it is a tunnel |
+| 0018 | `-max-udp-flows`, `-max-pings`, `-max-dns-lookups`, `-max-tcp-relays`: each bound is a flag |
+| 0019 | Only a few hand-off connections at once get 8 MiB buffers |
+| 0020 | NAT64, 6to4, `198.18.0.0/15` and `192.0.0.0/24` are refused in every mode; deny list gaps closed |
+| 0021 | A dropped ping's packet goes back to the buffer pool |
+| 0022 | `-sealed` drops IPv4 fragments and takes its link only as `fd://N` |
+| 0023 | An `fd://N` link always has addresses: the switch no longer stops on a socketpair end with none |
+
+0001 to 0014 are the series of `research/2026-11-30-vsock-soak-and-patches`, unchanged. 0015
+to 0022 fix what `research/2026-12-01-vm-kernel-patches-exploit-audit` and
+`research/2026-12-01-vm-kernel-wave2-counter-audit` found. 0023 fixes a startup panic seen when
+running gvproxy on a real socketpair.
+
+## What `-sealed` does
+
+`-sealed` is `-no-gateway-api -no-host-loopback -outbound-deny private,host,host-networks`, plus:
+
+- **Out by the default route only.** Every UDP, TCP and ping socket gvproxy opens on the Mac is
+  bound to the interface of the Mac's default route (`IP_BOUND_IF`, `IPV6_BOUND_IF`), looked up
+  when the socket is opened, so a route a VPN added, before or after, never carries the
+  computer's traffic. When the default route is a tunnel (`utun`, `ipsec`, `ppp`, `gpd`, `tun`,
+  `tap`, or any point-to-point interface: a full-tunnel VPN), nothing is sent. A ping the routing
+  table would send by another interface is also refused before its socket is opened. Binding does
+  not change what the Mac delivers to itself (`127.0.0.1`, its own addresses): the deny list
+  covers those.
+- **Skerne's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
+  names, or `none`. The Mac's resolver would send `.local` names to the local network, a VPN's
+  domains to the VPN's resolver and PTR queries to the router.
+- **No IPv4 fragments.** The stack reassembles fragments, and a SYN cut after 8 bytes of its TCP
+  header is dialled while a reader of single frames sees no connection. Every IPv4 fragment is
+  dropped before the stack. At the MTU Skerne sets (65,520) a computer needs none.
+- **Link from a descriptor only.** `-listen-vfkit unixgram://PATH` is refused: gvproxy would take
+  the first process to send to the path as the computer's link.
+
+`-closed` is `-sealed` with `-outbound-deny all` and `-dns-upstream none`.
+
+In every mode, these are refused before and after NAT: `64:ff9b::/96` and `64:ff9b:1::/48`
+(NAT64), `2002::/16` (6to4), `198.18.0.0/15` (proxy apps' fake-IP answers, benchmark networks),
+`192.0.0.0/24` (NAT64 discovery at `192.0.0.170` and `.171`, other special uses).
+
+Connection facts belong where packets are whole: the hand-off receives every TCP connection
+after reassembly, with the computer's source address and port.
+
+## What one computer holds on the Mac
+
+Every computer on a Mac shares its 16,384 ephemeral ports and its socket memory. One gvproxy
+serves one computer, so each bound is that computer's share, which the helper sets:
+
+| Flag | Default | Bounds | Past it |
+|---|---|---|---|
+| `-max-udp-flows` | 1,024 | UDP flows holding a host socket (and an ephemeral port), each until 90 s idle | the datagram is dropped |
+| `-max-pings` | 64 | pings waiting for a reply, each up to 5 s | the ping is dropped |
+| `-max-dns-lookups` | 128 | DNS queries waiting on the upstream | answered SERVFAIL |
+| `-max-tcp-relays` | 1,024 | TCP connections relayed or handed off | the connection is reset |
+| `-handoff-large-buffers` | 4 | hand-off connections with 8 MiB socket buffers (the rest get 64 KiB) | 64 KiB buffers |
+
+With the defaults, one computer's hand-off holds at most 4 × 16 MiB + 1,020 × 128 KiB of socket
+buffers. The defaults are a single computer's; with several, the helper divides one budget per
+Mac among them. The hand-off listener sizes its own end of each connection.
+
+## `egress/`
+
+The route lookup and socket binding of `-sealed` as a standalone Go package: the series'
+`pkg/outbound/egress_darwin.go` and `egress_other.go` under the package name `egress`
+(`verify-patches.sh` checks they match). Skerne's boundary, which dials the handed-off TCP
+connections, binds its sockets with the same `BindToDefault`.
+
+```
+cd egress && go test ./...
+```
+
+The tests read the routing table and connect UDP sockets, which picks a route and a source
+address and sends nothing. Two of them need a split-tunnel VPN on the Mac and skip without one;
+one needs the default route to be a tunnel and skips otherwise.
+
+### Inlined linked README: `plan/`
+
+Source: https://github.com/amontlabs/skerne/blob/main/plan/README.md
+
+# The plan
+
+The plan is the design of Skerne, kept as small files: its vocabulary, what must always be true of
+it, the questions about it, and the features to build. The Workshop shows these files on the
+site. The owner says yes or no to each question and each feature in a conversation, where the
+agent writes the answer with `plan take` or `plan drop`.
+
+This page explains how the files work. To read the plan itself, use the tool: `plan` prints what
+is next, and `plan show <id>` prints one item with everything that applies to it.
+
+## The files
+
+```
+plan/
+  PRODUCT.md            what Skerne is for, and what is true of every part of it
+  words.json            the words
+  principles.json       the principles
+  properties.json       the properties of the whole product
+  decisions/            the decisions about the whole product
+    <id>.json
+    <id>.md             the notes of that decision, optional
+  parts.json            the parts of the product
+  order.json            the stages, and in each stage its decisions and features in order
+  <part>/               one folder for each part
+    README.md           what the part is for, why it is designed this way, one example
+    properties.json     the properties of this part
+    decisions/
+    features/
+```
+
+## The lists hold what is settled
+
+| File | One item is | Example |
+|---|---|---|
+| `words.json` | a word: the one name of a concept, and what it means | `main` means "One long-lived computer where your agents work." |
+| `principles.json` | a principle: a sentence that every addition to Skerne must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
+| `properties.json` | a property: a sentence that is always true of Skerne, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
+
+A list holds only what the owner said yes to, and all of it is in force. Nothing in a list is a
+draft.
+
+The tool and the rest of this page call an item of a list a **statement**.
+
+## The entries hold what is asked and what gets built
+
+| Kind | One is | Example |
+|---|---|---|
+| Decision | one question about Skerne, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
+| Feature | one thing Skerne does, to build | `linux-desktop`: "A desktop in Linux computers." |
+
+Each decision and each feature is one file, named by its id. The tool and the rest of this page
+call either one an **entry**. An entry may have notes beside it, in `<id>.md`. They are plain
+prose: where the entry comes from, the options, what was found, and the owner's own words. Each
+part of the notes says whether it is the owner's or an agent's. A part that does not say is an
+agent's. The Workshop shows the notes to every visitor, so they name the owner by GitHub name,
+polarzero, and never write "the owner". "You" in them is the user of Skerne, never the owner.
+
+The notes of an entry the owner has yet to decide start with a section `## The choice`. It gives
+one real case, the options with what each costs, and the option recommended. The recommended
+option is the entry's `answer`, or its `suggest` for a feature. An entry that agents decide has no
+such section.
+
+## How a statement gets into a list
+
+Nobody adds a statement by editing a list. An entry shows the statement under `sets`, and the tool
+writes it into the list when the owner says yes to that entry.
+
+Before the owner's yes, the decision `main-and-its-agents` reads:
+
+```json
+{
+  "asks": "Where do the user's agents work?",
+  "answer": "There is one main computer, and the user's agents live in it. Forks and fresh computers serve tasks.",
+  "sets": [
+    {
+      "in": "words",
+      "word": "main",
+      "means": "One long-lived computer where your agents work."
+    }
+  ]
+}
+```
+
+`plan take main-and-its-agents` then makes one commit. It adds the word to `words.json`. In the
+entry, it writes the verdict and replaces `sets` by `adds`, which keeps only the ids:
+
+```json
+{
+  "asks": "Where do the user's agents work?",
+  "answer": "There is one main computer, and the user's agents live in it. Forks and fresh computers serve tasks.",
+  "adds": [
+    "main"
+  ],
+  "verdict": "take"
+}
+```
+
+So each statement in a list is in the `adds` of exactly one taken entry, and `plan show main` names
+that entry.
+
+An entry changes or removes a statement that is in force in the same way:
+
+- An item of `sets` with the id of a statement already in a list replaces that statement.
+- `removes` lists the ids of the statements to delete.
+
+Each item of `sets` starts with `in`, the list it goes to: `words`, `principles`, `properties` or
+`<part>/properties`. The keys of the statement follow.
+
+The text of an entry may use a word that is not in `words.json` yet, when a decision with no
+verdict sets it. The word then has the meaning that decision gives it.
+
+## The owner's answer
+
+| `verdict` | Written by | Meaning |
+|---|---|---|
+| absent | | The owner has not answered. |
+| `take` | `plan take <id>` | Yes to exactly what the entry showed: its text, what it sets and what it removes. |
+| `drop` | `plan drop <id>` | No to what the entry showed. A no does not say what should be true instead. The entry stays in its file, and the tool skips it. |
+
+- A verdict is written only by these two commands, and only when the owner said so. The one exception is an
+  entry about how Skerne is built: agents decide those, as `owners-part-on-engine` says, and write
+  the verdict with `plan take <id> --by agents` or `plan drop <id> --by agents`. The entry then
+  holds `"by": "agents"` beside its verdict, and the commit is named `Agents: take <id>` or
+  `Agents: drop <id>`. Only agents use `--by agents`, and only for such an entry.
+  - Agents never write a verdict on an entry the owner ruled on: one that, in any commit of the
+    merged history, held a verdict with no `by`, whether it still holds it or an edit took it away.
+    `--by agents` refuses it and `plan check` refuses an `Agents:` verdict on it. The way is a new
+    decision that names it in `replaces`; such a decision may be taken `--by agents`.
+  - Agents never write a verdict on an entry that sets, removes or adds a principle, a property or
+    a word. Those are the owner's, and a property's sentence is written by a person.
+  - Agents never decide a feature: `--by agents` refuses it and `plan check` refuses an `Agents:`
+    verdict on it. A feature is the owner's to decide.
+  - Agents write a verdict only where the whole history can be read. In a shallow clone, or when
+    the integration branch cannot be read, `--by agents` refuses and `plan check` refuses an
+    `Agents:` verdict it cannot verify; CI checks out the full history.
+  - The owner confirms what agents decided with the plain command: `plan take <id>` on an entry
+    agents took, `plan drop <id>` on one they dropped. It removes `by` and commits
+    `Owner: take <id>` or `Owner: drop <id>`; the Workshop then shows the verdict as the
+    owner's, and its History shows the confirmation.
+- An answer in an entry with no verdict is a proposal, and nobody has to follow it. When the
+  owner leans towards an answer without saying yes, write it as the entry's answer and say in the
+  notes that it is a lean.
+- "Not now" is not a verdict. The entry moves to a later stage, as "The order" says below.
+- When the owner says yes to part of an entry, split the entry first. One entry holds the part the
+  owner agreed to, and is taken. The other holds the rest, and keeps no verdict.
+- A verdict is for the text the owner saw. When you change the question, answer, name,
+  description, `replaces`, `sets` or `removes` of an entry that has a verdict, remove the verdict
+  in the same edit, so that the owner answers the new text.
+
+## Changing what was taken
+
+A taken decision stays in the plan, and so does a built feature. What it settled is changed by a
+later decision. Anyone who thinks a taken decision should change says so to the owner, as
+[`AGENTS.md`](../AGENTS.md) asks. When the owner agrees, the change is made as follows.
+
+To change one statement that is in force, add a decision that sets the same id with the new
+text, or that removes it. When the owner takes it, the id moves from the `adds` of the old entry
+to the `adds` of the new one. The old entry stays taken. If it is a decision that would be left
+with no answer and no statement, the take asks that the new decision name it in `replaces`.
+
+To change what a whole decision settled, add a decision that names it in `replaces`. The new
+decision sets again or removes every statement the old one added. When the owner takes it, the
+tool writes `replaced_by` in the old decision, which keeps its file and its notes. The tool shows
+it as replaced, and it is no longer in force.
+
+A decision is replaced by one decision only. To change it again, replace the decision that
+replaced it.
+
+A taken decision that added no statement and replaces nothing can be reversed directly, with
+`plan drop`.
+
+## What an entry needs
+
+`needs` lists the entries that must be done before this one. A decision is done when it is taken,
+and a feature when it is built. A replaced decision still counts as done.
+
+- A decision can be taken only after the decisions it needs.
+- A feature can be taken before what it needs is done. It then waits to be built.
+- A feature is being built when `started` holds the day its build started. The check accepts
+  that only when the feature is taken, everything it needs is done, and the day is not later than
+  `built`.
+- A feature is built when `built` holds the date. The check accepts that only when the feature is
+  taken, everything it needs is done, and each property it added has an `at` that names an
+  existing file. `built` does not need `started`.
+- Whoever starts the build of a feature writes `started` by hand, and whoever finishes it writes
+  `built` by hand. The one command that touches either is `plan drop`: only a taken feature holds
+  `started`, so on a feature being built it removes `started` in the same write as the verdict, and
+  says so.
+
+## The order
+
+`order.json` lists the stages, first to last. Each stage lists its entries in the order they are
+dealt with, and every entry is in exactly one stage.
+
+- The owner is shown the first entry with no verdict.
+- An entry comes after everything it needs. A new entry also goes next to the entries on the same
+  topic.
+- An entry that is not for now moves to a later stage: move its id to the end of that stage, and
+  commit the edit.
+- Features are ordered with the most certain and most useful first, so that the features built so
+  far always make a product, wherever the building stops.
+
+## Parts
+
+`parts.json` lists the parts of the product. Each has an `id`, a `title` and a `line`, and a
+folder named by its id.
+
+A part's `README.md` says what the part is for and why it is designed this way, and gives one
+example. It names statements by their id and does not repeat them. `PRODUCT.md` does the same for
+the whole product.
+
+A part may have the same id as the word it is about (`record`, `boundary`, `engine`). `plan show`
+on that id prints the part, with the word's meaning.
+
+When a part's `line` changes, look at its place on the Workshop's map in
+`website/src/workshop/map.ts`; the site's build stops on what it can check there, such as a title
+wider than its box or a wire that rests on a decision no longer in force.
+
+## Working on the plan
+
+- Before you add an entry, search `plan/` for one that asks the same thing. When an entry with no
+  verdict already covers your question, edit it or split it. Do not add a second entry.
+- Apart from a verdict, every change to the plan is an edit of its files. Check it with
+  `plan check`, and commit it with a subject that starts with `Plan:`.
+- Commit your edits before a verdict: `plan take` and `plan drop` refuse while `plan/` has
+  uncommitted changes.
+- The owner's yes to a statement is for its text: a word's `means`, a principle's `says` and
+  `asks`, a property's `says`. A property's `check`, `at` and `from` are not part of that yes.
+  Whoever builds the check edits them in the list. A word's `not` is not part of it either, and
+  is edited in the list too.
+- A list file is created by the first take that adds a statement to it. An empty list has no file.
+
+## Reference
+
+### Ids
+
+An id is made of lowercase letters, digits and hyphens. A word's id is the word in lower case,
+with a hyphen for each space: `tool call` has the id `tool-call`. No two of the plan's words,
+principles, properties, decisions and features share an id.
+
+### Keys
+
+Keys are written in this order. A key in brackets is optional: when it has no value, leave it out.
+
+| Kind | Keys |
+|---|---|
+| Word | `word`, `means`, [`not`] |
+| Principle | `id`, `says`, `asks`, [`known_as`], [`why`] |
+| Property | `id`, `says`, `kind`, [`from`], `check`, [`at`] |
+| Decision | `asks`, [`answer`], [`needs`], [`replaces`], [`sets`], [`removes`], [`adds`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`replaced_by`] |
+| Feature | `name`, `what`, [`needs`], [`sets`], [`removes`], [`adds`], [`keeps`], [`surfaces`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`started`], [`built`] |
+
+- `not`: the words not to write when you mean this word. A writer would naturally reach for them,
+  and they would be wrong there. No check looks for them, so a listed word keeps its everyday
+  meaning. [`guides/engineering.md`](../guides/engineering.md) says which words belong in the
+  list.
+- `known_as`: the principle's standard name.
+- `kind`: `safety` (something that never happens), `liveness` (something that always ends up
+  happening) or `measured` (a number we commit to).
+- `check`: one or more of `types`, `bounded exhaustive test`, `simulator`, `hostile test`,
+  `live check`, `benchmark`, `test`, `assertion`. `bounded exhaustive test` is a test that runs the
+  real code on every possible sequence of calls up to a length.
+- `surfaces`: where the feature shows, as `{ "app", "cli" }`: its place in the app and its
+  command.
+- `suggest`: what is recommended to the owner, as `{ "verdict", "why" }`. A recommended answer to
+  a decision goes in `answer`.
+- `suggested_in`: the number of the visitor's suggestion the entry came from.
+- `by`: who wrote the verdict, when it was not the owner: only `agents`, and only beside a
+  `verdict`. No `by` means the owner. `plan take --by agents` and `plan drop --by agents` write it.
+- `replaced_by`: the id of the decision that replaced this one. `plan take` writes it.
+- `sets` and `removes` exist only before a take, and `adds` only after it. `replaces` stays.
+
+### Links
+
+These keys hold ids of other items, or paths. The check refuses an id that does not exist.
+
+| Key | Written on | Holds | Meaning |
+|---|---|---|---|
+| `needs` | a decision or a feature | decisions and features | What must be done first. |
+| `replaces` | a decision | taken decisions | The decisions it takes the place of. |
+| `replaced_by` | a replaced decision | one decision | The taken decision that names it in `replaces`. |
+| `adds` | a taken decision or feature | statements | The statements in force that its take wrote into the lists. |
+| `keeps` | a feature | properties | The properties it must not break. |
+| `from` | a property | one principle | The principle the property follows from. The check notes a property that has none. |
+| `at` | a property | paths of files | The files of its checks, once they exist. Skerne promises a property in public only when its checks pass. |
+
+### States
+
+The tool gives each entry a state internally. On the public Workshop, features show as Built,
+Building, or Planned; guarantees show as Validated or Not yet; and decisions show as Decided or Open
+(`workshop-status-words`). `by` changes no state.
+
+| Kind | State | When | The Workshop says |
+|---|---|---|---|
+| Decision | `open` | No verdict, no `answer` and nothing under `sets`. | Open |
+| | `answered` | No verdict, and an `answer` or something under `sets`. | Open |
+| | `taken` | Taken, and not replaced. | Decided |
+| | `replaced` | Taken, and `replaced_by` names the decision that replaced it. It is no longer in force. | Replaced |
+| | `dropped` | The verdict. | Dropped |
+| Feature | `undecided` | No verdict. | Planned |
+| | `taken` | Taken, not started, and something it needs is not done. | Planned |
+| | `ready` | Taken, not started, and everything it needs is done. | Planned |
+| | `building` | Taken, and `started` holds the date. | Building |
+| | `built` | `built` holds the date. | Built |
+| | `dropped` | The verdict. | Dropped |
+
+### The tool
+
+`plan` is `tools/plan/bin/plan`.
+
+| Command | What it does |
+|---|---|
+| `plan` | Prints what is next: the first entry with no verdict, the features being built, the features ready to build, and the features that wait, each with what it waits for. |
+| `plan show <id>` | Prints one entry or one statement, with what it links to and what applies to it. This is the brief for whoever works on it. With the id of a part, it prints what is next in that part. |
+| `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `Agents: take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
+| `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `Agents: drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
+| `plan check` | Checks that the plan's files fit together. The merge gate and the site's build run it. |
+
+### Inlined linked README: `website/`
+
+Source: https://github.com/amontlabs/skerne/blob/main/website/README.md
+
+# Skerne website
+
+The public site at [skerne.dev](https://skerne.dev), built with Vite. It has two pages:
+
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:41, `Technical overview` 4:21); then today vs. with Skerne side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
+  - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
+  - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [skerne.dev/workshop](https://skerne.dev/workshop): public showcase of Skerne's architecture, capabilities, technical guarantees, and community proposals across two views:
+  1. **Product**: live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×620` desktop layout and a `680×620` compact mobile layout) paired with an attached 7-area rail (`01 Computers`, `02 Record`, `03 Rules & secrets`, `04 Checkpoints & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`); below it sits the searchable Capabilities grid (`All`, `Built`, `Proposed`) with focused area drill-down and community feature proposals (`workshop:suggestion`).
+  2. **Technical**: the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to verification files on GitHub, and searchable Decisions & technical proposals (`Open`, `Decided`, `Proposed` via `workshop:technical`).
+  Anyone signed in with GitHub can upvote, comment on any feature, decision, or proposal, and submit feature or technical proposals via `+ Propose`. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
+- **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
+
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Fault Interlock mark).
+
+Colours carry one meaning each, in both themes: Signal Vermilion (`--accent`) is Skerne and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
+
+## Run locally
+
+Use Node.js 26. From the repository root:
+
+```sh
+npm --prefix website ci
+npm --prefix website run dev
+```
+
+Preview is at `http://127.0.0.1:4173`. To preview the Workshop with sample live GitHub counts without the API server, open `http://127.0.0.1:4173/workshop/?fixture=today` (add `&as=in` to sign in, `&delay=1200` to delay API responses). `devFixture.ts` is loaded only in development builds.
+
+To run the built site with its API against a local fake GitHub:
+
+```sh
+npm --prefix website run build
+npm --prefix website run workshop:dev -- --fake
+```
+
+This serves `website/dist` and `/api/workshop/*` at `http://127.0.0.1:4174` (`--port` to change it). To build against a fixture plan instead of `plan/`, set `WORKSHOP_PLAN=$PWD/tools/plan/test/fixtures/sample`.
+
+## Test
+
+```sh
+npm --prefix website run typecheck
+npm --prefix website test
+```
+
+`npm test` runs the Node test suites in `scripts/*.test.mjs` (theme, films, Workshop server/snapshot/limits/refresh/abuse/threads against the fake GitHub, prerender and build-id checks) followed by the Vitest suites in `src/workshop/`.
+
+## The Workshop page
+
+At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, entries, properties/guarantees, principles, `hasMap`) and lazy `virtual:workshop-notes`. Any `plan check` error stops the build.
+
+`npm run build` runs `scripts/prerender.mjs`, writing the initial Product view markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
+
+Shareable URL hashes (`routes.ts`):
+- `#area/<areaId>` and `#area/<areaId>/<featureId>`
+- `#built` and `#proposed`
+- `#technical`, `#technical/decided`, `#technical/proposed`, `#technical/<decisionId>`
+- Legacy links (`#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#product`, `#<part>/<entryId>`) resolve to their matching view.
+
+## Storage & API
+
+GitHub issues of `amontlabs/skerne` are the Workshop's only storage:
+- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- skerne-entry: <id> -->`.
+- `workshop:suggestion` — feature proposal opened by a signed-in visitor.
+- `workshop:technical` — technical proposal opened by a signed-in visitor.
+
+Endpoints under `/api/workshop/`:
+- `GET state` (`?fresh=1`) — cached in-memory snapshot of Workshop issues and entry threads.
+- `GET issue?n=<id>` — issue body and comments.
+- `GET me` — signed-in user (`{ login, avatar }` or `null`), read from the sealed cookie without calling GitHub.
+- `GET login`, `GET callback`, `POST logout` — GitHub App OAuth with PKCE and sealed `AES-256-GCM` cookies.
+- `GET vote?n=<id>` — viewer's 👍 state on an issue and its comments.
+- `POST comment`, `POST vote`, `POST comment-vote` — writes under the visitor's user token (opening an entry thread as the bot when needed).
+- `POST suggest` — opens a GitHub issue with `{ title, text, kind: 'suggestion' | 'technical' }` under the visitor's user token and labels it as the bot.
+
+## Code
+
+| Path | What |
+| --- | --- |
+| `website/server/config.mjs` | Environment settings (`WORKSHOP_*`). |
+| `website/server/github.mjs` | GitHub REST/GraphQL client with 8-second per-call timeout. |
+| `website/server/app-auth.mjs` | App JWT (`RS256`) and cached installation token (Issues + Metadata only). |
+| `website/server/session.mjs` | Sealed cookies (`AES-256-GCM`). |
+| `website/server/issues.mjs` | Issue kinds, markers (`tools/workshop/model/`), and response shaping. |
+| `website/server/entries.mjs` | Reads build-generated `plan-entries.json`. |
+| `website/server/snapshot.mjs` | In-memory snapshot with conditional ETag refreshes and write patches. |
+| `website/server/workshop.mjs` | All `/api/workshop/` handlers. |
+| `website/server/node.mjs` | Node `req`/`res` adapter for Vercel and `workshop-dev.mjs`. |
+| `website/api/workshop.cjs` | Vercel serverless entry point. |
+| `website/scripts/prepare-vercel.mjs` | Writes `.vercel/output` (Build Output API v3) and verifies function imports. |
+| `website/scripts/prerender.mjs` | Prerenders `dist/workshop/index.html` after `vite build`. |
+| `website/scripts/plan-entries.mjs` | Generates `plan-entries.json` from `plan/`. |
+| `website/scripts/films.mjs` | Builds standalone film pages into `dist/films/`. |
+| `website/scripts/workshop-dev.mjs` | Local server for `dist/` + API (`--fake` for in-memory fake GitHub). |
+| `website/scripts/fake-github.mjs` | In-memory fake GitHub used by tests and `--fake`. |
+
+The API server uses Node's standard library only (`crypto`, `fetch`, `http`).
+
+## Films
+
+A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`, and `voice/*.mp3`). The `films` plugin in `vite.config.ts` calls `scripts/films.mjs` during `vite build` to write standalone player pages under `dist/films/<id>/` and shared assets under `dist/films/player/`, refusing symlinks or incomplete film directories. `/films/` answers `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`; every other path refuses framing (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
+
+## Build and deploy
+
+```sh
+npm --prefix website run build          # static site in website/dist
+npm --prefix website run build:vercel   # static site + API function in .vercel/output
+```
+
+`prepare-vercel.mjs` writes `.vercel/output` with `static/`, a single Node.js function (`functions/api/workshop/state.func/`, symlinked to every other endpoint), `website/server/plan-entries.json`, and `config.json` routes. It traces module loads in a subprocess and refuses any import outside `website/api/`, `website/server/`, `website/package.json`, `tools/workshop/model/`, and `tools/workshop/package.json`.
+
+## The GitHub App
+
+Create a public GitHub App ("Skerne Workshop") with callback `https://skerne.dev/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
+- **Issues**: Read and write
+- **Metadata**: Read-only
+- Nothing else (`Contents` write is not needed).
+
+Install it only on `amontlabs/skerne`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
+
+## Environment variables
+
+Set in Vercel (**Production** only, marked Sensitive):
+
+| Variable | Value |
+| --- | --- |
+| `WORKSHOP_APP_ID` | App numeric ID. |
+| `WORKSHOP_CLIENT_ID` | App client ID. |
+| `WORKSHOP_CLIENT_SECRET` | App client secret. |
+| `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
+| `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
+| `WORKSHOP_REPO` | Optional, default `amontlabs/skerne`. |
+| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://skerne.dev`. |
+
+## Security properties
+
+- **Session & sign-in**: `__Host-workshop-session` (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 days) sealed with `AES-256-GCM` via HKDF-SHA256. Sign-in uses PKCE (`S256`), single-use `state`, `repository_id` scoping, and validated `/workshop` return paths. Sign-out revokes the App grant and clears cookies.
+- **Cross-site writes**: Every `POST` requires `Origin === WORKSHOP_SITE_ORIGIN` and `X-Workshop: 1`.
+- **Least privilege**: The App holds Issues and Metadata permissions only (never repository Contents). Visitor comments, votes, and proposals run under the visitor's own GitHub token.
+- **Rate & output hygiene**: Per-user write/read ceilings, per-installation refresh/label/open ceilings, 12-second handler deadline, fixed browser error sentences, and zero secrets or tokens in responses or logs.
+
+### Inlined linked README: `tools/workshop`
+
+Source: https://github.com/amontlabs/skerne/blob/main/tools/workshop/README.md
+
+# tools/workshop
+
+The Workshop's GitHub side: the GitHub App that signs people in and holds the conversation as
+issues of `amontlabs/skerne`, its credentials, and the model of the labels and markers on those
+issues. Node 26, no dependency. `npm test` runs the tests, which use a fake
+GitHub (`test/fake-github.js`) and a fake Keychain, never the real GitHub or the real Keychain.
+
+The plan tool ([`tools/plan`](../plan/README.md)) reads and writes no GitHub. Verdicts live in
+the plan's files only and are written via `plan take` and `plan drop`.
+
+## Commands
+
+`bin/workshop`. Every command takes `--json`, before or after the command name. Exit codes: 0
+done, 1 refused or a problem found, 2 wrong use, 3 GitHub or the credentials to reach it could not
+be used.
+
+| Command | What |
+|---|---|
+| `workshop` | The commands, one line each. |
+| `workshop setup [--org <org>] [--site <url>] [--replace]` | Creates the App (below). |
+| `workshop store [--replace]` | Finishes a setup whose Keychain step failed, from `vercel.env`. |
+| `workshop doctor` | Where each credential comes from (never a value), whether the App is public and installed, its permissions (Issues write, and nothing beyond Metadata read: Contents write or any other is a problem), whether the three labels the site sets exist, and any entries that several issues name. Exit 1 on a problem. |
+| `workshop decline <issue> --why "…"` | Declines an open proposal (`workshop:suggestion` or `workshop:technical`): closes it with GitHub's own reason for closing, "not planned", and the reason as the bot's comment. Refuses an issue that is not an open proposal. A run stopped after the comment and run again posts no second comment. |
+
+`doctor` checks all three labels: `workshop:suggestion` (feature proposals), `workshop:technical`
+(technical proposals), and `workshop:entry` (entry discussion threads opened by the bot). When the
+site opens a thread or labels a proposal and GitHub drops a missing label, the App creates it.
+
+`doctor` also reads every issue labelled `workshop:entry` and reports each entry that several of
+them name, with their numbers. The lowest number is the entry's thread and the site ignores the
+others.
+
+## The App
+
+`workshop setup` opens a page on `127.0.0.1` (it answers no other Host) that posts the manifest to
+GitHub: "Skerne Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
+`<site>/api/workshop/callback`. The owner clicks "Create GitHub App", then "Install" on
+`amontlabs/skerne` only. The command writes the environment variables Vercel needs to
+`~/.local/state/skerne-workshop/vercel.env` (0600) first, then the App id, client id, client secret
+and private key to the Keychain (service `skerne-workshop`, through `security -i` on stdin). It never
+registers a second App by accident; `--replace` registers a new one. The App never requests
+`Contents: write` and never commits to the repository.
+
+Credentials are looked up in the environment, then the Keychain (a locked one stops the command),
+then `~/.config/skerne-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
+`WORKSHOP_REPO` override the API and the repository. No credential, token or key is ever printed
+or logged.
+
+## The issues already on GitHub
+
+Three labels: `workshop:suggestion` on a person's feature proposal, `workshop:technical` on a
+person's technical proposal, and `workshop:entry` on an entry's thread, the issue the bot opens at
+the first comment or 👍 on one entry of the plan. Label names read from GitHub are compared
+ignoring capitalisation. An entry's issue ends with `<!-- skerne-entry: <id> -->` (legacy `<!-- silo-entry: <id> -->` is also read). When several
+issues name one entry, the lowest number is its thread (`issuesByEntry` in `model/markers.js`).
+
+## Modules
+
+- `model/`: the names and labels, the entry marker with its reader, and the issues of each entry. Plain ESM; it imports nothing outside its folder and no `node:`
+  module (a test enforces it). The site's server imports it, and the site's function ships this
+  folder with `package.json` and nothing else of `tools/`.
+- `github/`: the REST client, the App's JWT and installation token, credentials, the Keychain,
+  `setup` and `store`, `doctor`, `decline`.
+- `cli/`: the commands.
+
+## What the site does with GitHub
+
+No push acts on GitHub. The site reads issues, comments, votes and proposals. As the person
+signed in, it writes comments, votes, votes on comments, feature proposals and technical proposals.
+As the bot, it applies `workshop:suggestion` or `workshop:technical` on a new proposal, and it
+opens an entry's thread labelled `workshop:entry` at the first comment or 👍 on that entry. See
+[`website/README.md`](../../website/README.md).
+
+### Inlined linked README: `tools/plan`
+
+Source: https://github.com/amontlabs/skerne/blob/main/tools/plan/README.md
+
+# tools/plan
+
+`bin/plan` reads the plan of Skerne in [`plan/`](../../plan/), checks it, and records the owner's
+verdicts. The plan itself, its files, its keys and its statuses, is described in
+[`plan/README.md`](../../plan/README.md); this page does not repeat it.
+
+Node 26, no dependency, no network call. `npm test` runs the tests, which use their own fixtures
+(`test/fixtures/sample`, written to a temporary directory) and never `plan/`.
+
+## The commands
+
+| Command | What it does |
+|---|---|
+| `plan` | Shows the first entry in the order with no verdict (its kind, its question or its name, and `suggest`; for a decision its `answer`, or when it has none the statements it sets, and each decision it names in `replaces` with its `answer`, or the ids it adds when it has none), the features being built, the features ready to build, and the features that wait and for what. |
+| `plan show <id>` | For an entry: first its state, then the entry whole (its keys, its `sets` in full, its stage and position, each need with its status, what needs it, its notes), then what binds it, compact: every principle and the properties of the root, of its part and in `keeps` (id and `says`); the taken decisions in force of its part and in `needs` (id and `answer`, or the ids it adds when it has none); the other taken decisions in force of the root as ids only, which `--all` prints in full. A decision in force is taken and not replaced. A replaced decision, one that has `replaced_by`, prints `Replaced by: <id>` first. A need that is replaced prints `replaced by <id>`. Each decision named in `replaces` prints with its `answer`, or the ids it adds. For a part: its title and line (and the word of the same id with its meaning, when there is one), its taken entries in force (and its replaced and dropped ones) as a count and their ids, then each entry with no verdict in the order of `order.json` (id, kind, status, and its `asks` or `name`), the first marked `next`, then its properties (id and `says`). For a statement: the statement, the entry whose `adds` brought it, the features that keep it, and the entries that would replace or remove it. `--json` gives everything, whatever `--all`. |
+| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `Owner: take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `Agents: take <id>`. |
+| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `Owner: drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `Agents: drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
+| `plan check` | Checks the plan. The merge gate and the site's build run it. |
+
+What `plan take <id>` writes:
+
+1. Each statement the entry sets goes into its list. A statement with the same id is replaced.
+2. Each statement the entry removes leaves its list.
+3. Those ids leave the `adds` of the entries that had them.
+4. In the entry, `adds` (the ids it set) takes the place of `sets` and `removes`, and
+   `"verdict": "take"` is written, then `"by": "agents"` with `--by agents`. `replaces` stays.
+5. Each decision the entry names in `replaces` gets `"replaced_by": "<id>"`.
+
+It commits only the files it changed, and deletes none.
+
+`--by` takes `agents` and nothing else; without it the verdict is the owner's, and a `by` the entry had (from an earlier agents' verdict) is removed. `plan take` of an entry the agents took, and `plan drop` of one they dropped, change only that: the owner's confirmation. A confirmed entry that was replaced stays "already taken". `--by agents` is refused on:
+
+- an entry the owner ruled on: any commit reachable from `HEAD` or the base (`origin/main`, else `HEAD`), on the first-parent chain or on a branch merged into it, wrote it a verdict whose `by` is not `agents`, so an edit that took the verdict away changes nothing, before or after a merge. The message names the way: a new decision that names it in `replaces`;
+- an entry whose `sets` or `removes` (or `adds`) hold a principle, a property or a word, which are the owner's;
+- a feature: a feature is the owner's to decide, and `plan check` refuses an `Agents:` verdict on one;
+- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses an `Agents:` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
+- a verdict the owner wrote (no `by`) that the history does not know, such as one in a plan with no history.
+
+The pure `take` and `drop` need `ownerRuled(id)` in their options with `by: 'agents'`, and refuse without it. It answers true or false, or null when the history is not whole, which refuses too.
+
+Two strict edges are deliberate. The owner cannot confirm a decision that has since been replaced: it stays "already taken", and what replaced it is the owner's to rule on. The scan for the owner's verdicts covers `HEAD` as well as the base, so a verdict the owner wrote on a branch that is not merged yet also keeps the agents out. `plan --help` lists them. `plan`, `plan show` and `plan check` take `--json`; `plan show` on an entry takes `--all`. Exit codes: 0 done,
+1 refused or errors found, 2 wrong use.
+
+`plan take` refuses when the plan fails the check, when `plan/` has uncommitted changes, when the
+entry is built, when a decision has neither an `answer` nor a `sets`, or when a decision needs a
+decision that is not taken. A decision that puts forward only statements needs no `answer`: its `sets`
+stands for one. The take is refused when a decision it names in `replaces` is not taken, or was
+already replaced by another decision. It is refused when a decision it names in `replaces` would
+keep an `adds`. It is refused when a taken decision it does not name in `replaces` would be left
+with neither an `answer` nor an `adds`. A taken decision with an `answer` whose every statement the
+take moves stays in force, with no `adds`. On an entry already taken it says so and exits 0. On a
+replaced decision it also names the decision that replaced it, from its `replaced_by`. `plan drop` refuses a built entry, a
+replaced decision, a taken entry that has `adds`, and a taken decision that has `replaces`. It
+refuses a taken decision that a decision with no verdict names in `replaces`, and names that
+decision. It also refuses a plan that fails the check or has uncommitted changes. Any other taken
+decision may be dropped. A feature being built may be dropped too: `plan drop` removes its `started` with the verdict. Both check the plan they would write and write
+nothing when it fails.
+
+Uncommitted changes are asked of git with every untracked and ignored file listed, whatever the
+user's settings; only a path the reader skips too (a part of its name starts with a dot) is left
+out, and when git cannot answer the verdict is refused. A file under `plan/` that git is told not
+to look at (`git update-index --assume-unchanged` or `--skip-worktree`) refuses the verdict too,
+and the message names it: git would hide an edit of it. The check before a verdict includes the
+rules against the merged plan, except for the entry ruled on. The files are written all or none:
+when one cannot be written, or the commit fails, the ones already written are put back.
+
+## What the check refuses
+
+Each problem names the file, the field, what is wrong and the fix.
+
+- A file under `plan/` that is not one of the plan's, except a name that starts with a dot, and a
+  part without its `README.md`. A symbolic link anywhere under `plan/`, to a file or a folder,
+  whatever its name, a dot-named one too, and a `plan/` that is itself a link: the reader never
+  follows one, on disk or at a git ref.
+- A file whose bytes are not valid UTF-8. A real U+FFFD character is text like any other.
+- JSON that is not in canonical form (`JSON.stringify(value, null, 2)`, a final newline, keys in
+  the model's order), an unknown key, a missing required key, or an optional key that is empty.
+- An id that does not match `^[a-z0-9][a-z0-9-]{0,62}$`, or that two items of the plan share:
+  ids are one namespace across decisions, features, words, principles and properties.
+- A part id that is also the id of an entry, a principle or a property, or named `decisions` or
+  `features`, and a principle or property in a `sets` named like a part: `plan show` takes a part's
+  id as it takes the others. A word may share a part's id, since a part is often named by the word
+  for its concept; `plan show` on that id shows the part, with the word's meaning.
+- A `verdict` or `suggest` that is not `take` or `drop`; `sets` or `removes` on a taken entry;
+  `adds` on an entry that is not taken; a taken decision that is not replaced and has neither an
+  `answer` nor an `adds`, or a taken decision that needs a decision not taken.
+- A `replaces` that is not a list of decisions, names one twice or names its own entry. A
+  `replaces` that names a decision that is not taken, on a decision that is taken or has no
+  verdict; a dropped decision's `replaces` is checked for its shape only. A replaced decision that still has `adds`. A chain of `replaces` among taken decisions that
+  comes back to its start.
+- A `replaced_by` on a decision that is not taken. A `replaced_by` that does not name a taken
+  decision whose `replaces` names this decision. A taken decision whose `replaces` names a decision
+  that has no `replaced_by` naming it back: so two taken decisions cannot name the same one. On a
+  decision with no verdict, or dropped, `replaces` asks nothing of the decisions it names.
+- A `sets` item whose id is an entry's, or a statement of another kind. The id of a statement of the
+  same kind is allowed: in the same list it replaces it, in another list it moves it.
+- An entry whose `sets` and `removes` name the same statement.
+- A statement that is not in the `adds` of exactly one taken entry, or an `adds` id that names no
+  statement.
+- A link (`from`, `keeps`, `needs`, `removes`) to an id that does not exist. The `from` of a
+  property an entry sets may name a principle that the same entry sets.
+- An entry missing from `order.json` or in it twice, an entry placed before something it needs
+  (which also refuses cycles), or an entry that needs a dropped one while not dropped itself.
+- A `built` that is not a real calendar day (`YYYY-MM-DD`), or set on a feature that is not taken,
+  whose needs are not all done, or whose added properties lack an `at`.
+- A `started` that is not a real calendar day, or set on a feature that is not taken, whose needs
+  are not all done, or whose `built` is an earlier day. A `built` needs no `started`.
+- A path of an `at` that is not relative to the top of the repository (absolute, with an empty,
+  `.` or `..` part), or that does not name a regular file there: a directory, a missing file, or a
+  link that leads outside the repository. Without the repository, only the file test is left out,
+  and a note says so.
+- Against the merged plan (`origin/main`, else `HEAD`; only the command checks this, not the
+  offline check of a tree):
+  - an entry whose question, answer, name, description, `replaces`, `sets` or `removes` changed
+    while its verdict stayed;
+  - an entry whose verdict is `take` or `drop` and is not the one the merged plan holds for it
+    (another verdict, none, or no such entry: a verdict typed in, or an entry copied from a decided
+    one). A verdict taken away by hand passes, and so does a plan whose merged plan holds no entry
+    (the remote's old plan, until the first push);
+  - an entry whose file is gone while it is decided: it has a verdict in the merged plan or in an
+    owner's take since the base, or any commit since the base (`origin/main..HEAD`), on any merged
+    branch, gave it a verdict, the owner's or the agents'. A decided entry stays in the plan. Its
+    file may move to another part;
+  - a statement of `words.json`, `principles.json` or a `properties.json` that is not as the
+    owner's takes left it. The check starts from the merged plan's statements. Then, for each
+    commit since the base named `Owner: take <id>`, on any merged branch, parents before children,
+    every statement that commit added, removed, moved to another list, changed in what the owner's
+    yes covers (a word's `word` and `means`, a principle's `says` and `asks`, a property's `says`),
+    or gave to another entry's `adds` takes the state it left it in, compared with its first
+    parent. The plan must hold the result. A word's `not`, a principle's `known_as` and `why`, and
+    a property's `kind`, `from`, `check` and `at` are edited in the list freely.
+
+  Neither applies to an entry whose file holds what the owner ruled on. The evidence is the latest
+  commit since the base, on any merged branch, named `Owner: take <id>` or `Owner: drop <id>`, or
+  `Agents: take <id>` or `Agents: drop <id>` (for a verdict typed in, the one of its kind). The
+  commit's file and its subject agree on who wrote the verdict: `Agents:` with `"by": "agents"`,
+  `Owner:` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
+  the later, whatever their dates. That commit must have written the entry's file, found in it by its id
+  wherever the file was then. The entry's file now, committed or not, must agree with that version
+  on the verdict and on the keys above. A merge, a move, a change of other keys (`adds`,
+  `replaced_by`, `suggest`, as a take of another entry or a suggestion does) or a change that was
+  put back come between without effect; a later ruling replaces an earlier one. The check does not
+  catch `plan take` run without the owner's word, a commit named `Owner: take <id>` or
+  `Agents: take <id>` written by hand, or an owner's commit amended or squashed with another change.
+
+A malformed value is a problem like any other: the check never throws on one.
+
+These are notes, not errors: a property without `from`; a decision with no verdict whose
+`replaces` names a decision already replaced; an entry not done and not dropped that needs a
+replaced decision.
+
+## The modules
+
+| Folder | What |
+|---|---|
+| `model/` | Names, key orders, the canonical form and the statuses. Imports no `node:` module, so the site can use it. |
+| `read/` | Reads `plan/` from a directory or a git ref into one plan object. |
+| `check/` | `checkFiles(files, { exists })` for a tree, `checkChange(files, baseFiles)` against the merged plan, `formatProblem`. |
+| `write/` | `take(files, id)` and `drop(files, id)`: pure functions, files in and changed files out, and `verdictSubject`, the subject of the commit that records a verdict. The Workshop's Take and Drop call them as they are (`website/server/verdicts.mjs`). |
+| `history/` | `readSteps(root)` reads from git the commits that changed an entry, and `entryHistory(steps)` turns them into each entry's changes, and `ownerRuled(steps)` into the ids of the entries that held a verdict with no `by` in any step. `readSteps(root, ref)` reads the history as of `ref` (`HEAD` by default). `readVersions(root, refs, { exclude })` reads every text an entry's file held in any commit reachable from `refs` and not from `exclude`, on merged branches too, or null when the history is not whole, `ownerVerdicts(versions)` the ids of the entries the owner ruled on, against which the agents' verdict is checked, and `decidedVerdicts(versions)` the ids of every entry decided in those commits, whose file must stay. None is a command. `entryHistory` and the names it uses import no `node:` module, so the site can use them. |
+| `cli/` | The command: arguments, the checkout, git. |
+| `bin/plan` | The entry point. |
+
+## The history of an entry
+
+`readSteps(root)` returns `{ steps, shallow }` for the git repository at `root`. It starts at most three git processes, whatever the number of commits, and makes no network call. It never throws: with no repository, no commit or no entry in the history, `steps` is empty.
+
+A step is a commit of the first-parent chain of `HEAD` that changed an entry's file or its notes. A merge is one step, compared with its first parent. `shallow` is true for a shallow clone, and then the oldest step holds the whole plan as added.
+
+`entryHistory(steps)` returns a `Map` from an entry's id to its changes, newest first. An entry is followed by the name of its file (`decisions/<id>.json`, `<part>/decisions/<id>.json` or `<part>/features/<id>.json`), wherever the file is, and its notes are the `<id>.md` beside it. Any other path is ignored.
+
+A change is `{ commit, date, what }`, with `text` or `by` when `what` names them, and `agents: true` when it is `taken` or `dropped` and the verdict has `"by": "agents"`. `commit` is the full hash and `date` the committer date in UTC. `what` lists one or more of these names, in this order, and `WHAT` exports them:
+
+| Name | The step |
+|---|---|
+| `added` | is the first where the entry exists, or where its file comes back after a deletion. It names nothing else. |
+| `moved` | puts the file under another part, or the root. |
+| `text` | changes `asks` or `answer` of a decision, `name` or `what` of a feature. `text` is `{ before: { title, body }, after: { title, body } }`, with `body` null when there is none. |
+| `sets` | changes `sets`, `removes` or `replaces` of an entry with no verdict before and after it. |
+| `needs`, `keeps`, `surfaces`, `suggest` | changes that key. |
+| `notes` | changes the notes, adds them or deletes them. |
+| `taken`, `dropped` | gives the entry that verdict, or the same verdict from another hand: the owner confirming what the agents took or dropped, or the agents writing again over the owner's, is a `taken` or `dropped` too. |
+| `cleared` | takes the verdict `take` or `drop` away. |
+| `replaced` | adds `replaced_by`. `by` is its value. |
+| `started` | adds `started`. |
+| `built` | adds `built`. |
+
+A step that changes none of these gives no change: `adds`, `suggested_in`, the order of keys and white space are not changes, because values are compared as parsed JSON. A step where the entry's file is not a JSON object is skipped for that entry, and the next step is compared with the last version that parsed. A step that deletes the file gives no change.
 
 ---
 

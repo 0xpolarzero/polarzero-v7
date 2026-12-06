@@ -1,13 +1,13 @@
 {
   "repos": [
     {
-      "name": "silo",
-      "nameWithOwner": "amontlabs/silo",
-      "url": "https://github.com/amontlabs/silo",
+      "name": "skerne",
+      "nameWithOwner": "amontlabs/skerne",
+      "url": "https://github.com/amontlabs/skerne",
       "description": "Computers for agents, built on deterministic primitives.",
       "language": "Zig",
       "languageColor": "#ec915c",
-      "stars": 9,
+      "stars": 11,
       "forks": 1
     },
     {
@@ -17,8 +17,8 @@
       "description": "Codex computer use, decoupled from the app, for usage inside any harness.",
       "language": "JavaScript",
       "languageColor": "#f1e05a",
-      "stars": 2613,
-      "forks": 182
+      "stars": 2615,
+      "forks": 183
     },
     {
       "name": "evmstate",

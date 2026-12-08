@@ -1,9 +1,9 @@
 {
   "repos": [
     {
-      "name": "skerne",
-      "nameWithOwner": "amontlabs/skerne",
-      "url": "https://github.com/amontlabs/skerne",
+      "name": "ravine",
+      "nameWithOwner": "amontlabs/ravine",
+      "url": "https://github.com/amontlabs/ravine",
       "description": "Computers for agents, built on deterministic primitives.",
       "language": "Zig",
       "languageColor": "#ec915c",
@@ -17,8 +17,8 @@
       "description": "Codex computer use, decoupled from the app, for usage inside any harness.",
       "language": "JavaScript",
       "languageColor": "#f1e05a",
-      "stars": 2615,
-      "forks": 184
+      "stars": 2622,
+      "forks": 185
     },
     {
       "name": "evmstate",

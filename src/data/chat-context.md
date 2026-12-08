@@ -66,10 +66,10 @@ These links are applied by the website when matching technology/tool names in ti
 
 # Pinned repositories
 
-## skerne
+## ravine
 
-Repository: amontlabs/skerne
-URL: https://github.com/amontlabs/skerne
+Repository: amontlabs/ravine
+URL: https://github.com/amontlabs/ravine
 Description: Computers for agents, built on deterministic primitives.
 Primary language: Zig
 Stars: 11
@@ -81,8 +81,8 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2615
-Forks: 184
+Stars: 2622
+Forks: 185
 
 ## evmstate
 
@@ -660,17 +660,17 @@ MIT. See [LICENSE](LICENSE).
 
 Source: https://github.com/amontlabs/silo
 
-# Skerne
+# Ravine
 
 ### Computers for agents, built on deterministic primitives.
 
-Skerne runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
+Ravine runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
 
-https://github.com/user-attachments/assets/332f1f31-4163-4016-a3d4-4aacdaf499d6
+https://github.com/user-attachments/assets/0bf6ae2b-2675-490a-8985-52c551e2cca6
 
-[Website](https://skerne.dev) · [Workshop](https://skerne.dev/workshop) · [Product overview (2:41)](https://skerne.dev/?watch=overview) · [Technical overview (4:21)](https://skerne.dev/?watch=architecture)
+[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:23)](https://ravine.amontlabs.com/?watch=architecture)
 
-## Why Skerne exists
+## Why Ravine exists
 
 Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the environment the agent controls.
 
@@ -683,19 +683,19 @@ Agents are non-deterministic by nature, yet most agent tooling tries to control 
 | | Probabilistic (guesses) | Deterministic (exact rules and facts) |
 |---|---|---|
 | **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local command allowlists |
-| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Skerne**: isolated computers with untamperable, deterministic primitives outside |
+| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Ravine**: isolated computers with untamperable, deterministic primitives outside |
 
-Skerne moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Skerne sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
+Ravine moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Ravine sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
 
-Just as cryptographic primitives replaced self-reported trust with independent verification, Skerne gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Skerne saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
+Just as cryptographic primitives replaced self-reported trust with independent verification, Ravine gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Ravine saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
 
 ## The primitives
 
-1. **Isolated macOS and Linux computers.** Skerne runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Skerne off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
-2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Skerne intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
-3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Skerne's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
-4. **Whole-computer rewind and instant forks.** Skerne takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
-5. **Small composable core, isolated extensions.** Skerne's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
+1. **Isolated macOS and Linux computers.** Ravine runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Ravine off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
+2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Ravine intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
+3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Ravine's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
+4. **Whole-computer rewind and instant forks.** Ravine takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
+5. **Small composable core, isolated extensions.** Ravine's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
 
 Example extensions built on these primitives:
 
@@ -704,21 +704,21 @@ Example extensions built on these primitives:
 - **Deploy and transaction guards** hold irreversible deploys or transactions at the boundary, simulate or dry-run them outside or in a disposable fork, and wait for your approval.
 - **Spend budgets and package-age rules** price recorded model calls or hold new packages at the registry edge.
 
-Skerne is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
+Ravine is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
 
 ## Architecture and verification
 
-https://github.com/user-attachments/assets/418f7b13-f3b1-4def-bb93-238fc55a29d6
+https://github.com/user-attachments/assets/0d387720-795c-4daf-9f7f-a6de843104e2
 
 Assume prompt injection or a hostile install script gets root inside a computer. Reading `.env` returns a placeholder instead of your key. Probing your host or local network is refused. A deploy call holds at the boundary while other work keeps going. If it wipes the project folder, you rewind to a checkpoint.
 
 Three separate processes enforce that boundary:
 
-1. **The virtual machine** runs Linux (patched `libkrun` with Skerne's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
-2. **One dedicated helper per computer** (`skerne-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
-3. **One core engine** (`skerne-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Skerne.app`) and the `skerne` CLI talk only to the engine over an authenticated protocol.
+1. **The virtual machine** runs Linux (patched `libkrun` with Ravine's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
+2. **One dedicated helper per computer** (`ravine-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
+3. **One core engine** (`ravine-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Ravine.app`) and the `ravine` CLI talk only to the engine over an authenticated protocol.
 
-Every network packet crosses the helper's userspace stack. Even in open mode, Skerne resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Skerne handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Skerne opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
+Every network packet crosses the helper's userspace stack. Even in open mode, Ravine resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Ravine handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Ravine opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
 
 Every boundary fails closed. A broken helper stops only its computer, certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and a timed-out hold denies.
 
@@ -732,29 +732,29 @@ Verification is built alongside the code:
 
 | Path | Holds |
 |---|---|
-| [`engine/`](engine/) | Zig core engine (`skerne-engine`), per-computer helper (`skerne-helper`), `skerne` CLI, C client library, fault simulators, and tests |
-| [`app/`](app/README.md) | Native Swift Mac app (`Skerne.app`), tracing, and UI test scripts |
+| [`engine/`](engine/) | Zig core engine (`ravine-engine`), per-computer helper (`ravine-helper`), `ravine` CLI, C client library, fault simulators, and tests |
+| [`app/`](app/README.md) | Native Swift Mac app (`Ravine.app`), tracing, and UI test scripts |
 | [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel config and patches, patched `libkrun`, patched `gvproxy`, and base image scripts |
-| [`plan/`](plan/README.md) | Public design of Skerne, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
-| [`website/`](website/README.md) | Public site at [skerne.dev](https://skerne.dev), the narrated walkthroughs, and [the Workshop](https://skerne.dev/workshop) |
+| [`plan/`](plan/README.md) | Public design of Ravine, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
+| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), the narrated walkthroughs, and [the Workshop](https://ravine.amontlabs.com/workshop) |
 | [`tools/`](tools/) | The `plan` CLI, Workshop GitHub tooling, TLC wrapper, and repository checks |
 | [`research/`](research/README.md) | Dated engineering reports, audits, and prototypes cited by the plan |
 
 ## Status
 
-Skerne is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
+Ravine is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
 
-Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://skerne.dev/workshop) ([Map](https://skerne.dev/workshop#map), [Features](https://skerne.dev/workshop#features), [Technical & Guarantees](https://skerne.dev/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
+Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://ravine.amontlabs.com/workshop) ([Map](https://ravine.amontlabs.com/workshop#map), [Features](https://ravine.amontlabs.com/workshop#features), [Technical & Guarantees](https://ravine.amontlabs.com/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
 
 The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
 
 ## Security
 
-Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/skerne/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
+Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/ravine/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
 
 ## License
 
-Skerne is [MIT licensed](LICENSE).
+Ravine is [MIT licensed](LICENSE).
 
 ### Inlined linked README: `research/`
 
@@ -765,7 +765,7 @@ Source: https://github.com/amontlabs/silo/blob/main/research/README.md
 The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
 while polarzero was away. Each folder is one subject, dated, with a README that says what was
 found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
-product: nothing here is built into Silo, and a report is not edited after its date.
+product: nothing here is built into Ravine, and a report is not edited after its date.
 
 Read a report only when a note of the plan cites it. Three things to know before trusting one:
 
@@ -875,7 +875,7 @@ Read a report only when a note of the plan cites it. Three things to know before
 | [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
 | [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
 | [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
-| [`2026-11-30-silo-kernel-benchmark/`](2026-11-30-silo-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
+| [`2026-11-30-ravine-kernel-benchmark/`](2026-11-30-ravine-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
 | [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
 | [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
 | [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
@@ -935,25 +935,25 @@ Source: https://github.com/amontlabs/silo/blob/main/app/README.md
 
 # The Mac app
 
-This folder holds `Skerne.app`, the Mac app, and the scripts that build it, run it with tracing on
+This folder holds `Ravine.app`, the Mac app, and the scripts that build it, run it with tracing on
 and let an agent drive it.
 
 ## What is here
 
 | Where | Holds |
 |---|---|
-| `Sources/CSkerneClient` | The C interface to the engine's client library, `libskerne_client.a` |
-| `Sources/SkerneClient` | The Swift client that talks to the engine through that library |
-| `Sources/SkerneAppCore` | The store, the view models and `AppTracer` |
-| `Sources/SkerneAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
-| `Sources/SkerneApp` | The `@main` entry point, which only starts the app |
-| `Scripts/build-engine-lib.sh` | Builds the engine's library and `skerne-engine` into `app/.zig-out` |
-| `Scripts/bundle-app.sh` | Builds `app/.build/Skerne.app` |
-| `Scripts/launch-traced.sh` | Starts `Skerne.app` with tracing on and data of its own |
-| `Tests/SkerneClientTests` | Tests of the Swift client |
-| `Tests/SkerneAppTests` | Tests of the store and the view models |
-| `Tests/SkerneE2ETests` | Tests that run the app's client against a real engine program |
-| `Tests/SkerneTestSupport` | Helpers the test targets share |
+| `Sources/CRavineClient` | The C interface to the engine's client library, `libravine_client.a` |
+| `Sources/RavineClient` | The Swift client that talks to the engine through that library |
+| `Sources/RavineAppCore` | The store, the view models and `AppTracer` |
+| `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
+| `Sources/RavineApp` | The `@main` entry point, which only starts the app |
+| `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
+| `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` |
+| `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
+| `Tests/RavineClientTests` | Tests of the Swift client |
+| `Tests/RavineAppTests` | Tests of the store and the view models |
+| `Tests/RavineE2ETests` | Tests that run the app's client against a real engine program |
+| `Tests/RavineTestSupport` | Helpers the test targets share |
 
 ## Build and test
 
@@ -961,8 +961,8 @@ and let an agent drive it.
 app/Scripts/bundle-app.sh debug
 ```
 
-This builds `app/.build/Skerne.app`. It is signed ad hoc, and its bundle identifier is
-`com.amontlabs.skerne`.
+This builds `app/.build/Ravine.app`. It is signed ad hoc, and its bundle identifier is
+`com.amontlabs.ravine`.
 
 On a fresh checkout, `swift test` needs the engine's library first:
 
@@ -970,7 +970,7 @@ On a fresh checkout, `swift test` needs the engine's library first:
 app/Scripts/build-engine-lib.sh
 ```
 
-`SkerneE2ETests` also needs the mock engine, `skerne-e2e-engine`:
+`RavineE2ETests` also needs the mock engine, `ravine-e2e-engine`:
 
 ```sh
 (cd engine && zig build e2e-engine --prefix ../app/.zig-out)
@@ -980,7 +980,7 @@ Then:
 
 ```sh
 (cd app && swift test)
-(cd app && swift test --filter SkerneAppTests)
+(cd app && swift test --filter RavineAppTests)
 ```
 
 The second command runs one test target.
@@ -988,14 +988,14 @@ The second command runs one test target.
 ## Tracing
 
 `AppTracer` records what the app does with its input, focus, panels and store. It is off, and
-does no work, until `SKERNE_TRACE` turns it on. `SKERNE_TRACE` takes one of these values:
+does no work, until `RAVINE_TRACE` turns it on. `RAVINE_TRACE` takes one of these values:
 
 | Value | What it does |
 |---|---|
 | `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
 | `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
 | `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
-| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `SKERNE_TRACE=focus,panel` |
+| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `RAVINE_TRACE=focus,panel` |
 
 Any other value turns tracing off.
 
@@ -1003,20 +1003,20 @@ These variables set where and how much it writes:
 
 | Variable | What it sets | Default |
 |---|---|---|
-| `SKERNE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
-| `SKERNE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
-| `SKERNE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
-| `SKERNE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+| `RAVINE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
+| `RAVINE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
+| `RAVINE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
+| `RAVINE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
 
-The app opens `SKERNE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
+The app opens `RAVINE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
 mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
 file that the group or other users can read. A refused file is reported as `writeFailed` in the
 trace, and the app keeps running.
 
 `kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
-while `SKERNE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
-signal ends the app as it does any macOS program. The state goes to `SKERNE_TRACE_FILE`, or to
-standard error when `SKERNE_TRACE_FILE` is not set, as with `SKERNE_TRACE=debug`. The app writes at
+while `RAVINE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
+signal ends the app as it does any macOS program. The state goes to `RAVINE_TRACE_FILE`, or to
+standard error when `RAVINE_TRACE_FILE` is not set, as with `RAVINE_TRACE=debug`. The app writes at
 most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
 its first responder, a summary of its view tree, the shell's panels and the frames of the top
 bar's controls, the store, and the ring buffer.
@@ -1053,25 +1053,25 @@ with what is typed.
 app/Scripts/launch-traced.sh --build --engine mock --trace full
 ```
 
-This builds the app and `skerne-e2e-engine`, starts the engine with a mock driver, then starts the
-app with `SKERNE_TRACE=full`. Both use a new data folder, so the owner's computers are never
+This builds the app and `ravine-e2e-engine`, starts the engine with a mock driver, then starts the
+app with `RAVINE_TRACE=full`. Both use a new data folder, so the owner's computers are never
 touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
 outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
 
 ```text
 app_pid=28320
 engine_pid=28315
-bundle_id=com.amontlabs.skerne
-app_bundle=/path/to/repo/app/.build/Skerne.app
-run_dir=/private/tmp/skerne-traced-UDZWeN
-data_dir=/private/tmp/skerne-traced-UDZWeN/d
+bundle_id=com.amontlabs.ravine
+app_bundle=/path/to/repo/app/.build/Ravine.app
+run_dir=/private/tmp/ravine-traced-UDZWeN
+data_dir=/private/tmp/ravine-traced-UDZWeN/d
 trace_mode=full
-trace_file=/private/tmp/skerne-traced-UDZWeN/trace.jsonl
-app_log=/private/tmp/skerne-traced-UDZWeN/app.log
-engine_log=/private/tmp/skerne-traced-UDZWeN/engine.log
+trace_file=/private/tmp/ravine-traced-UDZWeN/trace.jsonl
+app_log=/private/tmp/ravine-traced-UDZWeN/app.log
+engine_log=/private/tmp/ravine-traced-UDZWeN/engine.log
 dump_cmd=kill -USR1 28320
 stop_cmd=kill 28320 28315
-cleanup_cmd=rm -rf /private/tmp/skerne-traced-UDZWeN
+cleanup_cmd=rm -rf /private/tmp/ravine-traced-UDZWeN
 ```
 
 The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
@@ -1079,12 +1079,12 @@ run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the 
 until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
 the trace can still be read.
 
-The script starts `Skerne.app/Contents/MacOS/Skerne` itself, not through `open`, so the app keeps
+The script starts `Ravine.app/Contents/MacOS/Ravine` itself, not through `open`, so the app keeps
 the environment and the pid the script gives it. Run it from a shell that may start desktop
 apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
 cannot start it.
 
-`--engine local` starts the real `skerne-engine` instead. With `--engine none`, the default, the
+`--engine local` starts the real `ravine-engine` instead. With `--engine none`, the default, the
 app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
 names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
 fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
@@ -1092,8 +1092,8 @@ data or a folder in it, with any engine, nor a symbolic link to a folder that do
 nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
 file in the owner's data, even with `--live-data`.
 
-`--live-data` uses the owner's own data: `$SKERNE_DATA` when it is set, else
-`~/Library/Application Support/Skerne`. It is the only way to the owner's data. Pass it only when
+`--live-data` uses the owner's own data: `$RAVINE_DATA` when it is set, else
+`~/Library/Application Support/Ravine`. It is the only way to the owner's data. Pass it only when
 the owner asks. The script refuses `--engine mock` with `--live-data`.
 
 The script finds the owner's data as the disk does, even before the folder exists: through a
@@ -1101,33 +1101,33 @@ link, a name in another case or another Unicode form, or `/System/Volumes/Data`.
 folder under the home the system knows for the user as well as the one under `$HOME`, which may
 name another folder.
 
-`--trace` takes the values of `SKERNE_TRACE` above, and the script refuses any other word. With
+`--trace` takes the values of `RAVINE_TRACE` above, and the script refuses any other word. With
 `--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
 
 `app/Scripts/launch-traced.sh --help` lists every option.
 
 ## Driving the app with LCU
 
-Agents drive `Skerne.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
+Agents drive `Ravine.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
 `gui` role, from `atelier agents`.
 
-LCU controls an app only once the owner allows it. Once `app/.build/Skerne.app` is built, the owner
+LCU controls an app only once the owner allows it. Once `app/.build/Ravine.app` is built, the owner
 allows it once by passing the bundle path:
 
 ```sh
-~/.local/share/lcu/current/bin/lcu apps allow app/.build/Skerne.app
+~/.local/share/lcu/current/bin/lcu apps allow app/.build/Ravine.app
 ```
 
-Pass the `.app` path rather than `com.amontlabs.skerne`: LCU treats any argument ending in `.app` as a
-bundle path, so `com.amontlabs.skerne` fails unless a folder with that name exists. The command reads
-`com.amontlabs.skerne` from `Contents/Info.plist` and asks for Touch ID or the login password.
-`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.skerne` takes the permission back.
+Pass the `.app` path rather than `com.amontlabs.ravine`: LCU treats any argument ending in `.app` as a
+bundle path, so `com.amontlabs.ravine` fails unless a folder with that name exists. The command reads
+`com.amontlabs.ravine` from `Contents/Info.plist` and asks for Touch ID or the login password.
+`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.ravine` takes the permission back.
 
 An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
 throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
 
 To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
-(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Skerne.app` with `com.amontlabs.skerne`,
+(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Ravine.app` with `com.amontlabs.ravine`,
 making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
 `app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
 against the default data folder.
@@ -1136,33 +1136,33 @@ LCU finds the app's controls by their accessibility identifiers:
 
 | Identifier | Control |
 |---|---|
-| `skerne.topBar` | The top bar |
-| `skerne.topBar.overview` | The top bar's overview button |
-| `skerne.topBar.newComputer` | The top bar's new computer button |
-| `skerne.topBar.secrets` | The top bar's secrets button |
-| `skerne.topBar.jumpTo` | The top bar's jump to button |
-| `skerne.topBar.connection` | The top bar's connection status |
-| `skerne.topBar.others` | The top bar's button for the other computers |
-| `skerne.topBar.switcher` | The top bar's computer switcher button |
-| `skerne.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
-| `skerne.panel.secrets` | The secrets panel |
-| `skerne.panel.secrets.add` | The secrets panel's add button |
-| `skerne.panel.secrets.close` | The secrets panel's close button |
-| `skerne.panel.secrets.nameField` | The new secret's name field |
-| `skerne.panel.secrets.valueField` | The new secret's value field |
-| `skerne.panel.secrets.hostsField` | The new secret's hosts field |
-| `skerne.panel.secrets.cancelAdd` | The button that cancels adding a secret |
-| `skerne.panel.secrets.submitAdd` | The button that adds the secret |
-| `skerne.panel.newComputer` | The new computer panel |
-| `skerne.panel.newComputer.close` | The new computer panel's close button |
-| `skerne.panel.newComputer.nameField` | The new computer's name field |
-| `skerne.panel.newComputer.cancel` | The new computer panel's cancel button |
-| `skerne.panel.newComputer.create` | The new computer panel's create button |
-| `skerne.panel.jumpTo` | The jump to panel |
-| `skerne.panel.jumpTo.field` | The jump to panel's search field |
-| `skerne.switcher.list` | The list of the computer switcher |
-| `skerne.toast.overlay` | The layer that shows toasts |
-| `skerne.menuBar.deck` | The deck in the menu bar |
+| `ravine.topBar` | The top bar |
+| `ravine.topBar.overview` | The top bar's overview button |
+| `ravine.topBar.newComputer` | The top bar's new computer button |
+| `ravine.topBar.secrets` | The top bar's secrets button |
+| `ravine.topBar.jumpTo` | The top bar's jump to button |
+| `ravine.topBar.connection` | The top bar's connection status |
+| `ravine.topBar.others` | The top bar's button for the other computers |
+| `ravine.topBar.switcher` | The top bar's computer switcher button |
+| `ravine.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
+| `ravine.panel.secrets` | The secrets panel |
+| `ravine.panel.secrets.add` | The secrets panel's add button |
+| `ravine.panel.secrets.close` | The secrets panel's close button |
+| `ravine.panel.secrets.nameField` | The new secret's name field |
+| `ravine.panel.secrets.valueField` | The new secret's value field |
+| `ravine.panel.secrets.hostsField` | The new secret's hosts field |
+| `ravine.panel.secrets.cancelAdd` | The button that cancels adding a secret |
+| `ravine.panel.secrets.submitAdd` | The button that adds the secret |
+| `ravine.panel.newComputer` | The new computer panel |
+| `ravine.panel.newComputer.close` | The new computer panel's close button |
+| `ravine.panel.newComputer.nameField` | The new computer's name field |
+| `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
+| `ravine.panel.newComputer.create` | The new computer panel's create button |
+| `ravine.panel.jumpTo` | The jump to panel |
+| `ravine.panel.jumpTo.field` | The jump to panel's search field |
+| `ravine.switcher.list` | The list of the computer switcher |
+| `ravine.toast.overlay` | The layer that shows toasts |
+| `ravine.menuBar.deck` | The deck in the menu bar |
 
 The backdrop behind an open panel has no identifier: it is hidden from accessibility.
 
@@ -1180,7 +1180,7 @@ not get the same events from it. So a bug of this kind is reproduced only in the
 Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
 not send it events with `NSApp.sendEvent` either.
 
-Stop and ask the owner when LCU is missing or not allowed for `Skerne.app`. Do the same when the
+Stop and ask the owner when LCU is missing or not allowed for `Ravine.app`. Do the same when the
 bug does not show after two or three tries in the real app. Give the owner the command to run on
 their screen:
 
@@ -1210,11 +1210,11 @@ kernel refuse raw writes to the mounted block device.
 
 Source: https://github.com/amontlabs/silo/blob/main/vm/kernel/README.md
 
-# Skerne's arm64 Linux kernel
+# Ravine's arm64 Linux kernel
 
 Run `./build.sh WORKDIR` on arm64 Linux with a kernel build toolchain, curl, patch and xz.
 The script checks the Linux 6.12.119 archive by SHA-256, applies `patches/` in numeric
-order, and merges `skerne-arm64.config` over arm64 defconfig. It checks the resolved
+order, and merges `ravine-arm64.config` over arm64 defconfig. It checks the resolved
 configuration before building `WORKDIR/Image` and saving `WORKDIR/config`.
 
 Boot the image with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
@@ -1234,7 +1234,7 @@ Source: https://github.com/amontlabs/silo/blob/main/vm/libkrun/README.md
 
 libkrun is the virtual machine monitor of a Linux computer on a Mac: it runs the guest kernel on
 Hypervisor.framework and gives it its disk, its network link, its consoles and its vsock
-connections to the Mac. Skerne runs [libkrun](https://github.com/libkrun/libkrun) with the patches
+connections to the Mac. Ravine runs [libkrun](https://github.com/libkrun/libkrun) with the patches
 here.
 
 ## Base
@@ -1343,7 +1343,7 @@ Source: https://github.com/amontlabs/silo/blob/main/vm/gvproxy/README.md
 # gvproxy
 
 gvproxy is the network of a Linux computer on a Mac: one gvproxy per computer, holding the
-computer's virtual network, its DNS server and the connections it opens on the Mac. Skerne runs
+computer's virtual network, its DNS server and the connections it opens on the Mac. Ravine runs
 [gvisor-tap-vsock](https://github.com/containers/gvisor-tap-vsock) with the patches here.
 
 ## Base
@@ -1370,7 +1370,7 @@ leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
 | 0007 | `-outbound-deny`: addresses, CIDRs, `private`, `host`, `host-networks`, `all` |
 | 0008 | An embedder may open the Mac side of TCP connections itself |
 | 0009 | `-outbound-handoff`: every TCP connection goes to a unix socket after a PROXY v2 header; UDP and ICMP are dropped |
-| 0010 | `-sealed` and `-closed`, the two shorthands Skerne uses |
+| 0010 | `-sealed` and `-closed`, the two shorthands Ravine uses |
 | 0011 | `-listen-vfkit fd://N`: the link is a datagram socket the parent hands over |
 | 0012 | The link socket is connected to the VMM's address once known |
 | 0013 | 8 MiB buffers on the stream and hand-off sockets |
@@ -1402,12 +1402,12 @@ running gvproxy on a real socketpair.
   table would send by another interface is also refused before its socket is opened. Binding does
   not change what the Mac delivers to itself (`127.0.0.1`, its own addresses): the deny list
   covers those.
-- **Skerne's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
+- **Ravine's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
   names, or `none`. The Mac's resolver would send `.local` names to the local network, a VPN's
   domains to the VPN's resolver and PTR queries to the router.
 - **No IPv4 fragments.** The stack reassembles fragments, and a SYN cut after 8 bytes of its TCP
   header is dialled while a reader of single frames sees no connection. Every IPv4 fragment is
-  dropped before the stack. At the MTU Skerne sets (65,520) a computer needs none.
+  dropped before the stack. At the MTU Ravine sets (65,520) a computer needs none.
 - **Link from a descriptor only.** `-listen-vfkit unixgram://PATH` is refused: gvproxy would take
   the first process to send to the path as the computer's link.
 
@@ -1441,7 +1441,7 @@ Mac among them. The hand-off listener sizes its own end of each connection.
 
 The route lookup and socket binding of `-sealed` as a standalone Go package: the series'
 `pkg/outbound/egress_darwin.go` and `egress_other.go` under the package name `egress`
-(`verify-patches.sh` checks they match). Skerne's boundary, which dials the handed-off TCP
+(`verify-patches.sh` checks they match). Ravine's boundary, which dials the handed-off TCP
 connections, binds its sockets with the same `BindToDefault`.
 
 ```
@@ -1458,7 +1458,7 @@ Source: https://github.com/amontlabs/silo/blob/main/plan/README.md
 
 # The plan
 
-The plan is the design of Skerne, kept as small files: its vocabulary, what must always be true of
+The plan is the design of Ravine, kept as small files: its vocabulary, what must always be true of
 it, the questions about it, and the features to build. The Workshop shows these files on the
 site. The owner says yes or no to each question and each feature in a conversation, where the
 agent writes the answer with `plan take` or `plan drop`.
@@ -1470,7 +1470,7 @@ is next, and `plan show <id>` prints one item with everything that applies to it
 
 ```
 plan/
-  PRODUCT.md            what Skerne is for, and what is true of every part of it
+  PRODUCT.md            what Ravine is for, and what is true of every part of it
   words.json            the words
   principles.json       the principles
   properties.json       the properties of the whole product
@@ -1491,8 +1491,8 @@ plan/
 | File | One item is | Example |
 |---|---|---|
 | `words.json` | a word: the one name of a concept, and what it means | `main` means "One long-lived computer where your agents work." |
-| `principles.json` | a principle: a sentence that every addition to Skerne must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
-| `properties.json` | a property: a sentence that is always true of Skerne, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
+| `principles.json` | a principle: a sentence that every addition to Ravine must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
+| `properties.json` | a property: a sentence that is always true of Ravine, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
 
 A list holds only what the owner said yes to, and all of it is in force. Nothing in a list is a
 draft.
@@ -1503,15 +1503,15 @@ The tool and the rest of this page call an item of a list a **statement**.
 
 | Kind | One is | Example |
 |---|---|---|
-| Decision | one question about Skerne, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
-| Feature | one thing Skerne does, to build | `linux-desktop`: "A desktop in Linux computers." |
+| Decision | one question about Ravine, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
+| Feature | one thing Ravine does, to build | `linux-desktop`: "A desktop in Linux computers." |
 
 Each decision and each feature is one file, named by its id. The tool and the rest of this page
 call either one an **entry**. An entry may have notes beside it, in `<id>.md`. They are plain
 prose: where the entry comes from, the options, what was found, and the owner's own words. Each
 part of the notes says whether it is the owner's or an agent's. A part that does not say is an
 agent's. The Workshop shows the notes to every visitor, so they name the owner by GitHub name,
-polarzero, and never write "the owner". "You" in them is the user of Skerne, never the owner.
+polarzero, and never write "the owner". "You" in them is the user of Ravine, never the owner.
 
 The notes of an entry the owner has yet to decide start with a section `## The choice`. It gives
 one real case, the options with what each costs, and the option recommended. The recommended
@@ -1576,7 +1576,7 @@ verdict sets it. The word then has the meaning that decision gives it.
 | `drop` | `plan drop <id>` | No to what the entry showed. A no does not say what should be true instead. The entry stays in its file, and the tool skips it. |
 
 - A verdict is written only by these two commands, and only when the owner said so. The one exception is an
-  entry about how Skerne is built: agents decide those, as `owners-part-on-engine` says, and write
+  entry about how Ravine is built: agents decide those, as `owners-part-on-engine` says, and write
   the verdict with `plan take <id> --by agents` or `plan drop <id> --by agents`. The entry then
   holds `"by": "agents"` beside its verdict, and the commit is named `Agents: take <id>` or
   `Agents: drop <id>`. Only agents use `--by agents`, and only for such an entry.
@@ -1740,7 +1740,7 @@ These keys hold ids of other items, or paths. The check refuses an id that does 
 | `adds` | a taken decision or feature | statements | The statements in force that its take wrote into the lists. |
 | `keeps` | a feature | properties | The properties it must not break. |
 | `from` | a property | one principle | The principle the property follows from. The check notes a property that has none. |
-| `at` | a property | paths of files | The files of its checks, once they exist. Skerne promises a property in public only when its checks pass. |
+| `at` | a property | paths of files | The files of its checks, once they exist. Ravine promises a property in public only when its checks pass. |
 
 ### States
 
@@ -1778,22 +1778,22 @@ Building, or Planned; guarantees show as Validated or Not yet; and decisions sho
 
 Source: https://github.com/amontlabs/silo/blob/main/website/README.md
 
-# Skerne website
+# Ravine website
 
-The public site at [skerne.dev](https://skerne.dev), built with Vite. It has two pages:
+The public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), built with Vite. It has two pages:
 
-- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:41, `Technical overview` 4:21); then today vs. with Skerne side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:40, `Technical overview` 4:23); then today vs. with Ravine side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
   - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [skerne.dev/workshop](https://skerne.dev/workshop): public showcase of Skerne's architecture, capabilities, technical guarantees, and community proposals across two views:
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): public showcase of Ravine's architecture, capabilities, technical guarantees, and community proposals across two views:
   1. **Product**: live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×620` desktop layout and a `680×620` compact mobile layout) paired with an attached 7-area rail (`01 Computers`, `02 Record`, `03 Rules & secrets`, `04 Checkpoints & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`); below it sits the searchable Capabilities grid (`All`, `Built`, `Proposed`) with focused area drill-down and community feature proposals (`workshop:suggestion`).
   2. **Technical**: the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to verification files on GitHub, and searchable Decisions & technical proposals (`Open`, `Decided`, `Proposed` via `workshop:technical`).
   Anyone signed in with GitHub can upvote, comment on any feature, decision, or proposal, and submit feature or technical proposals via `+ Propose`. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
-Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Fault Interlock mark).
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Overhang r mark).
 
-Colours carry one meaning each, in both themes: Signal Vermilion (`--accent`) is Skerne and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
+Colours carry one meaning each, in both themes: Clay (`--accent`) is Ravine and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
 
 ## Run locally
 
@@ -1838,8 +1838,8 @@ Shareable URL hashes (`routes.ts`):
 
 ## Storage & API
 
-GitHub issues of `amontlabs/skerne` are the Workshop's only storage:
-- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- skerne-entry: <id> -->`.
+GitHub issues of `amontlabs/ravine` are the Workshop's only storage:
+- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- ravine-entry: <id> -->`.
 - `workshop:suggestion` — feature proposal opened by a signed-in visitor.
 - `workshop:technical` — technical proposal opened by a signed-in visitor.
 
@@ -1890,12 +1890,12 @@ npm --prefix website run build:vercel   # static site + API function in .vercel/
 
 ## The GitHub App
 
-Create a public GitHub App ("Skerne Workshop") with callback `https://skerne.dev/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
+Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.amontlabs.com/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
 - **Issues**: Read and write
 - **Metadata**: Read-only
 - Nothing else (`Contents` write is not needed).
 
-Install it only on `amontlabs/skerne`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
+Install it only on `amontlabs/ravine`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
 
 ## Environment variables
 
@@ -1908,8 +1908,8 @@ Set in Vercel (**Production** only, marked Sensitive):
 | `WORKSHOP_CLIENT_SECRET` | App client secret. |
 | `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
 | `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
-| `WORKSHOP_REPO` | Optional, default `amontlabs/skerne`. |
-| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://skerne.dev`. |
+| `WORKSHOP_REPO` | Optional, default `amontlabs/ravine`. |
+| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.amontlabs.com`. |
 
 ## Security properties
 
@@ -1925,7 +1925,7 @@ Source: https://github.com/amontlabs/silo/blob/main/tools/workshop/README.md
 # tools/workshop
 
 The Workshop's GitHub side: the GitHub App that signs people in and holds the conversation as
-issues of `amontlabs/skerne`, its credentials, and the model of the labels and markers on those
+issues of `amontlabs/ravine`, its credentials, and the model of the labels and markers on those
 issues. Node 26, no dependency. `npm test` runs the tests, which use a fake
 GitHub (`test/fake-github.js`) and a fake Keychain, never the real GitHub or the real Keychain.
 
@@ -1957,16 +1957,16 @@ others.
 ## The App
 
 `workshop setup` opens a page on `127.0.0.1` (it answers no other Host) that posts the manifest to
-GitHub: "Skerne Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
+GitHub: "Ravine Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
 `<site>/api/workshop/callback`. The owner clicks "Create GitHub App", then "Install" on
-`amontlabs/skerne` only. The command writes the environment variables Vercel needs to
-`~/.local/state/skerne-workshop/vercel.env` (0600) first, then the App id, client id, client secret
-and private key to the Keychain (service `skerne-workshop`, through `security -i` on stdin). It never
+`amontlabs/ravine` only. The command writes the environment variables Vercel needs to
+`~/.local/state/ravine-workshop/vercel.env` (0600) first, then the App id, client id, client secret
+and private key to the Keychain (service `ravine-workshop`, through `security -i` on stdin). It never
 registers a second App by accident; `--replace` registers a new one. The App never requests
 `Contents: write` and never commits to the repository.
 
 Credentials are looked up in the environment, then the Keychain (a locked one stops the command),
-then `~/.config/skerne-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
+then `~/.config/ravine-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
 `WORKSHOP_REPO` override the API and the repository. No credential, token or key is ever printed
 or logged.
 
@@ -1975,7 +1975,7 @@ or logged.
 Three labels: `workshop:suggestion` on a person's feature proposal, `workshop:technical` on a
 person's technical proposal, and `workshop:entry` on an entry's thread, the issue the bot opens at
 the first comment or 👍 on one entry of the plan. Label names read from GitHub are compared
-ignoring capitalisation. An entry's issue ends with `<!-- skerne-entry: <id> -->` (legacy `<!-- silo-entry: <id> -->` is also read). When several
+ignoring capitalisation. An entry's issue ends with `<!-- ravine-entry: <id> -->`. When several
 issues name one entry, the lowest number is its thread (`issuesByEntry` in `model/markers.js`).
 
 ## Modules
@@ -2001,7 +2001,7 @@ Source: https://github.com/amontlabs/silo/blob/main/tools/plan/README.md
 
 # tools/plan
 
-`bin/plan` reads the plan of Skerne in [`plan/`](../../plan/), checks it, and records the owner's
+`bin/plan` reads the plan of Ravine in [`plan/`](../../plan/), checks it, and records the owner's
 verdicts. The plan itself, its files, its keys and its statuses, is described in
 [`plan/README.md`](../../plan/README.md); this page does not repeat it.
 
@@ -2227,7 +2227,7 @@ claude plugin install lcu@lcu
 
 - **Desktop apps:** read windows, click, type, and take screenshots.
 - **Chrome, when enabled:** read and control tabs through the official extension, with site approval.
-- **In your harness:** adapters are available for Pi, Codex CLI, and Claude Code, with experimental Oh My Pi, Hermes, DeepSeek Harness, Junie, Antigravity and [Grok CLI on macOS](docs/ADAPTERS.md#grok-cli) integrations. With Junie (and Antigravity CLI, which currently cancels MCP elicitation), app approvals are permanent until revoked: when the host cannot show LCU's per-app prompt, the model is told to run `lcu apps allow <App>` itself and each approval lasts until `lcu apps revoke <App>`. See [setup and verification limits](docs/ADAPTERS.md).
+- **In your harness:** adapters are available for Pi, Codex CLI, and Claude Code, with experimental Oh My Pi, Hermes, DeepSeek Harness, Junie, Antigravity, Devin and [Grok CLI on macOS](docs/ADAPTERS.md#grok-cli) integrations. With Junie and Antigravity CLI (which do not show MCP elicitation prompts) and Devin CLI (whose direct `devin acp` mode declined them without showing a prompt; its interactive TUI is untested), app approvals are permanent until revoked: when the host cannot show LCU's per-app prompt, the model is told to run `lcu apps allow <App>` itself and each approval lasts until `lcu apps revoke <App>`. See [setup and verification limits](docs/ADAPTERS.md).
 - **Any other MCP client:** register `lcu mcp` as a stdio server (for example in Amp). It shows app approvals through MCP form elicitation, or, on macOS, tells the agent to run `lcu apps allow <App>` when the client cannot. See [Other MCP clients](docs/INSTALLATION.md#other-mcp-clients).
 
 ## Approve apps from Claude, natively
@@ -3830,6 +3830,7 @@ The public documentation site is live at **[guillotine.tevm.sh](https://guilloti
 
 | I want to... | Go to |
 |--------------|-------|
+| Use the native CLI, TOON output, agent skills and stdio MCP | [CLI and MCP](./src/pages/guides/cli-and-mcp.mdx) |
 | Browse the full docs site | [guillotine.tevm.sh](https://guillotine.tevm.sh) (`docs/src/pages/`) |
 | Read testing, fuzzing, E2E & formal verification docs | [src/pages/guides/testing-and-verification.mdx](./src/pages/guides/testing-and-verification.mdx) |
 | Read full memory safety audit & CI-enforced allocation registry | [MEMORY.md](../MEMORY.md) · [src/pages/guides/memory-safety.mdx](./src/pages/guides/memory-safety.mdx) |
@@ -3843,6 +3844,7 @@ The public documentation site is live at **[guillotine.tevm.sh](https://guilloti
 | Run full transactions, system calls, and state roots | [src/pages/guides/transactions-and-state-root.mdx](./src/pages/guides/transactions-and-state-root.mdx) |
 | Use Post-Quantum crypto, EIP-8141 Frame Transactions & Hegotá | [src/pages/guides/post-quantum.mdx](./src/pages/guides/post-quantum.mdx) |
 | Run deterministic Block-STM parallel blocks | [src/pages/guides/parallel-execution.mdx](./src/pages/guides/parallel-execution.mdx) · [performance/PARALLEL-BLOCK-EXECUTION.md](./performance/PARALLEL-BLOCK-EXECUTION.md) |
+| Run Foundry fuzz & invariant tests on Guillotine; use `guillotine-rs` and the C ABI from Rust and Reth | [src/pages/guides/foundry-and-reth.mdx](./src/pages/guides/foundry-and-reth.mdx) · [tools/foundry-accel/README.md](../tools/foundry-accel/README.md) |
 | Use Base (Bedrock–Denim), OP Stack, and Arbitrum Layer 2 rules | [src/pages/guides/layer2.mdx](./src/pages/guides/layer2.mdx) · [src/layer2/README.md](../src/layer2/README.md) |
 | Add & benchmark top 20 EVM chains (`src/chains/`) | [dev/CHAINS-PATTERN.md](./dev/CHAINS-PATTERN.md) |
 | Understand gas calculation | [dev/GAS-METERING.md](./dev/GAS-METERING.md) |
@@ -3855,6 +3857,7 @@ The public documentation site is live at **[guillotine.tevm.sh](https://guilloti
 | Deep dive into precompiles, state & hot-paths | [performance/PRECOMPILES-AND-STATE.md](./performance/PRECOMPILES-AND-STATE.md) |
 | Follow a contract call through the native JIT | [How the native JIT works](https://guillotine.tevm.sh/concepts/native-jit) |
 | Deep dive into native JIT architecture (ARM64 + x86_64) | [performance/JIT-ARCHITECTURE.md](./performance/JIT-ARCHITECTURE.md) |
+| Two-tier zero-LLVM JIT design (Tier 2-Fast and Tier 2-Opt), phases and gates | [performance/TWO-TIER-JIT-DESIGN.md](./performance/TWO-TIER-JIT-DESIGN.md) |
 | Deep dive into opt-in parallel block execution (Block-STM) | [performance/PARALLEL-BLOCK-EXECUTION.md](./performance/PARALLEL-BLOCK-EXECUTION.md) |
 | Deep dive into dispatch | [performance/DISPATCH.md](./performance/DISPATCH.md) |
 | Build with LLVM PGO and BOLT | [performance/PGO-BOLT.md](./performance/PGO-BOLT.md) |
@@ -3970,6 +3973,7 @@ docs/
     ├── THREE-TIER-EXECUTION.md       Tier 0 baseline + Tier 1 dispatch + Tier 2 JIT spec
     ├── PRECOMPILES-AND-STATE.md      Precompiles, hot-paths & account→schedule cache spec
     ├── JIT-ARCHITECTURE.md           Native ARM64 & x86_64 JIT compiler architecture spec
+    ├── TWO-TIER-JIT-DESIGN.md        Tier 2-Fast + Tier 2-Opt design, phases, gates & results
     ├── PARALLEL-BLOCK-EXECUTION.md   Opt-in Block-STM parallel block replay spec
     ├── DISPATCH.md                   Dispatch execution model
     ├── SYNTHETIC-OPCODES.md          Opcode fusion patterns
@@ -4269,6 +4273,58 @@ node bench/blocks/fetch-chain-blocks.mjs --chain ethereum --count 15 --random
 # Replay captured blocks across all EVMs with 0-diff gas & output parity
 # Add --sometimes-random to probabilistically resample fresh blocks on reruns
 node bench/blocks/replay-chain-blocks.mjs --sometimes-random
+```
+
+### Inlined linked README: tools/foundry-accel/README.md
+
+Source: https://github.com/evmts/guillotine/blob/main/tools/foundry-accel/README.md
+
+# Foundry fuzz and invariant accelerator
+
+`guillotine-foundry` runs the `test*`, `testFuzz*`, and `invariant*` functions of
+a Foundry project on the Guillotine EVM. It reads the artifacts `forge build`
+writes to `out/`, so it needs no Solidity compiler of its own.
+
+```bash
+# One command: forge build, build the runner in ReleaseFast, run it.
+node scripts/guillotine-foundry.mjs --project <foundry-project> --runs 10000 --threads 8
+
+# Or drive the build system directly.
+zig build foundry-accel -Doptimize=ReleaseFast -- --project <foundry-project> --runs 10000
+zig build test-foundry-accel
+```
+
+The user guide, including the supported cheatcodes and the differences from
+`forge test`, is
+[docs/src/pages/guides/foundry-and-reth.mdx](../../docs/src/pages/guides/foundry-and-reth.mdx).
+
+## Layout
+
+| File | Responsibility |
+| --- | --- |
+| `main.zig` | Command line, `foundry.toml` defaults, exit status |
+| `artifacts.zig` | `foundry.toml` settings and `out/**/*.json` artifacts |
+| `abi.zig` | ABI types, random values, calldata encoding, argument formatting |
+| `cheatcodes.zig` | Native cheatcodes behind the EVM's stateful precompile dispatcher |
+| `engine.zig` | One EVM and in-memory state per worker and test contract; `Engine(true)` enables the Tier 2 JIT |
+| `fuzz.zig` | Unit tests and stateless fuzz tests |
+| `invariant.zig` | Target discovery, call sequences, sequence shrinking |
+| `shrink.zig` | Argument shrinking |
+| `campaign.zig` | Options, per-test tallies, run splitting, seeds |
+| `runner.zig` | Worker threads and deterministic merge |
+| `report.zig` | Text and JSON reports |
+| `tests.zig` | Test root: module tests and end-to-end runs of `fixture/` |
+| `fixture/` | Sample Foundry project with its compiled `out/` artifacts |
+
+## Fixture
+
+`fixture/` holds one test contract whose properties hold (`CounterTest`), one
+whose properties are false (`BuggyVaultTest`), and one that uses an unsupported
+cheatcode (`PrankTest`). The compiled artifacts are checked in so the tests need
+neither `forge` nor `solc`. After editing the Solidity sources, regenerate them:
+
+```bash
+forge build --root tools/foundry-accel/fixture
 ```
 
 ### Inlined linked README: src/layer2/README.md
@@ -10638,21 +10694,21 @@ A deep appreciation goes to Patrick Collins for this free and thorough course. T
 
 ---
 
-## Pinned repository: skerne / github
+## Pinned repository: ravine / github
 
-Source: https://github.com/amontlabs/skerne
+Source: https://github.com/amontlabs/ravine
 
-# Skerne
+# Ravine
 
 ### Computers for agents, built on deterministic primitives.
 
-Skerne runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
+Ravine runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
 
-https://github.com/user-attachments/assets/332f1f31-4163-4016-a3d4-4aacdaf499d6
+https://github.com/user-attachments/assets/0bf6ae2b-2675-490a-8985-52c551e2cca6
 
-[Website](https://skerne.dev) · [Workshop](https://skerne.dev/workshop) · [Product overview (2:41)](https://skerne.dev/?watch=overview) · [Technical overview (4:21)](https://skerne.dev/?watch=architecture)
+[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:23)](https://ravine.amontlabs.com/?watch=architecture)
 
-## Why Skerne exists
+## Why Ravine exists
 
 Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the environment the agent controls.
 
@@ -10665,19 +10721,19 @@ Agents are non-deterministic by nature, yet most agent tooling tries to control 
 | | Probabilistic (guesses) | Deterministic (exact rules and facts) |
 |---|---|---|
 | **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local command allowlists |
-| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Skerne**: isolated computers with untamperable, deterministic primitives outside |
+| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Ravine**: isolated computers with untamperable, deterministic primitives outside |
 
-Skerne moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Skerne sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
+Ravine moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Ravine sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
 
-Just as cryptographic primitives replaced self-reported trust with independent verification, Skerne gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Skerne saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
+Just as cryptographic primitives replaced self-reported trust with independent verification, Ravine gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Ravine saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
 
 ## The primitives
 
-1. **Isolated macOS and Linux computers.** Skerne runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Skerne off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
-2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Skerne intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
-3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Skerne's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
-4. **Whole-computer rewind and instant forks.** Skerne takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
-5. **Small composable core, isolated extensions.** Skerne's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
+1. **Isolated macOS and Linux computers.** Ravine runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Ravine off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
+2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Ravine intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
+3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Ravine's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
+4. **Whole-computer rewind and instant forks.** Ravine takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
+5. **Small composable core, isolated extensions.** Ravine's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
 
 Example extensions built on these primitives:
 
@@ -10686,21 +10742,21 @@ Example extensions built on these primitives:
 - **Deploy and transaction guards** hold irreversible deploys or transactions at the boundary, simulate or dry-run them outside or in a disposable fork, and wait for your approval.
 - **Spend budgets and package-age rules** price recorded model calls or hold new packages at the registry edge.
 
-Skerne is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
+Ravine is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
 
 ## Architecture and verification
 
-https://github.com/user-attachments/assets/418f7b13-f3b1-4def-bb93-238fc55a29d6
+https://github.com/user-attachments/assets/0d387720-795c-4daf-9f7f-a6de843104e2
 
 Assume prompt injection or a hostile install script gets root inside a computer. Reading `.env` returns a placeholder instead of your key. Probing your host or local network is refused. A deploy call holds at the boundary while other work keeps going. If it wipes the project folder, you rewind to a checkpoint.
 
 Three separate processes enforce that boundary:
 
-1. **The virtual machine** runs Linux (patched `libkrun` with Skerne's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
-2. **One dedicated helper per computer** (`skerne-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
-3. **One core engine** (`skerne-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Skerne.app`) and the `skerne` CLI talk only to the engine over an authenticated protocol.
+1. **The virtual machine** runs Linux (patched `libkrun` with Ravine's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
+2. **One dedicated helper per computer** (`ravine-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
+3. **One core engine** (`ravine-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Ravine.app`) and the `ravine` CLI talk only to the engine over an authenticated protocol.
 
-Every network packet crosses the helper's userspace stack. Even in open mode, Skerne resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Skerne handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Skerne opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
+Every network packet crosses the helper's userspace stack. Even in open mode, Ravine resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Ravine handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Ravine opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
 
 Every boundary fails closed. A broken helper stops only its computer, certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and a timed-out hold denies.
 
@@ -10714,40 +10770,40 @@ Verification is built alongside the code:
 
 | Path | Holds |
 |---|---|
-| [`engine/`](engine/) | Zig core engine (`skerne-engine`), per-computer helper (`skerne-helper`), `skerne` CLI, C client library, fault simulators, and tests |
-| [`app/`](app/README.md) | Native Swift Mac app (`Skerne.app`), tracing, and UI test scripts |
+| [`engine/`](engine/) | Zig core engine (`ravine-engine`), per-computer helper (`ravine-helper`), `ravine` CLI, C client library, fault simulators, and tests |
+| [`app/`](app/README.md) | Native Swift Mac app (`Ravine.app`), tracing, and UI test scripts |
 | [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel config and patches, patched `libkrun`, patched `gvproxy`, and base image scripts |
-| [`plan/`](plan/README.md) | Public design of Skerne, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
-| [`website/`](website/README.md) | Public site at [skerne.dev](https://skerne.dev), the narrated walkthroughs, and [the Workshop](https://skerne.dev/workshop) |
+| [`plan/`](plan/README.md) | Public design of Ravine, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
+| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), the narrated walkthroughs, and [the Workshop](https://ravine.amontlabs.com/workshop) |
 | [`tools/`](tools/) | The `plan` CLI, Workshop GitHub tooling, TLC wrapper, and repository checks |
 | [`research/`](research/README.md) | Dated engineering reports, audits, and prototypes cited by the plan |
 
 ## Status
 
-Skerne is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
+Ravine is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
 
-Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://skerne.dev/workshop) ([Map](https://skerne.dev/workshop#map), [Features](https://skerne.dev/workshop#features), [Technical & Guarantees](https://skerne.dev/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
+Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://ravine.amontlabs.com/workshop) ([Map](https://ravine.amontlabs.com/workshop#map), [Features](https://ravine.amontlabs.com/workshop#features), [Technical & Guarantees](https://ravine.amontlabs.com/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
 
 The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
 
 ## Security
 
-Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/skerne/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
+Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/ravine/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
 
 ## License
 
-Skerne is [MIT licensed](LICENSE).
+Ravine is [MIT licensed](LICENSE).
 
 ### Inlined linked README: `research/`
 
-Source: https://github.com/amontlabs/skerne/blob/main/research/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/research/README.md
 
 # Research
 
 The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
 while polarzero was away. Each folder is one subject, dated, with a README that says what was
 found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
-product: nothing here is built into Silo, and a report is not edited after its date.
+product: nothing here is built into Ravine, and a report is not edited after its date.
 
 Read a report only when a note of the plan cites it. Three things to know before trusting one:
 
@@ -10857,7 +10913,7 @@ Read a report only when a note of the plan cites it. Three things to know before
 | [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
 | [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
 | [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
-| [`2026-11-30-silo-kernel-benchmark/`](2026-11-30-silo-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
+| [`2026-11-30-ravine-kernel-benchmark/`](2026-11-30-ravine-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
 | [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
 | [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
 | [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
@@ -10913,29 +10969,29 @@ Read a report only when a note of the plan cites it. Three things to know before
 
 ### Inlined linked README: `app/`
 
-Source: https://github.com/amontlabs/skerne/blob/main/app/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/app/README.md
 
 # The Mac app
 
-This folder holds `Skerne.app`, the Mac app, and the scripts that build it, run it with tracing on
+This folder holds `Ravine.app`, the Mac app, and the scripts that build it, run it with tracing on
 and let an agent drive it.
 
 ## What is here
 
 | Where | Holds |
 |---|---|
-| `Sources/CSkerneClient` | The C interface to the engine's client library, `libskerne_client.a` |
-| `Sources/SkerneClient` | The Swift client that talks to the engine through that library |
-| `Sources/SkerneAppCore` | The store, the view models and `AppTracer` |
-| `Sources/SkerneAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
-| `Sources/SkerneApp` | The `@main` entry point, which only starts the app |
-| `Scripts/build-engine-lib.sh` | Builds the engine's library and `skerne-engine` into `app/.zig-out` |
-| `Scripts/bundle-app.sh` | Builds `app/.build/Skerne.app` |
-| `Scripts/launch-traced.sh` | Starts `Skerne.app` with tracing on and data of its own |
-| `Tests/SkerneClientTests` | Tests of the Swift client |
-| `Tests/SkerneAppTests` | Tests of the store and the view models |
-| `Tests/SkerneE2ETests` | Tests that run the app's client against a real engine program |
-| `Tests/SkerneTestSupport` | Helpers the test targets share |
+| `Sources/CRavineClient` | The C interface to the engine's client library, `libravine_client.a` |
+| `Sources/RavineClient` | The Swift client that talks to the engine through that library |
+| `Sources/RavineAppCore` | The store, the view models and `AppTracer` |
+| `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
+| `Sources/RavineApp` | The `@main` entry point, which only starts the app |
+| `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
+| `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` |
+| `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
+| `Tests/RavineClientTests` | Tests of the Swift client |
+| `Tests/RavineAppTests` | Tests of the store and the view models |
+| `Tests/RavineE2ETests` | Tests that run the app's client against a real engine program |
+| `Tests/RavineTestSupport` | Helpers the test targets share |
 
 ## Build and test
 
@@ -10943,8 +10999,8 @@ and let an agent drive it.
 app/Scripts/bundle-app.sh debug
 ```
 
-This builds `app/.build/Skerne.app`. It is signed ad hoc, and its bundle identifier is
-`com.amontlabs.skerne`.
+This builds `app/.build/Ravine.app`. It is signed ad hoc, and its bundle identifier is
+`com.amontlabs.ravine`.
 
 On a fresh checkout, `swift test` needs the engine's library first:
 
@@ -10952,7 +11008,7 @@ On a fresh checkout, `swift test` needs the engine's library first:
 app/Scripts/build-engine-lib.sh
 ```
 
-`SkerneE2ETests` also needs the mock engine, `skerne-e2e-engine`:
+`RavineE2ETests` also needs the mock engine, `ravine-e2e-engine`:
 
 ```sh
 (cd engine && zig build e2e-engine --prefix ../app/.zig-out)
@@ -10962,7 +11018,7 @@ Then:
 
 ```sh
 (cd app && swift test)
-(cd app && swift test --filter SkerneAppTests)
+(cd app && swift test --filter RavineAppTests)
 ```
 
 The second command runs one test target.
@@ -10970,14 +11026,14 @@ The second command runs one test target.
 ## Tracing
 
 `AppTracer` records what the app does with its input, focus, panels and store. It is off, and
-does no work, until `SKERNE_TRACE` turns it on. `SKERNE_TRACE` takes one of these values:
+does no work, until `RAVINE_TRACE` turns it on. `RAVINE_TRACE` takes one of these values:
 
 | Value | What it does |
 |---|---|
 | `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
 | `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
 | `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
-| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `SKERNE_TRACE=focus,panel` |
+| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `RAVINE_TRACE=focus,panel` |
 
 Any other value turns tracing off.
 
@@ -10985,20 +11041,20 @@ These variables set where and how much it writes:
 
 | Variable | What it sets | Default |
 |---|---|---|
-| `SKERNE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
-| `SKERNE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
-| `SKERNE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
-| `SKERNE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+| `RAVINE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
+| `RAVINE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
+| `RAVINE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
+| `RAVINE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
 
-The app opens `SKERNE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
+The app opens `RAVINE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
 mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
 file that the group or other users can read. A refused file is reported as `writeFailed` in the
 trace, and the app keeps running.
 
 `kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
-while `SKERNE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
-signal ends the app as it does any macOS program. The state goes to `SKERNE_TRACE_FILE`, or to
-standard error when `SKERNE_TRACE_FILE` is not set, as with `SKERNE_TRACE=debug`. The app writes at
+while `RAVINE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
+signal ends the app as it does any macOS program. The state goes to `RAVINE_TRACE_FILE`, or to
+standard error when `RAVINE_TRACE_FILE` is not set, as with `RAVINE_TRACE=debug`. The app writes at
 most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
 its first responder, a summary of its view tree, the shell's panels and the frames of the top
 bar's controls, the store, and the ring buffer.
@@ -11035,25 +11091,25 @@ with what is typed.
 app/Scripts/launch-traced.sh --build --engine mock --trace full
 ```
 
-This builds the app and `skerne-e2e-engine`, starts the engine with a mock driver, then starts the
-app with `SKERNE_TRACE=full`. Both use a new data folder, so the owner's computers are never
+This builds the app and `ravine-e2e-engine`, starts the engine with a mock driver, then starts the
+app with `RAVINE_TRACE=full`. Both use a new data folder, so the owner's computers are never
 touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
 outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
 
 ```text
 app_pid=28320
 engine_pid=28315
-bundle_id=com.amontlabs.skerne
-app_bundle=/path/to/repo/app/.build/Skerne.app
-run_dir=/private/tmp/skerne-traced-UDZWeN
-data_dir=/private/tmp/skerne-traced-UDZWeN/d
+bundle_id=com.amontlabs.ravine
+app_bundle=/path/to/repo/app/.build/Ravine.app
+run_dir=/private/tmp/ravine-traced-UDZWeN
+data_dir=/private/tmp/ravine-traced-UDZWeN/d
 trace_mode=full
-trace_file=/private/tmp/skerne-traced-UDZWeN/trace.jsonl
-app_log=/private/tmp/skerne-traced-UDZWeN/app.log
-engine_log=/private/tmp/skerne-traced-UDZWeN/engine.log
+trace_file=/private/tmp/ravine-traced-UDZWeN/trace.jsonl
+app_log=/private/tmp/ravine-traced-UDZWeN/app.log
+engine_log=/private/tmp/ravine-traced-UDZWeN/engine.log
 dump_cmd=kill -USR1 28320
 stop_cmd=kill 28320 28315
-cleanup_cmd=rm -rf /private/tmp/skerne-traced-UDZWeN
+cleanup_cmd=rm -rf /private/tmp/ravine-traced-UDZWeN
 ```
 
 The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
@@ -11061,12 +11117,12 @@ run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the 
 until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
 the trace can still be read.
 
-The script starts `Skerne.app/Contents/MacOS/Skerne` itself, not through `open`, so the app keeps
+The script starts `Ravine.app/Contents/MacOS/Ravine` itself, not through `open`, so the app keeps
 the environment and the pid the script gives it. Run it from a shell that may start desktop
 apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
 cannot start it.
 
-`--engine local` starts the real `skerne-engine` instead. With `--engine none`, the default, the
+`--engine local` starts the real `ravine-engine` instead. With `--engine none`, the default, the
 app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
 names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
 fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
@@ -11074,8 +11130,8 @@ data or a folder in it, with any engine, nor a symbolic link to a folder that do
 nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
 file in the owner's data, even with `--live-data`.
 
-`--live-data` uses the owner's own data: `$SKERNE_DATA` when it is set, else
-`~/Library/Application Support/Skerne`. It is the only way to the owner's data. Pass it only when
+`--live-data` uses the owner's own data: `$RAVINE_DATA` when it is set, else
+`~/Library/Application Support/Ravine`. It is the only way to the owner's data. Pass it only when
 the owner asks. The script refuses `--engine mock` with `--live-data`.
 
 The script finds the owner's data as the disk does, even before the folder exists: through a
@@ -11083,33 +11139,33 @@ link, a name in another case or another Unicode form, or `/System/Volumes/Data`.
 folder under the home the system knows for the user as well as the one under `$HOME`, which may
 name another folder.
 
-`--trace` takes the values of `SKERNE_TRACE` above, and the script refuses any other word. With
+`--trace` takes the values of `RAVINE_TRACE` above, and the script refuses any other word. With
 `--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
 
 `app/Scripts/launch-traced.sh --help` lists every option.
 
 ## Driving the app with LCU
 
-Agents drive `Skerne.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
+Agents drive `Ravine.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
 `gui` role, from `atelier agents`.
 
-LCU controls an app only once the owner allows it. Once `app/.build/Skerne.app` is built, the owner
+LCU controls an app only once the owner allows it. Once `app/.build/Ravine.app` is built, the owner
 allows it once by passing the bundle path:
 
 ```sh
-~/.local/share/lcu/current/bin/lcu apps allow app/.build/Skerne.app
+~/.local/share/lcu/current/bin/lcu apps allow app/.build/Ravine.app
 ```
 
-Pass the `.app` path rather than `com.amontlabs.skerne`: LCU treats any argument ending in `.app` as a
-bundle path, so `com.amontlabs.skerne` fails unless a folder with that name exists. The command reads
-`com.amontlabs.skerne` from `Contents/Info.plist` and asks for Touch ID or the login password.
-`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.skerne` takes the permission back.
+Pass the `.app` path rather than `com.amontlabs.ravine`: LCU treats any argument ending in `.app` as a
+bundle path, so `com.amontlabs.ravine` fails unless a folder with that name exists. The command reads
+`com.amontlabs.ravine` from `Contents/Info.plist` and asks for Touch ID or the login password.
+`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.ravine` takes the permission back.
 
 An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
 throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
 
 To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
-(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Skerne.app` with `com.amontlabs.skerne`,
+(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Ravine.app` with `com.amontlabs.ravine`,
 making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
 `app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
 against the default data folder.
@@ -11118,33 +11174,33 @@ LCU finds the app's controls by their accessibility identifiers:
 
 | Identifier | Control |
 |---|---|
-| `skerne.topBar` | The top bar |
-| `skerne.topBar.overview` | The top bar's overview button |
-| `skerne.topBar.newComputer` | The top bar's new computer button |
-| `skerne.topBar.secrets` | The top bar's secrets button |
-| `skerne.topBar.jumpTo` | The top bar's jump to button |
-| `skerne.topBar.connection` | The top bar's connection status |
-| `skerne.topBar.others` | The top bar's button for the other computers |
-| `skerne.topBar.switcher` | The top bar's computer switcher button |
-| `skerne.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
-| `skerne.panel.secrets` | The secrets panel |
-| `skerne.panel.secrets.add` | The secrets panel's add button |
-| `skerne.panel.secrets.close` | The secrets panel's close button |
-| `skerne.panel.secrets.nameField` | The new secret's name field |
-| `skerne.panel.secrets.valueField` | The new secret's value field |
-| `skerne.panel.secrets.hostsField` | The new secret's hosts field |
-| `skerne.panel.secrets.cancelAdd` | The button that cancels adding a secret |
-| `skerne.panel.secrets.submitAdd` | The button that adds the secret |
-| `skerne.panel.newComputer` | The new computer panel |
-| `skerne.panel.newComputer.close` | The new computer panel's close button |
-| `skerne.panel.newComputer.nameField` | The new computer's name field |
-| `skerne.panel.newComputer.cancel` | The new computer panel's cancel button |
-| `skerne.panel.newComputer.create` | The new computer panel's create button |
-| `skerne.panel.jumpTo` | The jump to panel |
-| `skerne.panel.jumpTo.field` | The jump to panel's search field |
-| `skerne.switcher.list` | The list of the computer switcher |
-| `skerne.toast.overlay` | The layer that shows toasts |
-| `skerne.menuBar.deck` | The deck in the menu bar |
+| `ravine.topBar` | The top bar |
+| `ravine.topBar.overview` | The top bar's overview button |
+| `ravine.topBar.newComputer` | The top bar's new computer button |
+| `ravine.topBar.secrets` | The top bar's secrets button |
+| `ravine.topBar.jumpTo` | The top bar's jump to button |
+| `ravine.topBar.connection` | The top bar's connection status |
+| `ravine.topBar.others` | The top bar's button for the other computers |
+| `ravine.topBar.switcher` | The top bar's computer switcher button |
+| `ravine.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
+| `ravine.panel.secrets` | The secrets panel |
+| `ravine.panel.secrets.add` | The secrets panel's add button |
+| `ravine.panel.secrets.close` | The secrets panel's close button |
+| `ravine.panel.secrets.nameField` | The new secret's name field |
+| `ravine.panel.secrets.valueField` | The new secret's value field |
+| `ravine.panel.secrets.hostsField` | The new secret's hosts field |
+| `ravine.panel.secrets.cancelAdd` | The button that cancels adding a secret |
+| `ravine.panel.secrets.submitAdd` | The button that adds the secret |
+| `ravine.panel.newComputer` | The new computer panel |
+| `ravine.panel.newComputer.close` | The new computer panel's close button |
+| `ravine.panel.newComputer.nameField` | The new computer's name field |
+| `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
+| `ravine.panel.newComputer.create` | The new computer panel's create button |
+| `ravine.panel.jumpTo` | The jump to panel |
+| `ravine.panel.jumpTo.field` | The jump to panel's search field |
+| `ravine.switcher.list` | The list of the computer switcher |
+| `ravine.toast.overlay` | The layer that shows toasts |
+| `ravine.menuBar.deck` | The deck in the menu bar |
 
 The backdrop behind an open panel has no identifier: it is hidden from accessibility.
 
@@ -11162,7 +11218,7 @@ not get the same events from it. So a bug of this kind is reproduced only in the
 Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
 not send it events with `NSApp.sendEvent` either.
 
-Stop and ask the owner when LCU is missing or not allowed for `Skerne.app`. Do the same when the
+Stop and ask the owner when LCU is missing or not allowed for `Ravine.app`. Do the same when the
 bug does not show after two or three tries in the real app. Give the owner the command to run on
 their screen:
 
@@ -11175,7 +11231,7 @@ file and the line.
 
 ### Inlined linked README: `vm/`
 
-Source: https://github.com/amontlabs/skerne/blob/main/vm/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/vm/README.md
 
 # Linux VM stack
 
@@ -11190,13 +11246,13 @@ kernel refuse raw writes to the mounted block device.
 
 ### Inlined linked README: arm64 kernel
 
-Source: https://github.com/amontlabs/skerne/blob/main/vm/kernel/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/vm/kernel/README.md
 
-# Skerne's arm64 Linux kernel
+# Ravine's arm64 Linux kernel
 
 Run `./build.sh WORKDIR` on arm64 Linux with a kernel build toolchain, curl, patch and xz.
 The script checks the Linux 6.12.119 archive by SHA-256, applies `patches/` in numeric
-order, and merges `skerne-arm64.config` over arm64 defconfig. It checks the resolved
+order, and merges `ravine-arm64.config` over arm64 defconfig. It checks the resolved
 configuration before building `WORKDIR/Image` and saving `WORKDIR/config`.
 
 Boot the image with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
@@ -11210,13 +11266,13 @@ boundary between report streams.
 
 ### Inlined linked README: libkrun
 
-Source: https://github.com/amontlabs/skerne/blob/main/vm/libkrun/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/vm/libkrun/README.md
 
 # libkrun
 
 libkrun is the virtual machine monitor of a Linux computer on a Mac: it runs the guest kernel on
 Hypervisor.framework and gives it its disk, its network link, its consoles and its vsock
-connections to the Mac. Skerne runs [libkrun](https://github.com/libkrun/libkrun) with the patches
+connections to the Mac. Ravine runs [libkrun](https://github.com/libkrun/libkrun) with the patches
 here.
 
 ## Base
@@ -11320,12 +11376,12 @@ Each rule above has a test in the series:
 
 ### Inlined linked README: gvproxy
 
-Source: https://github.com/amontlabs/skerne/blob/main/vm/gvproxy/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/vm/gvproxy/README.md
 
 # gvproxy
 
 gvproxy is the network of a Linux computer on a Mac: one gvproxy per computer, holding the
-computer's virtual network, its DNS server and the connections it opens on the Mac. Skerne runs
+computer's virtual network, its DNS server and the connections it opens on the Mac. Ravine runs
 [gvisor-tap-vsock](https://github.com/containers/gvisor-tap-vsock) with the patches here.
 
 ## Base
@@ -11352,7 +11408,7 @@ leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
 | 0007 | `-outbound-deny`: addresses, CIDRs, `private`, `host`, `host-networks`, `all` |
 | 0008 | An embedder may open the Mac side of TCP connections itself |
 | 0009 | `-outbound-handoff`: every TCP connection goes to a unix socket after a PROXY v2 header; UDP and ICMP are dropped |
-| 0010 | `-sealed` and `-closed`, the two shorthands Skerne uses |
+| 0010 | `-sealed` and `-closed`, the two shorthands Ravine uses |
 | 0011 | `-listen-vfkit fd://N`: the link is a datagram socket the parent hands over |
 | 0012 | The link socket is connected to the VMM's address once known |
 | 0013 | 8 MiB buffers on the stream and hand-off sockets |
@@ -11384,12 +11440,12 @@ running gvproxy on a real socketpair.
   table would send by another interface is also refused before its socket is opened. Binding does
   not change what the Mac delivers to itself (`127.0.0.1`, its own addresses): the deny list
   covers those.
-- **Skerne's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
+- **Ravine's resolver only.** It refuses to start without `-dns-upstream`: a resolver the embedder
   names, or `none`. The Mac's resolver would send `.local` names to the local network, a VPN's
   domains to the VPN's resolver and PTR queries to the router.
 - **No IPv4 fragments.** The stack reassembles fragments, and a SYN cut after 8 bytes of its TCP
   header is dialled while a reader of single frames sees no connection. Every IPv4 fragment is
-  dropped before the stack. At the MTU Skerne sets (65,520) a computer needs none.
+  dropped before the stack. At the MTU Ravine sets (65,520) a computer needs none.
 - **Link from a descriptor only.** `-listen-vfkit unixgram://PATH` is refused: gvproxy would take
   the first process to send to the path as the computer's link.
 
@@ -11423,7 +11479,7 @@ Mac among them. The hand-off listener sizes its own end of each connection.
 
 The route lookup and socket binding of `-sealed` as a standalone Go package: the series'
 `pkg/outbound/egress_darwin.go` and `egress_other.go` under the package name `egress`
-(`verify-patches.sh` checks they match). Skerne's boundary, which dials the handed-off TCP
+(`verify-patches.sh` checks they match). Ravine's boundary, which dials the handed-off TCP
 connections, binds its sockets with the same `BindToDefault`.
 
 ```
@@ -11436,11 +11492,11 @@ one needs the default route to be a tunnel and skips otherwise.
 
 ### Inlined linked README: `plan/`
 
-Source: https://github.com/amontlabs/skerne/blob/main/plan/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/plan/README.md
 
 # The plan
 
-The plan is the design of Skerne, kept as small files: its vocabulary, what must always be true of
+The plan is the design of Ravine, kept as small files: its vocabulary, what must always be true of
 it, the questions about it, and the features to build. The Workshop shows these files on the
 site. The owner says yes or no to each question and each feature in a conversation, where the
 agent writes the answer with `plan take` or `plan drop`.
@@ -11452,7 +11508,7 @@ is next, and `plan show <id>` prints one item with everything that applies to it
 
 ```
 plan/
-  PRODUCT.md            what Skerne is for, and what is true of every part of it
+  PRODUCT.md            what Ravine is for, and what is true of every part of it
   words.json            the words
   principles.json       the principles
   properties.json       the properties of the whole product
@@ -11473,8 +11529,8 @@ plan/
 | File | One item is | Example |
 |---|---|---|
 | `words.json` | a word: the one name of a concept, and what it means | `main` means "One long-lived computer where your agents work." |
-| `principles.json` | a principle: a sentence that every addition to Skerne must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
-| `properties.json` | a property: a sentence that is always true of Skerne, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
+| `principles.json` | a principle: a sentence that every addition to Ravine must respect, and the question it asks about an addition | `less-sure-less-power` says "The less sure the trigger, the less it may do." It asks "What triggers it: you, a fact, or something less sure?" |
+| `properties.json` | a property: a sentence that is always true of Ravine, and how that is checked | `rule-reads-only-facts` says "A rule reads only facts." A simulator checks it. |
 
 A list holds only what the owner said yes to, and all of it is in force. Nothing in a list is a
 draft.
@@ -11485,15 +11541,15 @@ The tool and the rest of this page call an item of a list a **statement**.
 
 | Kind | One is | Example |
 |---|---|---|
-| Decision | one question about Skerne, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
-| Feature | one thing Skerne does, to build | `linux-desktop`: "A desktop in Linux computers." |
+| Decision | one question about Ravine, and its answer once it has one | `main-and-its-agents` asks "Where do the user's agents work?" |
+| Feature | one thing Ravine does, to build | `linux-desktop`: "A desktop in Linux computers." |
 
 Each decision and each feature is one file, named by its id. The tool and the rest of this page
 call either one an **entry**. An entry may have notes beside it, in `<id>.md`. They are plain
 prose: where the entry comes from, the options, what was found, and the owner's own words. Each
 part of the notes says whether it is the owner's or an agent's. A part that does not say is an
 agent's. The Workshop shows the notes to every visitor, so they name the owner by GitHub name,
-polarzero, and never write "the owner". "You" in them is the user of Skerne, never the owner.
+polarzero, and never write "the owner". "You" in them is the user of Ravine, never the owner.
 
 The notes of an entry the owner has yet to decide start with a section `## The choice`. It gives
 one real case, the options with what each costs, and the option recommended. The recommended
@@ -11558,7 +11614,7 @@ verdict sets it. The word then has the meaning that decision gives it.
 | `drop` | `plan drop <id>` | No to what the entry showed. A no does not say what should be true instead. The entry stays in its file, and the tool skips it. |
 
 - A verdict is written only by these two commands, and only when the owner said so. The one exception is an
-  entry about how Skerne is built: agents decide those, as `owners-part-on-engine` says, and write
+  entry about how Ravine is built: agents decide those, as `owners-part-on-engine` says, and write
   the verdict with `plan take <id> --by agents` or `plan drop <id> --by agents`. The entry then
   holds `"by": "agents"` beside its verdict, and the commit is named `Agents: take <id>` or
   `Agents: drop <id>`. Only agents use `--by agents`, and only for such an entry.
@@ -11722,7 +11778,7 @@ These keys hold ids of other items, or paths. The check refuses an id that does 
 | `adds` | a taken decision or feature | statements | The statements in force that its take wrote into the lists. |
 | `keeps` | a feature | properties | The properties it must not break. |
 | `from` | a property | one principle | The principle the property follows from. The check notes a property that has none. |
-| `at` | a property | paths of files | The files of its checks, once they exist. Skerne promises a property in public only when its checks pass. |
+| `at` | a property | paths of files | The files of its checks, once they exist. Ravine promises a property in public only when its checks pass. |
 
 ### States
 
@@ -11758,24 +11814,24 @@ Building, or Planned; guarantees show as Validated or Not yet; and decisions sho
 
 ### Inlined linked README: `website/`
 
-Source: https://github.com/amontlabs/skerne/blob/main/website/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/website/README.md
 
-# Skerne website
+# Ravine website
 
-The public site at [skerne.dev](https://skerne.dev), built with Vite. It has two pages:
+The public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), built with Vite. It has two pages:
 
-- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:41, `Technical overview` 4:21); then today vs. with Skerne side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:40, `Technical overview` 4:23); then today vs. with Ravine side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
   - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [skerne.dev/workshop](https://skerne.dev/workshop): public showcase of Skerne's architecture, capabilities, technical guarantees, and community proposals across two views:
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): public showcase of Ravine's architecture, capabilities, technical guarantees, and community proposals across two views:
   1. **Product**: live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×620` desktop layout and a `680×620` compact mobile layout) paired with an attached 7-area rail (`01 Computers`, `02 Record`, `03 Rules & secrets`, `04 Checkpoints & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`); below it sits the searchable Capabilities grid (`All`, `Built`, `Proposed`) with focused area drill-down and community feature proposals (`workshop:suggestion`).
   2. **Technical**: the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to verification files on GitHub, and searchable Decisions & technical proposals (`Open`, `Decided`, `Proposed` via `workshop:technical`).
   Anyone signed in with GitHub can upvote, comment on any feature, decision, or proposal, and submit feature or technical proposals via `+ Propose`. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
-Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Fault Interlock mark).
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Overhang r mark).
 
-Colours carry one meaning each, in both themes: Signal Vermilion (`--accent`) is Skerne and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
+Colours carry one meaning each, in both themes: Clay (`--accent`) is Ravine and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
 
 ## Run locally
 
@@ -11820,8 +11876,8 @@ Shareable URL hashes (`routes.ts`):
 
 ## Storage & API
 
-GitHub issues of `amontlabs/skerne` are the Workshop's only storage:
-- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- skerne-entry: <id> -->`.
+GitHub issues of `amontlabs/ravine` are the Workshop's only storage:
+- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- ravine-entry: <id> -->`.
 - `workshop:suggestion` — feature proposal opened by a signed-in visitor.
 - `workshop:technical` — technical proposal opened by a signed-in visitor.
 
@@ -11872,12 +11928,12 @@ npm --prefix website run build:vercel   # static site + API function in .vercel/
 
 ## The GitHub App
 
-Create a public GitHub App ("Skerne Workshop") with callback `https://skerne.dev/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
+Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.amontlabs.com/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
 - **Issues**: Read and write
 - **Metadata**: Read-only
 - Nothing else (`Contents` write is not needed).
 
-Install it only on `amontlabs/skerne`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
+Install it only on `amontlabs/ravine`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
 
 ## Environment variables
 
@@ -11890,8 +11946,8 @@ Set in Vercel (**Production** only, marked Sensitive):
 | `WORKSHOP_CLIENT_SECRET` | App client secret. |
 | `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
 | `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
-| `WORKSHOP_REPO` | Optional, default `amontlabs/skerne`. |
-| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://skerne.dev`. |
+| `WORKSHOP_REPO` | Optional, default `amontlabs/ravine`. |
+| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.amontlabs.com`. |
 
 ## Security properties
 
@@ -11902,12 +11958,12 @@ Set in Vercel (**Production** only, marked Sensitive):
 
 ### Inlined linked README: `tools/workshop`
 
-Source: https://github.com/amontlabs/skerne/blob/main/tools/workshop/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/tools/workshop/README.md
 
 # tools/workshop
 
 The Workshop's GitHub side: the GitHub App that signs people in and holds the conversation as
-issues of `amontlabs/skerne`, its credentials, and the model of the labels and markers on those
+issues of `amontlabs/ravine`, its credentials, and the model of the labels and markers on those
 issues. Node 26, no dependency. `npm test` runs the tests, which use a fake
 GitHub (`test/fake-github.js`) and a fake Keychain, never the real GitHub or the real Keychain.
 
@@ -11939,16 +11995,16 @@ others.
 ## The App
 
 `workshop setup` opens a page on `127.0.0.1` (it answers no other Host) that posts the manifest to
-GitHub: "Skerne Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
+GitHub: "Ravine Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
 `<site>/api/workshop/callback`. The owner clicks "Create GitHub App", then "Install" on
-`amontlabs/skerne` only. The command writes the environment variables Vercel needs to
-`~/.local/state/skerne-workshop/vercel.env` (0600) first, then the App id, client id, client secret
-and private key to the Keychain (service `skerne-workshop`, through `security -i` on stdin). It never
+`amontlabs/ravine` only. The command writes the environment variables Vercel needs to
+`~/.local/state/ravine-workshop/vercel.env` (0600) first, then the App id, client id, client secret
+and private key to the Keychain (service `ravine-workshop`, through `security -i` on stdin). It never
 registers a second App by accident; `--replace` registers a new one. The App never requests
 `Contents: write` and never commits to the repository.
 
 Credentials are looked up in the environment, then the Keychain (a locked one stops the command),
-then `~/.config/skerne-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
+then `~/.config/ravine-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
 `WORKSHOP_REPO` override the API and the repository. No credential, token or key is ever printed
 or logged.
 
@@ -11957,7 +12013,7 @@ or logged.
 Three labels: `workshop:suggestion` on a person's feature proposal, `workshop:technical` on a
 person's technical proposal, and `workshop:entry` on an entry's thread, the issue the bot opens at
 the first comment or 👍 on one entry of the plan. Label names read from GitHub are compared
-ignoring capitalisation. An entry's issue ends with `<!-- skerne-entry: <id> -->` (legacy `<!-- silo-entry: <id> -->` is also read). When several
+ignoring capitalisation. An entry's issue ends with `<!-- ravine-entry: <id> -->`. When several
 issues name one entry, the lowest number is its thread (`issuesByEntry` in `model/markers.js`).
 
 ## Modules
@@ -11979,11 +12035,11 @@ opens an entry's thread labelled `workshop:entry` at the first comment or 👍 o
 
 ### Inlined linked README: `tools/plan`
 
-Source: https://github.com/amontlabs/skerne/blob/main/tools/plan/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/tools/plan/README.md
 
 # tools/plan
 
-`bin/plan` reads the plan of Skerne in [`plan/`](../../plan/), checks it, and records the owner's
+`bin/plan` reads the plan of Ravine in [`plan/`](../../plan/), checks it, and records the owner's
 verdicts. The plan itself, its files, its keys and its statuses, is described in
 [`plan/README.md`](../../plan/README.md); this page does not repeat it.
 

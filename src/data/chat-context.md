@@ -81,7 +81,7 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2622
+Stars: 2623
 Forks: 185
 
 ## evmstate
@@ -664,547 +664,1243 @@ Source: https://github.com/amontlabs/silo
 
 ### Computers for agents, built on deterministic primitives.
 
-Ravine runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
+Give your agents full autonomy in isolated macOS and Linux computers you can rewind and fork, while Ravine controls traffic and secrets, keeps untamperable logs and lets you build any workflow on top.
 
-https://github.com/user-attachments/assets/0bf6ae2b-2675-490a-8985-52c551e2cca6
+https://github.com/user-attachments/assets/0bf6ae2b-795c-490a-8985-52c551e2cca6
 
-[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:23)](https://ravine.amontlabs.com/?watch=architecture)
+[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:19)](https://ravine.amontlabs.com/?watch=architecture)
 
-## Why Ravine exists
+## Why Ravine
 
-Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the environment the agent controls.
+In Anthropic's [Claude Code study](https://claude.com/blog/auto-mode-default-in-claude-code), users approved **97%** of permission prompts, and human review caught **13.6%** of dangerous commands. Prompt instructions rely on self-policing; auto-mode classifiers guess what to allow and can be tricked; same-machine hooks, logs and keys live in the system the agent controls, where it can read, tamper with or bypass them.
 
-- People manually approve roughly 95% of permission prompts until they stop reading and turn approvals off.
-- Prompt instructions get silently ignored mid-run.
-- Auto-mode puts another probabilistic classifier in charge on your own machine, where it blocks normal work and can still be tricked next to your host files and keys.
-- Same-machine hooks, allowlists, and logs sit inside the environment an agent with full access controls, so they can be altered, bypassed, or misreported.
-- A plain virtual machine separates your host disk from the agent, but real keys still sit on disk inside the guest, external calls leave unchecked, and you still have to take the agent's word for what happened.
-
-| | Probabilistic (guesses) | Deterministic (exact rules and facts) |
+| | Probabilistic (guesses) | Deterministic (rules and facts) |
 |---|---|---|
-| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local command allowlists |
-| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Ravine**: isolated computers with untamperable, deterministic primitives outside |
+| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local allowlists |
+| **Outside** (agent cannot read or alter) | External classifiers reading logs | **Ravine**: isolated computers with deterministic primitives outside the VM |
 
-Ravine moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Ravine sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
+Ravine separates autonomy inside from deterministic control outside. Agents get `sudo` and full access in isolated virtual machines, while Ravine enforces network and secret rules, logs disk and wire facts, and takes whole-computer checkpoints from outside the VM.
 
-Just as cryptographic primitives replaced self-reported trust with independent verification, Ravine gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Ravine saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
+## Primitives & extensions
 
-## The primitives
+- **Computers** — Isolated macOS and Linux VMs built from plain-text recipes. Agents get `sudo` and a dedicated display to run any software (like Docker, browsers or Xcode) without touching your host files, ports or local network.
+- **Outside record** — Disk writes (parsed from the virtual disk journal outside the VM) and network calls (including model traffic on the wire) are logged as untamperable, hash-chained facts and exported as JSON lines and receipts. Process reports from a small guest `probe` stay separate and marked unverified.
+- **Rules & secrets** — Rules match facts at the boundary to allow, hold for your approval or deny requests (`deny > hold > allow`). Secrets never enter the VM; agents see only placeholders that Ravine swaps on the way out for permitted hosts and scrubs from replies.
+- **Rewind & forks** — Copy-on-write checkpoints capture files, packages and local databases that Git leaves out. Rewind any time, or fork a checkpoint into parallel runs, each scoped to its own secrets.
+- **Small composable core, isolated extensions** — Ravine's core contains only these primitives. It includes built-in extensions, and anyone can build and share their own — adding rules or running code in a dedicated VM with a scoped manifest API for any workflow (spend budgets, package-age checks, auditing agent claims, testing deploys in a disposable fork) so faulty code can't widen access or break state.
 
-1. **Isolated macOS and Linux computers.** Ravine runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Ravine off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
-2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Ravine intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
-3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Ravine's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
-4. **Whole-computer rewind and instant forks.** Ravine takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
-5. **Small composable core, isolated extensions.** Ravine's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
-
-Example extensions built on these primitives:
-
-- **Auto-mode, inverted** checks a held call from your prompt alone, blind to poisoned tool or web output.
-- **Claims vs. facts** compares an agent's summary against recorded disk and wire facts to catch faked test passes, quiet logic changes, or edits left out of its summary.
-- **Deploy and transaction guards** hold irreversible deploys or transactions at the boundary, simulate or dry-run them outside or in a disposable fork, and wait for your approval.
-- **Spend budgets and package-age rules** price recorded model calls or hold new packages at the registry edge.
-
-Ravine is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
-
-## Architecture and verification
+## Architecture & verification
 
 https://github.com/user-attachments/assets/0d387720-795c-4daf-9f7f-a6de843104e2
 
-Assume prompt injection or a hostile install script gets root inside a computer. Reading `.env` returns a placeholder instead of your key. Probing your host or local network is refused. A deploy call holds at the boundary while other work keeps going. If it wipes the project folder, you rewind to a checkpoint.
+Assume prompt injection or a hostile install script gets `root` inside a computer. Reading `.env` returns a placeholder; probing your host or local network fails; a held call waits at the boundary; a wiped workspace rewinds to a checkpoint.
 
-Three separate processes enforce that boundary:
+Two host-side processes enforce that boundary around each guest VM:
 
-1. **The virtual machine** runs Linux (patched `libkrun` with Ravine's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
-2. **One dedicated helper per computer** (`ravine-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
-3. **One core engine** (`ravine-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Ravine.app`) and the `ravine` CLI talk only to the engine over an authenticated protocol.
+1. **Per-computer helper (`ravine-helper`)** — Runs outside the guest and owns its VM (`libkrun` for Linux; Apple's Virtualization framework planned for macOS), userspace network stack (`gvproxy`), virtual disk interception, TLS inspection (only for model providers, secret hosts, registries and inspected endpoints), and the secrets attached to that computer. A helper crash stops only its computer.
+2. **Core engine (`ravine-engine`)** — Single-threaded Zig daemon driving `Ravine.app` and the `ravine` CLI over an authenticated protocol. Its pure state-machine `core` performs zero I/O, keeps drivers/clock/RNG behind interfaces, and excludes secret values from core inputs at compile time ([`SecretMeta`](engine/src/core/input.zig)).
 
-Every network packet crosses the helper's userspace stack. Even in open mode, Ravine resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Ravine handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Ravine opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
+Every boundary fails closed: certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and timed-out holds deny.
 
-Every boundary fails closed. A broken helper stops only its computer, certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and a timed-out hold denies.
+Verification runs alongside the code:
 
-Verification is built alongside the code:
+- **Fault simulators ([`engine/sim/`](engine/sim/))** — Deterministic Zig simulators drive the real core, event loop, recorder, storage, report-to-fact matcher and helper across crashes, OOM, full disks, dropped facts, lying reports and floods.
+- **Fuzzing & hostile tests** — Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile suites ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
+- **Upfront TLA+ checks (`tools/tla/tlc`)** — Multi-process recovery protocols are model-checked before implementation, with specs and counterexample reports archived in [`research/`](research/2026-12-01-linux-vm-hostile-design-and-tla/README.md) while permanent checks run in Zig.
 
-- Concurrent protocols are checked upfront with TLA+ models (`tools/tla/tlc`), with passing specs kept as dated evidence under [`research/`](research/README.md) while every permanent check runs in Zig.
-- Deterministic fault simulators in Zig ([`engine/sim/`](engine/sim/)) drive the real core, event loop, recorder, storage, report-to-fact matcher, and helper across injected crashes, OOM, full disks, dropped facts, lying reports, and floods, shrinking failures to the shortest reproducing sequence.
-- Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile tests ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
+## What works today
 
-## What is in this repository
+Ravine is in **heavy development**. Expect rough edges, breaking changes, no security guarantees and no data migration between versions — do not keep anything in Ravine that is not backed up.
+
+- **Built (MVP, 18 features):** Linux VMs on Apple Silicon Macs (`libkrun` + arm64 Linux 6.12 + `gvproxy`), `ravine-engine`, `ravine-helper`, `ravine` CLI, native Swift `Ravine.app`, open/limited/closed network modes, off-computer secret placeholders, automatic copy-on-write checkpoints/restore/forks, outside disk & model-traffic recording, probe report matching, and JSON-lines receipts.
+- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.amontlabs.com/workshop#built).
+
+```sh
+# Build the Zig engine, helper, CLI and C client library
+(cd engine && zig build)
+
+# Run tests and deterministic fault simulators
+(cd engine && zig build test)
+(cd engine && zig build sims)
+
+# Build and launch Ravine.app (macOS, traced with mock engine)
+app/Scripts/bundle-app.sh debug
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+To prepare the Linux VM kernel, `libkrun`, `gvproxy` and Ubuntu arm64 base image, see [`vm/README.md`](vm/README.md).
+
+## Repository layout
 
 | Path | Holds |
 |---|---|
-| [`engine/`](engine/) | Zig core engine (`ravine-engine`), per-computer helper (`ravine-helper`), `ravine` CLI, C client library, fault simulators, and tests |
-| [`app/`](app/README.md) | Native Swift Mac app (`Ravine.app`), tracing, and UI test scripts |
-| [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel config and patches, patched `libkrun`, patched `gvproxy`, and base image scripts |
-| [`plan/`](plan/README.md) | Public design of Ravine, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
-| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), the narrated walkthroughs, and [the Workshop](https://ravine.amontlabs.com/workshop) |
-| [`tools/`](tools/) | The `plan` CLI, Workshop GitHub tooling, TLC wrapper, and repository checks |
-| [`research/`](research/README.md) | Dated engineering reports, audits, and prototypes cited by the plan |
+| [`engine/`](engine/) | Zig `ravine-engine`, `ravine-helper`, `ravine` CLI, C client library, fault simulators and tests |
+| [`app/`](app/README.md) | Native Swift Mac app (`Ravine.app`), tracing and UI scripts |
+| [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel patches, patched `libkrun` & `gvproxy`, and base image scripts |
+| [`design/`](design/README.md) | Single-source UI tokens, optical geometry, copy fixtures and HTML workbench synced to Swift |
+| [`plan/`](plan/README.md) | Public design: [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, decisions and roadmap |
+| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), walkthroughs and [Workshop](https://ravine.amontlabs.com/workshop) |
+| [`films/`](films/README.md) | Narrated explainer recordings for entries of the plan |
+| [`guides/`](guides/) | Engineering, writing and interface guides |
+| [`tools/`](tools/) | `plan` CLI, Workshop GitHub tooling, design sync, TLC wrapper and CI checks |
+| [`research/`](research/README.md) | Dated engineering reports, TLA+ trial logs, audits and prototypes cited by the plan |
 
-## Status
+Follow what is [built](https://ravine.amontlabs.com/workshop#built), [planned](https://ravine.amontlabs.com/workshop#planned), and [proposed by the community](https://ravine.amontlabs.com/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
 
-Ravine is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
+## Contributing, security & license
 
-Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://ravine.amontlabs.com/workshop) ([Map](https://ravine.amontlabs.com/workshop#map), [Features](https://ravine.amontlabs.com/workshop#features), [Technical & Guarantees](https://ravine.amontlabs.com/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
-
-The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
-
-## Security
-
-Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/ravine/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
-
-## License
-
-Ravine is [MIT licensed](LICENSE).
+Pull requests require a Developer Certificate of Origin sign-off (`git commit -s`; see [`CONTRIBUTING.md`](CONTRIBUTING.md)). Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/ravine/security/advisories/new) (see [`SECURITY.md`](SECURITY.md)). Ravine is licensed under [Apache-2.0](LICENSE) (see [`NOTICE`](NOTICE)); use of the Ravine name and logo is governed by [`TRADEMARK.md`](TRADEMARK.md).
 
 ### Inlined linked README: `research/`
 
-Source: https://github.com/amontlabs/silo/blob/main/research/README.md
+Source: https://github.com/amontlabs/silo/blob/main/research/2026-12-01-linux-vm-hostile-design-and-tla/README.md
 
-# Research
+# Linux computers on your Mac, before the build: the helper protocol checked with TLC, and the prototypes read as an attacker
 
-The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
-while polarzero was away. Each folder is one subject, dated, with a README that says what was
-found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
-product: nothing here is built into Ravine, and a report is not edited after its date.
+An agent's work, 1 December 2026, for polarzero. `computers-linux-main-on-a-mac` is the next MVP
+feature to build. `guides/engineering.md` asks for a TLA+ trial before the first build worker
+starts when a feature has processes that crash on their own, a recovery in several steps, actors
+that race and a liveness property. This feature has all four: the engine, one helper per computer
+and the helper's gvproxy, taken back after an engine restart, raced by your calls, by the guest
+rebooting itself, by crashes, lost messages and a reused pid. This report holds that trial, then
+reads the prototypes and patches of 30 November and 1 December as root inside the computer would.
+It changes no verdict and writes nothing in `plan/`.
 
-Read a report only when a note of the plan cites it. Three things to know before trusting one:
+It builds on `research/2026-12-01-ssh-channels-and-plan-audit/` and does not repeat it: SSH's links
+back to the Mac, the plan's stale notes, the two patches numbered `0004`, the runs that were never
+joined, the power cut left unmeasured, the TCP handshake before policy and the VPN ranges are all
+there.
 
-- **Every number up to 26 November is a Linux prototype result.** No report of those days ran on
-  a Mac, and none ran on a real model's API key unless it says so. The Mac kit (`mac-test-kit/`)
-  is how a Mac checks them. The 29 November–1 December studies ran on polarzero's Mac.
-- **Reports written the same day sometimes disagree.** The plan says which reading holds: each
-  entry's answer, and its notes under "Settled in the consolidation". A report is never the
-  authority over the plan.
-- **`2026-11-25-integration` and `2026-11-25-integration-2`** record how the drafts were merged,
-  and the fix-up each needed.
+## 1. Verdict
 
-| Folder | Draft | Subject |
+The feature can be built on what was measured, once six things are in the first build worker's
+brief. None needs a new study, except the power-cut test that checks the fix for the first one.
+
+| # | What must change before the build | Where | Severity |
+|---|---|---|---|
+| B1 | A checkpoint's copy of an old block must reach the drive before the new block can. Today a power cut can leave every older checkpoint holding blocks written after its moment, with nothing to tell | `2026-11-30-apfs-checkpoints-durability/launcher/src/delta.rs:164,174` | Critical |
+| B2 | The engine–helper protocol of section 2: a lock on the computer as the only proof that a helper is gone, a lease read under that lock, numbered commands, a mode change acknowledged only on proof, a restore that commits with its effect number, gvproxy that dies with its helper and restarts with the current mode, helpers ended by launchd job label, and a deadline that is acted on before anything is resent. TLC finds a counterexample for each of these rules switched off | `engine/src/drivers/`, the helper | High |
+| B3 | The core has no way to hear that a computer stopped by itself. `sudo reboot` ends libkrun in 2 s, and the engine then keeps showing the computer as running | `engine/src/core/input.zig:66-70`, `engine/src/core/moves.zig:51-125` | High |
+| B4 | A pause that times out is still queued and lands later, while the engine has moved the computer back to running. One SSH client that stops reading freezes vsock and libkrun's event loop, so pause and stop time out | libkrun patch `0004` lines 35-56; `2026-11-30-vsock-soak-and-patches/README.md:266-285` | High |
+| B5 | The boundary writes every 1xx reply head (`101`, `100`, `103`) and every WebSocket frame to the computer without looking for a secret's value. A host that echoes a header hands the computer the value | `2026-11-30-boundary-tls-parsers-secrets/src/boundary.zig:752-763,1150` | High |
+| B6 | The journal tap can be shown bytes that never reached the disk: libkrun reads the guest's buffer again after the write, and root controls that buffer with `O_DIRECT` on `/dev/vda`. Silo's kernel should refuse writes to a mounted disk | libkrun patch `0003` lines 229-245, 285-291; `kernel/silo.config` | High |
+
+Below them, in section 3: the gvproxy spawn that hands it the helper's descriptors, a deny list
+that misses NAT64 and the range proxy tools hand out, a console log with no size limit, a delta
+that only grows, limited mode against shared fronts, and parsers of guest bytes that no fuzzer
+has run.
+
+## 2. The protocol model
+
+### What the model holds
+
+One computer, the engine, up to two generations of helpers (the first and its replacement), the
+helper's gvproxy and the guest. Every piece of state that a crash or a delay can make stale is a
+variable of its own:
+
+- **The engine.** What its core holds in memory (`em`) and what its store has flushed (`ed`); the
+  last status it read from the helper on the current connection (`seen`); the deadline of the
+  answer it waits for (`timer`: off, armed, fired); what a client was told (`told`). A crash puts
+  `em` back to `ed` and forgets `seen`, `timer` and anything in memory.
+- **Durable files of the computer.** The lease: which generation of helper may run, whether it
+  should run, the effect it was started for, the network mode it must apply, the effect of the
+  last restore, and whether the computer was dropped. The disk's epoch (a restore replaces the
+  disk). The checkpoint catalog.
+- **Processes.** The lock on the computer (held by at most one helper, freed by the kernel when the
+  process dies). Each helper's state: spawned, waiting for the lock, booting, running, paused,
+  hung or dead, with the last command it applied, its mode and the disk epoch it booted on.
+  gvproxy, with its owner and the mode it was started with.
+- **Messages.** Commands to the helper and statuses to the engine, as sets: any can arrive before
+  another, be lost or arrive twice. Each carries the engine's connection number, the helper's
+  generation and the effect number.
+
+Faults are actions, all drawn from one budget: engine crash and restart, the socket to the helper
+breaking, helper crash, the guest powering off or rebooting (libkrun then ends the helper), a
+helper that hangs, gvproxy crashing, a message lost or repeated in either direction, a deadline
+that fires while the helper is in fact working, and the pid of a dead helper going to another
+process.
+
+The next section is written to be pasted as it is into the notes of
+`computers-linux-main-on-a-mac`.
+
+## Protocol model
+
+An agent's part, 1 December 2026, on polarzero's M4 Max (16 cores, 64 GB, macOS 26.5), with
+`tools/tla/tlc` (TLC 2.19, `tla2tools.jar` 1.7.4, OpenJDK 25.0.3). The spec and its
+configuration are in `research/2026-12-01-linux-vm-hostile-design-and-tla/README.md`. No `.tla`
+or `.cfg` file is in the repository.
+
+- **The final run.** `tools/tla/tlc -config SiloHelper.cfg SiloHelper.tla`, with deadlock
+  checking on, no `--allow-dead-actions`, ten invariants and two temporal properties under weak
+  fairness: 26,118,010 states generated, 5,076,619 distinct, graph depth
+  48, no error, in 11 min 20 s on 16 workers. Bounds: two helper generations, three calls,
+  one fault, one mode change, two messages in flight each way.
+- **Zero dead actions.** Each of the 55 actions besides `Init` fired (TLC's `-coverage 1`,
+  gated by `tools/tla/tlc`). `GuestExit` and `Rest` fired only into states already found.
+- **A wider safety run.** The same spec with two faults, the ten invariants, deadlock checking
+  and the dead-action gate on, no temporal property: 155,980,198 states generated, 25,739,059
+  distinct, depth 52, no error, in 4 min 57 s.
+- **The planted fault.** `EStopDone` was changed to end a stop once the stop command is sent
+  (`Cmd \in toH \/ Dead`) instead of on proof that the helper is gone. TLC printed a 16-step
+  counterexample ending in `NoSplitBrain`: the engine records the computer stopped and clears
+  the lease while its helper still runs the virtual machine.
+
+**Counterexamples found while designing, and what changed:**
+
+1. *Deadlock, 20 steps.* A start failed while its helper was still waiting for the lock. The
+   engine moved on; the helper waited for ever, and nothing ended it. Fix: a helper that waits
+   for the lock reads the lease meanwhile and exits once the lease no longer names it.
+2. *`CkptKept`, 26 steps.* A drop removed the checkpoint files while the store still said the
+   computer had them. The property was stated too widely, and the rule it showed is real: the
+   files of a dropped computer are removed only after "dropping" is flushed.
+3. *Temporal properties: 15 states, then a loop of three steps.* A helper hung during a start.
+   Each time its deadline passed, the engine resent its command, which armed the deadline
+   again, so the engine never ended the helper and the start never ended. (TLC reports a
+   temporal violation without naming which of `Converges` and `EveryOpEnds`; the loop breaks
+   both.) Fix: a resend never moves the deadline of the oldest unanswered command, and once it
+   has passed, nothing is sent until the helper is ended.
+4. *A fault of the spec, not of the protocol.* TLC stopped with an exception on the branch with
+   no lock: TLC explores both sides of a disjunction inside an action, and `h[0]` has no value.
+   The branch was rewritten with `IF`. The run with the lock does not use it.
+
+**Each rule, switched off on its own** (one fault, safety only, `--allow-dead-actions` because a
+rule switched off leaves some actions with nothing to do):
+
+| Rule switched off | What TLC printed | The case |
 |---|---|---|
-| [`2026-11-24-first-build.md`](2026-11-24-first-build.md), [`2026-11-24-first-build-milestones.md`](2026-11-24-first-build-milestones.md) | #348 | The smallest first build, and its milestones |
-| [`2026-11-24-agent-programs-follow-ups/`](2026-11-24-agent-programs-follow-ups/) | #369 | Agent programs: the follow-ups of the first survey (24 November 2026) |
-| [`2026-11-24-checkpoint-engine/`](2026-11-24-checkpoint-engine/) | #365 | The checkpoint engine, prototyped on Linux |
-| [`2026-11-24-destructive-calls/`](2026-11-24-destructive-calls/) | #353 | Destructive calls through allowed APIs |
-| [`2026-11-24-every-agent-program/`](2026-11-24-every-agent-program/) | #367 | Every agent program through the boundary (24 November 2026) |
-| [`2026-11-24-experience/`](2026-11-24-experience/) | #354 | The first run and the daily loop: what using Silo is like |
-| [`2026-11-24-first-build-and-the-record/`](2026-11-24-first-build-and-the-record/) | #373 | The first build, weighed against what sets Silo apart |
-| [`2026-11-24-first-build-decisions/`](2026-11-24-first-build-decisions/) | #375 | First-build decisions: second opinions, and what to rule |
-| [`2026-11-24-first-build-specs/`](2026-11-24-first-build-specs/) | #370 | Build specs for the first build |
-| [`2026-11-24-gap-fixes/`](2026-11-24-gap-fixes/) | #355 | Fixes for the gaps in the plan |
-| [`2026-11-24-linux-host/`](2026-11-24-linux-host/) | #366 | A Linux host for Silo |
-| [`2026-11-24-mac-and-ios-developers/`](2026-11-24-mac-and-ios-developers/) | #361 | Mac and iOS developers in a macOS computer |
-| [`2026-11-24-morning-review/`](2026-11-24-morning-review/) | #371 | The morning review, tried on a real night |
-| [`2026-11-24-real-pains/`](2026-11-24-real-pains/) | #350 | What people who give coding agents full access actually suffer |
-| [`2026-11-24-reconciling-the-drafts/`](2026-11-24-reconciling-the-drafts/) | #364 | Reconciling the drafts of 24 November 2026 |
-| [`2026-11-24-record-and-spend/`](2026-11-24-record-and-spend/) | #351 | The record and the budget: what to build so they hold |
-| [`2026-11-24-red-team/`](2026-11-24-red-team/) | #358 | How a hostile agent gets past Silo's precautions |
-| [`2026-11-24-red-team-fixes/`](2026-11-24-red-team-fixes/) | #363 | Fixes for the top attacks of the red team, built and measured |
-| [`2026-11-24-secrets-not-sent-as-is/`](2026-11-24-secrets-not-sent-as-is/) | #356 | Secrets that are not sent as they are |
-| [`2026-11-24-small-teams/`](2026-11-24-small-teams/) | #362 | What Silo needs for small teams |
-| [`2026-11-24-spend-budgets/`](2026-11-24-spend-budgets/) | #374 | Spend budgets at the boundary, built and measured |
-| [`2026-11-25-agent-program-contracts/`](2026-11-25-agent-program-contracts/) | #434 | Agent programs change under Silo: a contract test per release |
-| [`2026-11-25-ask-reaches-a-phone/`](2026-11-25-ask-reaches-a-phone/) | #420 | An ask that reaches a phone, end to end |
-| [`2026-11-25-attribution-without-processes/`](2026-11-25-attribution-without-processes/) | #391 (integrated) | Attribution without processes: what option A can say from model traffic alone |
-| [`2026-11-25-boundary-conflicts/`](2026-11-25-boundary-conflicts/) | #417 | The boundary's seven conflicts, settled |
-| [`2026-11-25-boundary-end-to-end/`](2026-11-25-boundary-end-to-end/) | #391 (integrated) | The boundary end to end, on Linux |
-| [`2026-11-25-cardend-hardened/`](2026-11-25-cardend-hardened/) | #438 | cardend against a hostile main (25 November 2026) |
-| [`2026-11-25-catch-rate/`](2026-11-25-catch-rate/) | #387 | Raising the morning review's catch rate |
-| [`2026-11-25-challenged-decisions/`](2026-11-25-challenged-decisions/) | #376 | The challenged decisions, each ready to rule |
-| [`2026-11-25-checkpoint-disk-use/`](2026-11-25-checkpoint-disk-use/) | #391 (integrated) | Stretching how far back checkpoints reach on a Mac |
-| [`2026-11-25-checkpoint-retention/`](2026-11-25-checkpoint-retention/) | #389 | Checkpoint retention under a disk limit, and simulators per agent in main |
-| [`2026-11-25-codex-read-in-full/`](2026-11-25-codex-read-in-full/) | #418 | Codex read in full: code mode, the ChatGPT sign-in, and its WebSocket under a budget |
-| [`2026-11-25-credential-brokering/`](2026-11-25-credential-brokering/) | #379 | SSH keys and cloud credentials through the boundary, measured |
-| [`2026-11-25-destructive-calls-clouds/`](2026-11-25-destructive-calls-clouds/) | #391 (integrated) | Destructive calls on AWS, Google Cloud, Azure, GitHub and Kubernetes |
-| [`2026-11-25-destructive-calls-platforms/`](2026-11-25-destructive-calls-platforms/) | #383 | Destructive calls on Railway, Fly.io, Vercel, Supabase and Cloudflare |
-| [`2026-11-25-disk-budget/`](2026-11-25-disk-budget/) | #431 | One disk budget for everything Silo keeps on a Mac |
-| [`2026-11-25-durability-on-a-mac/`](2026-11-25-durability-on-a-mac/) | #414 | Durability on a Mac's terms |
-| [`2026-11-25-first-build-ruling-sheet/`](2026-11-25-first-build-ruling-sheet/) | #416 | The first build: one sheet to rule from |
-| [`2026-11-25-first-morning-hosts/`](2026-11-25-first-morning-hosts/) | #391 (integrated) | The first morning's new hosts |
-| [`2026-11-25-first-run-option-a/`](2026-11-25-first-run-option-a/) | #382 | Option A's first run, written out from install to the first morning |
-| [`2026-11-25-forked-conversations/`](2026-11-25-forked-conversations/) | #426 | A conversation forked across computers |
-| [`2026-11-25-google-plan-count/`](2026-11-25-google-plan-count/) | #428 | Counting a Google plan without reading it |
-| [`2026-11-25-guest-clock-across-sleep/`](2026-11-25-guest-clock-across-sleep/) | #391 (integrated) | The guest's clock across a sleep of the Mac |
-| [`2026-11-25-gvproxy-component/`](2026-11-25-gvproxy-component/) | #380 | gvproxy as a part of Silo (25 November 2026) |
-| [`2026-11-25-gvproxy-upstream/`](2026-11-25-gvproxy-upstream/) | #430 | gvproxy's changes, ready for upstream (25 and 26 November 2026) |
-| [`2026-11-25-integration/`](2026-11-25-integration/) | #375 | All the drafts of 24 November, merged |
-| [`2026-11-25-integration-2/`](2026-11-25-integration-2/) | #391 (integrated) | The drafts of 25 November, merged on top of #375 |
-| [`2026-11-25-key-or-plan/`](2026-11-25-key-or-plan/) | #391 (integrated) | Claude with an API key or with a plan, per computer |
-| [`2026-11-25-lasting-access/`](2026-11-25-lasting-access/) | #423 | Revocations and "lasting access", rescored on #383's and #404's sets |
-| [`2026-11-25-ledger-live/`](2026-11-25-ledger-live/) | #440 | The team ledger, built and run for real |
-| [`2026-11-25-linux-main/`](2026-11-25-linux-main/) | #381 | Option B ready to decide: a Linux main on the Mac |
-| [`2026-11-25-local-models/`](2026-11-25-local-models/) | #384 | A model on your Mac, reached from main through the boundary |
-| [`2026-11-25-main-disk-from-outside/`](2026-11-25-main-disk-from-outside/) | #429 | Reading main's disk from outside, when main may be hostile |
-| [`2026-11-25-model-prices/`](2026-11-25-model-prices/) | #391 (integrated) | Keeping model prices current for budgets |
-| [`2026-11-25-morning-screen/`](2026-11-25-morning-screen/) | #421 | The morning screen, assembled |
-| [`2026-11-25-native-builds-through-the-proxy/`](2026-11-25-native-builds-through-the-proxy/) | #391 (integrated) | The native Claude Code build and Codex's WebSocket through the closed network |
-| [`2026-11-25-network-link-restart/`](2026-11-25-network-link-restart/) | #391 (integrated) | A computer's network across a restart of gvproxy |
-| [`2026-11-25-parser-fixes/`](2026-11-25-parser-fixes/) | #391 (integrated) | The disk, preview and closed-network findings of #401, fixed |
-| [`2026-11-25-persistence/`](2026-11-25-persistence/) | #433 | Persistence after a bad night |
-| [`2026-11-25-plan-windows/`](2026-11-25-plan-windows/) | #391 (integrated) | A plan's window across devices |
-| [`2026-11-25-port-previews/`](2026-11-25-port-previews/) | #384 | Port previews: the wrapper as one component, and the ways out #363 did not try |
-| [`2026-11-25-price-channel/`](2026-11-25-price-channel/) | #391 (integrated) | Where the price table comes from, against what Silo sends home |
-| [`2026-11-25-put-back-and-chain/`](2026-11-25-put-back-and-chain/) | #436 | Put back with a preview, and the chain without processes |
-| [`2026-11-25-reader-model/`](2026-11-25-reader-model/) | #413 | Whose model reads the summary |
-| [`2026-11-25-real-night/`](2026-11-25-real-night/) | #377 | A real night, not a scripted one |
-| [`2026-11-25-record-format/`](2026-11-25-record-format/) | #386 | One record format, its writer and `silo verify` |
-| [`2026-11-25-record-head-off-the-mac/`](2026-11-25-record-head-off-the-mac/) | #391 (integrated) | The record's head off the Mac, and the writer through a power cut |
-| [`2026-11-25-red-team-round-two/`](2026-11-25-red-team-round-two/) | #435 | Red team, round two: the components of 25 November |
-| [`2026-11-25-second-labeller/`](2026-11-25-second-labeller/) | #391 (integrated) | A second, blind labelling of #383's 1,085 writes |
-| [`2026-11-25-secret-redaction/`](2026-11-25-secret-redaction/) | #422 | What the record keeps of secrets |
-| [`2026-11-25-shared-host-leaks/`](2026-11-25-shared-host-leaks/) | #432 | The shared host's two leaks, closed and costed |
-| [`2026-11-25-shared-linux-host/`](2026-11-25-shared-linux-host/) | #391 (integrated) | One Linux host for a team of five |
-| [`2026-11-25-spend-budget-edges/`](2026-11-25-spend-budget-edges/) | #385 | Spend budgets at their edges |
-| [`2026-11-25-spend-report/`](2026-11-25-spend-report/) | #427 | The program's own spend report as a budget source |
-| [`2026-11-25-ssh-tunnel-tell/`](2026-11-25-ssh-tunnel-tell/) | #391 (integrated) | Telling who drives an SSH session through the boundary, measured |
-| [`2026-11-25-summary-injection/`](2026-11-25-summary-injection/) | #391 (integrated) | Keeping the summary reader from being talked round |
-| [`2026-11-25-team-budget-in-git/`](2026-11-25-team-budget-in-git/) | #419 | A team's budget kept in its Git repository, measured on GitHub |
-| [`2026-11-25-team-ledger/`](2026-11-25-team-ledger/) | #388 | One budget shared by several Macs |
-| [`2026-11-25-techniques-from-two-tools/`](2026-11-25-techniques-from-two-tools/) | #378 | Techniques from two open-source tools, and a closed network with no network stack |
-| [`2026-11-25-tls-refusals/`](2026-11-25-tls-refusals/) | #425 | TLS refusals, recorded and shown |
-| [`2026-11-25-untrusted-parsers/`](2026-11-25-untrusted-parsers/) | #391 (integrated) | The parsers of the drafts, fuzzed and compared |
-| [`2026-11-25-uploads-to-seen-hosts/`](2026-11-25-uploads-to-seen-hosts/) | #424 | Uploads to hosts already seen |
-| [`2026-11-25-way-in-before-the-relay/`](2026-11-25-way-in-before-the-relay/) | #391 (integrated) | The way into main before the relay (25 November 2026) |
-| [`2026-11-25-whole-policy-writes/`](2026-11-25-whole-policy-writes/) | #437 | Grants hidden in whole-policy writes |
-| [`2026-11-25-write-log/`](2026-11-25-write-log/) | #391 (integrated) | The write log: libkrun's hook, Silo's side of it, and the checkpoint reader |
-| [`2026-11-26-headline-numbers/`](2026-11-26-headline-numbers/) | #439 | The recap's headline numbers, re-run (26 November 2026) |
-| [`2026-11-29-jbd2-benchmark/`](2026-11-29-jbd2-benchmark/) | | The live jbd2 tap against compare-only marks, measured on polarzero's Mac (29 November 2026) |
-| [`2026-11-30-apfs-checkpoints-durability/`](2026-11-30-apfs-checkpoints-durability/) | | APFS checkpoints (`clonefile` vs write-hook `delta`), guest TRIM/discard, M4 Max WAL `F_FULLFSYNC` durability, and helper survival across engine kills (30 November 2026) |
-| [`2026-11-30-boundary-tls-parsers-secrets/`](2026-11-30-boundary-tls-parsers-secrets/) | | The boundary on a Mac in Zig 0.17.1: ending TLS, swapping secrets, removing them from replies and reading four formats, run against real and hostile clients, fuzzed and measured (30 November–1 December 2026) |
-| [`2026-11-30-engine-adversarial-audit/`](2026-11-30-engine-adversarial-audit/) | | The engine attacked: simulator sweeps, fuzzing and 13 confirmed bugs at the seams around the core, with reproducers (30 November 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and made every C call of the engine client fit a 512 KiB thread stack and wipe the caller's secret buffer) |
-| [`2026-11-30-kernel-ring-v2-and-matching/`](2026-11-30-kernel-ring-v2-and-matching/) | | Silo's report ring v2 and a slim kernel, attacked as root, and a matcher of the ring's reports to the facts seen from outside (30 November–1 December 2026) |
-| [`2026-11-30-kido-reference/`](2026-11-30-kido-reference/) | | Reference notes from kido: KidoDarwin limits, VZ Linux live forks and ARM64 KVM post-fork checks (30 November 2026) |
-| [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
-| [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
-| [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
-| [`2026-11-30-ravine-kernel-benchmark/`](2026-11-30-ravine-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
-| [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
-| [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
-| [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
-| [`2026-12-01-boundary-oauth-tla-counter-audit/`](2026-12-01-boundary-oauth-tla-counter-audit/) | | Wave 2D's TLA+ models of the network policy, secrets and the sign-in callback attacked with two computers, a Keychain that locks and loses items, a lost and put-back `engine/`, both addresses of `localhost` and a restore during a sign-in, with hardened models checked by TLC (1 December 2026) |
-| [`2026-12-01-boundary-parsers-exploit-audit/`](2026-12-01-boundary-parsers-exploit-audit/) | | The boundary prototype of 30 November attacked: a secret's value reaching the program through zstd blocks, interim and 101 heads, WebSocket frames, compressed trailers and the swap's own percent-encoding; an open computer reaching the Mac through the boundary; reproducers, a fixed zstd guard, 423 million fuzz runs (1 December 2026) |
-| [`2026-12-01-boundary-secrets-links-tla-and-audit/`](2026-12-01-boundary-secrets-links-tla-and-audit/) | | The network policy, secrets across engine restarts and the sign-in callback port, checked with TLC as protocols between the engine, the helper, gvproxy and your browser, and the built engine read against them (1 December 2026) |
-| [`2026-12-01-boundary-wave3-hardening/`](2026-12-01-boundary-wave3-hardening/) | | The boundary prototype's fixes as one tested series of 16 patches, Track 5's eleven fixes attacked again, three new ways to a value (a zstd frame cut short, bytes a decoder skips, escaped forms), and bounded fuzzing (1–2 December 2026) |
-| [`2026-12-01-checkpoints-durability-tla-and-audit/`](2026-12-01-checkpoints-durability-tla-and-audit/) | | Checkpoints, restore and forks on deltas, checked with TLC through power cuts, crashes and a full volume, and the checkpoint prototype and the journal tap's parsers read as an attacker (1 December 2026) |
-| [`2026-12-01-cli-and-engine-hardening-audit/`](2026-12-01-cli-and-engine-hardening-audit/) | | The `silo` command, its read client and the fixes of 30 November attacked: 4 confirmed bugs with reproducers, the hardening items still open, and what needs the owner (1 December 2026) |
-| [`2026-12-01-engine-crypto-sim-sourcecheck-audit/`](2026-12-01-engine-crypto-sim-sourcecheck-audit/) | | The engine's record, vault, data directory, source check and simulators attacked: a secret's name that holds its value in base64, a percent-encoded value, a record lost while stopped, 18 source-check bypasses and three simulator blind spots, with reproducers and fixes (1 December 2026) |
-| [`2026-12-01-engine-dos-complexity-and-index-audit/`](2026-12-01-engine-dos-complexity-and-index-audit/) | | What a read costs the engine's one thread, measured at 20,000 and 80,000 lines with every other place a client can make it work or hold memory out of proportion, and an index of the record kept in memory only (1–2 December 2026) |
-| [`2026-12-01-engine-unified-hardening-and-counter-4a-4c/`](2026-12-01-engine-unified-hardening-and-counter-4a-4c/) | | The engine's six hardening branches of 1 December on one branch, Waves 4A and 4C checked again, and three forms the source check still let through (2 December 2026) |
-| [`2026-12-01-engine-wave3-counter-and-integration/`](2026-12-01-engine-wave3-counter-and-integration/) | | The persistence audit's fixes attacked, and the three engine branches of 1 December merged and checked together: three ways around its fixes, 13 source-check bypasses, and leftover copies of the seal key fixed on `main` (1 December 2026) |
-| [`2026-12-01-governance-workshop-wave3-counter-audit/`](2026-12-01-governance-workshop-wave3-counter-audit/) | | The fixes of the governance and Workshop audits attacked again, with patches for what still gets past them; the TLC gate made to see an action TLC never instantiated, Node suites that ran no test refused, and the notes' Markdown made linear (1 December 2026) |
-| [`2026-12-01-linux-vm-hostile-design-and-tla/`](2026-12-01-linux-vm-hostile-design-and-tla/) | | Linux computers on your Mac before the build: Engine–helper–gvproxy protocol checked with TLC (55 actions, 25.7M states) and the prototypes read as an attacker (1 December 2026) |
-| [`2026-12-01-linux-vm-tla-counter-audit/`](2026-12-01-linux-vm-tla-counter-audit/) | | The engine–helper protocol of the Linux computer feature, attacked with a second TLA+ model: steps a crash splits, names a new history reuses, launchd measured on the Mac, and deadlines that kill a running computer (1 December 2026) |
-| [`2026-12-01-mac-app-adversarial-audit/`](2026-12-01-mac-app-adversarial-audit/) | | The Swift Mac app attacked at the C interface, the secret field, the link rows and the store's races: 4 confirmed bugs with reproducers (1 December 2026) |
-| [`2026-12-01-mac-app-unified-hardening-and-counter-4b/`](2026-12-01-mac-app-unified-hardening-and-counter-4b/) | | The fixes of the four Mac app audits of 1 December put on one branch over `main`, and a counter-audit of the `AppTracer` and `launch-traced.sh` audit: seven more faults in the launcher's guard, the trace's redaction and two views' history pinning, fixed (1–2 December 2026; the four audit reports stay on their `audit/` branches) |
-| [`2026-12-01-mac-app-wave2-deep-audit/`](2026-12-01-mac-app-wave2-deep-audit/) | | The Swift Mac app read a second time, after the first audit's fixes: a counter-audit of them, 4 more confirmed bugs with reproducers, and the secret field read against AppKit (1 December 2026) |
-| [`2026-12-01-mac-app-wave5-counter-and-dos-audit/`](2026-12-01-mac-app-wave5-counter-and-dos-audit/) | | A counter-audit of `fix/mac-app-unified-hardening` and of the Mac app under large and hostile input: three more ways past the launcher's guard, History built and records compared on the main actor, and an overflow in the timeline's axis, each with a patch against that branch; Wave 3C's `ReceiptCut` fix checked on top of it (1–2 December 2026; the patches are not applied) |
-| [`2026-12-01-macos-security-and-apfs-live-probes/`](2026-12-01-macos-security-and-apfs-live-probes/) | | Four live probes on polarzero's Mac: who is calling the engine over its socket (`LOCAL_PEERTOKEN` follows `exec`), the loopback binds that keep a sign-in callback, a lock that survives `rm engine/lock`, and APFS barrier cost, `F_PUNCHHOLE` and writes on a full volume (1–2 December 2026) |
-| [`2026-12-01-plan-and-threat-model-audit/`](2026-12-01-plan-and-threat-model-audit/) | | The whole plan read against a hostile computer, a hostile extension and text written to steer a model; contradictions between entries; what the six checks with an `at` prove; and a new answer for `what-silo-cannot-see` (1 December 2026) |
-| [`2026-12-01-punchhole-thinning-and-wave3c-counter-tla/`](2026-12-01-punchhole-thinning-and-wave3c-counter-tla/) | | Dropping a checkpoint by punching holes, model-checked with power cuts and a full volume and measured on APFS, and the receipt models of 1 December counter-audited for progress, network facts, a running guest and operations at once (2 December 2026) |
-| [`2026-12-01-rules-precautions-extensions-tla-audit/`](2026-12-01-rules-precautions-extensions-tla-audit/) | | Rules that allow, hold or deny, your answer to a hold racing a rule edit, a crash and a retry with another body, a precaution's wait for a classifier, and an extension from import to removal, checked with TLC as protocols between the guest, the helper, the engine, the classifier and you, with each rule of the protocol switched off once (2 December 2026) |
-| [`2026-12-01-server-capi-export-wave2-audit/`](2026-12-01-server-capi-export-wave2-audit/) | | The engine's socket attacked by hostile local peers, the C interface and the exports, and the first wave's four fixes checked: 5 low bugs with reproducers, one of them a regression of the first wave's fix of `engine follow` (1 December 2026) |
-| [`2026-12-01-server-socket-oom-and-cross-stack-audit/`](2026-12-01-server-socket-oom-and-cross-stack-audit/) | | The server on its socket with every allocation failed in turn, two bugs where it takes a connection, and the unified engine and Mac app branches run together (1–2 December 2026) |
-| [`2026-12-01-ssh-channels-and-plan-audit/`](2026-12-01-ssh-channels-and-plan-audit/) | | What a computer reaches on your Mac through SSH and each tool, and the plan read against the Mac runs of 30 November (1 December 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and hardened the engine client's stack use and secret buffers) |
-| [`2026-12-01-storage-parsers-wave3-hardening/`](2026-12-01-storage-parsers-wave3-hardening/) | | Wave 2C's findings on the checkpoint prototype's `delta.rs` and the journal tap's ext4 and jbd2 parsers run as failing tests, fixed in tested patches and fuzzed, and its TLA+ model of checkpoints, restore and forks counter-audited (1 December 2026) |
-| [`2026-12-01-swift-ffi-bundle-wave3-audit/`](2026-12-01-swift-ffi-bundle-wave3-audit/) | | The Mac app's client library attacked live (a hostile engine, many threads, a secret searched for in memory), its bundle and build scripts, and a counter-audit of Wave 2A: 3 confirmed bugs with reproducers |
-| [`2026-12-01-sys-simsys-driver-wave4-audit/`](2026-12-01-sys-simsys-driver-wave4-audit/) | | The engine's system calls against its simulated machine, its program and its driver interface, line by line: the engine's messages written into its own log when it starts with standard output and error closed, a second engine once the lock file is removed, and a patch for W3-2 against Wave 2B (1–2 December 2026) |
-| [`2026-12-01-tools-ci-workshop-unified-hardening/`](2026-12-01-tools-ci-workshop-unified-hardening/) | | The fixes of the tooling, Workshop and counter-audits of 1 December, attacked again and merged as one branch: what got through, what was fixed on top, and every suite's result (2 December 2026) |
-| [`2026-12-01-tools-governance-ci-keychain-audit/`](2026-12-01-tools-governance-ci-keychain-audit/) | | Silo's own tooling attacked: the plan's governance and history checks, the merge gate, the TLC wrapper and the Workshop's credentials, with reproducers (1 December 2026) |
-| [`2026-12-01-unified-engine-torture-test/`](2026-12-01-unified-engine-torture-test/) | | The unified engine branch (`chore/unify-engine-hardening`, `d06b90227`) under 16 threads on the C interface, 156 hostile peers, fuzzers and simulators: a connection still owed answers closed to make room, and 21 more forms the source check let through, each with a patch (2 December 2026) |
-| [`2026-12-01-vm-kernel-patches-exploit-audit/`](2026-12-01-vm-kernel-patches-exploit-audit/) | | The libkrun, kernel ring, gvproxy `-sealed` and matcher code of 30 November, attacked as root in the computer: 27 findings and no way out onto the Mac, with tests for five of the six high ones (1 December 2026) |
-| [`2026-12-01-vm-kernel-wave2-counter-audit/`](2026-12-01-vm-kernel-wave2-counter-audit/) | | Track 7's libkrun, gvproxy and matcher fixes attacked again; a forged jbd2 commit and an in-place rename against the tap on a real kernel, `CONFIG_BLK_DEV_WRITE_MOUNTED` with a partitioned root, a fragmented SYN, `-sealed` and a split-tunnel VPN, and the matcher's UDP, serials and launches, each with a tested fix (1 December 2026) |
-| [`2026-12-01-wire-abi-codec-wave4-audit/`](2026-12-01-wire-abi-codec-wave4-audit/) | | The wire codec, the JSON encoder, the C header and the four readers of `mvp-api-v2` attacked and compared; two low drifts fixed, and a patch that makes Track 6's source check refuse all 97 planted files (1 December 2026) |
-| [`2026-12-01-workshop-web-security-audit/`](2026-12-01-workshop-web-security-audit/) | | The public Workshop (its API on Vercel and its page) attacked from outside: 3 confirmed bugs with reproducers, a visitor marking their own proposal Built, a comment that freezes the page and anonymous callers stopping sign-ins (1 December 2026) |
-| [`2026-12-02-boundary-and-storage-wave5-counter-audit/`](2026-12-02-boundary-and-storage-wave5-counter-audit/) | | The boundary's and the storage prototypes' fixes attacked again: a value read through two readers' escapes, HTML references or UTF-16 fixed; Wave 4H's punched-hole drop written in `delta.rs` and tested; the journal tap's `shadow.rs` and `proc.rs` fuzzed and four faults fixed (2 December 2026; the earlier waves' folders are on the branches `audit/boundary-wave3-hardening`, `fix/storage-parser-hardening` and `research/punchhole-tla-audit`) |
-| [`2026-12-02-docker-sandboxes-comparison/`](2026-12-02-docker-sandboxes-comparison/) | | Docker's November 2026 direction, Docker Sandboxes (`sbx`), Cloud Sandboxes, AI Governance and `docker/sandbox-kit-spec` v3 compared with Silo: structural differences, six mechanisms worth borrowing, why Silo does not sit on top of `sbx`, and what changes in `plan/` (2 December 2026) |
-| [`2026-12-02-engine-dir-flock-and-linux-ci/`](2026-12-02-engine-dir-flock-and-linux-ci/) | | The engine's lock taken on its data directory, an engine that stops when its data directory leaves its path, and the engine built and tested on Linux with Zig 0.17.1 (2 December 2026) |
-| [`2026-12-02-engine-hardening-v2/`](2026-12-02-engine-hardening-v2/) | | The engine fixes of the 1 and 2 December audits on one branch, and a secret's value that reached a follower's replay and `engine.snapshot` after a restart and a repeated `secrets.add`, shown and fixed (2 December 2026) |
-| [`2026-12-02-mac-app-hardening-v2/`](2026-12-02-mac-app-hardening-v2/) | | Every Mac app audit finding of 1 and 2 December checked against `feat/app-impossible-states-final`: the fixes still needed, each with a test that fails without it, and the three left to the engine or the owner (A, H, W3-2), with W3-2's test as a patch for the engine's fix (2 December 2026) |
-| [`2026-12-02-owner-ruling-sheet/`](2026-12-02-owner-ruling-sheet/) | | One list of the rulings the audits of 1 and 2 December 2026 ask of polarzero, by stage, with where each build rule went in the plan (2 December 2026) |
-| [`2026-12-02-ssh-transfer-and-apfs-punch-probes/`](2026-12-02-ssh-transfer-and-apfs-punch-probes/) | | What this Mac's `scp`, `sftp` and `rsync` write when the computer they copy from is hostile (146 cases), and a renewed, removed login scrubbed from a fork's disk on an APFS clone: bytes left, main's hash, time and space (2 December 2026) |
-| [`2026-12-02-traffic-denial-login-ssh-tla-audit/`](2026-12-02-traffic-denial-login-ssh-tla-audit/) | | Denied tool calls in streamed replies and logins in forks, as TLA+ models of the plan as written and hardened, and a hostile audit of SSH and of agents that make computers (2 December 2026) |
-| [`2026-12-02-wave4e-counter-and-recipes-security-audit/`](2026-12-02-wave4e-counter-and-recipes-security-audit/) | | Wave 4E's rule, precaution and extension models counter-checked with TLC (a yes spent twice across restore or fork, late yes and precaution at their seam, two extensions waking each other, progress witnesses), and `plan/recipes/` read as an attacker (2 December 2026) |
-| [`2026-12-02-wave4g-counter-and-website-server-audit/`](2026-12-02-wave4g-counter-and-website-server-audit/) | | The merged tools, CI, TLC and Workshop fixes attacked a third time, and the Workshop's server read line by line: a violated invariant passing TLC under `-continue`, expected failures passing the test verdict, and two plan challenges (2 December 2026) |
-| [`2026-12-02-wave5a-engine-index-counter-audit/`](2026-12-02-wave5a-engine-index-counter-audit/) | | Wave 5A's index of the record attacked again: a checkpoint's label that leaks a secret's value through the lists, Wave 5B's memory sweep run on the index, and Waves 4F, 5A and 5B merged and run together (2 December 2026) |
-| [`2026-12-03-agent-autonomy-pain-points/`](2026-12-03-agent-autonomy-pain-points/) | | Public incidents, evaluations, CVEs and developer pain points around hidden agent behavior, approval fatigue, auto-mode classifiers, host wipes, leaked tokens and container/VM limits (3 December 2026) |
-| [`2026-12-03-guillotine-transaction-guard/`](2026-12-03-guillotine-transaction-guard/) | | `evmts/guillotine` (`v0.1.1` Beta) evaluated for `transaction-guard` (native Zig `CallbackHostDb` + `CallTracer` + `layer2` vs C ABI and `@tevm/guillotine`, block-pinned RPC state reader, and x402 typed-data / uncertain-settlement edge cases) (3 December 2026) |
-| [`2026-12-06-zean-and-zig-code-proofs/`](2026-12-06-zean-and-zig-code-proofs/) | | Code-level proofs in Zig `0.17.1` compared against Rust's Verus: why KERN does not fit, why Zean (`okcontract/zean`, Zig AIR to Lean 4, also used by `evmts/guillotine` on `verified_ops.zig`) is skipped today, and which frozen Skerne functions warrant revisiting Zean later (6 December 2026) |
-| [`mac-test-kit/`](mac-test-kit/) | #359 | Silo's Mac test kit |
+| `LeaseRead`: a helper reads the lease under the lock and exits unless it names it | `NoSplitBrain`, 7 steps | A start is declared failed while the spawned helper has not yet taken the lock. The helper then boots a computer the engine records as stopped |
+| `SeqGuard`: commands and statuses carry the effect number; an older one changes nothing | `NoModeRegress`, 15 steps | A command sent before a mode change reaches a helper that already booted with the new mode, and puts the old mode back |
+| `ModeProof`: a mode change ends only on a status that shows it, or on proof the helper is gone | `NoModeRegress`, 12 steps | The engine has no status yet and counts that as nothing to change. "Closed" is acknowledged while the network is still open |
+| `RestoreMark`: the disk swap of a restore commits with the effect that asked for it | `NeverBad` (`lost`), 33 steps | The engine crashes after the swap and before its flush, restarts, and swaps again over a disk the restarted computer already wrote |
+| `GvCurrent`: a restarted gvproxy gets the mode the helper holds now | `NoModeRegress`, 16 steps | gvproxy crashes after a mode change and comes back with the mode the helper booted with |
+| `Lifeline`: gvproxy ends when its helper ends | Deadlock, 12 steps | A helper is killed; its gvproxy runs on, and the drop waits for it for ever |
+| `NetLock`: a drop ends only once no gvproxy is left | `DroppedIsDead`, 13 steps | The helper is gone, its gvproxy still runs, and the computer is removed |
+| `KillById`: the engine ends a helper by its launchd job label, never by a remembered pid | `NeverBad` (`stranger`), 13 steps | The helper dies, its pid goes to another program, the deadline fires, and the engine kills that program |
+| `TellAfterFlush`: a client is told only what is flushed | `ToldKept`, 6 steps | A client is told the mode changed before the change is flushed. A crash at that moment loses a change the client was told of |
+| `UseLock`: the lock is the proof a helper is gone; without it, the engine probes the pid it remembers | Safety holds (4,893,718 distinct states). With the temporal properties on: 11 states, then a loop of six steps | The helper is killed and its pid goes to another program. The engine takes that program for its helper for ever, and the start never ends |
+| `NonceGuard`: a status counts only on the connection that asked for it | No error, 5,422,636 distinct states | The effect number and the generation already reject a stale status. The nonce is not needed |
 
-### Inlined linked README: `app/`
+**Mapping to the Zig checks.** None of the helper-side rules has a Zig check yet: the engine has
+no helper. Each row says where it goes.
 
-Source: https://github.com/amontlabs/silo/blob/main/app/README.md
-
-# The Mac app
-
-This folder holds `Ravine.app`, the Mac app, and the scripts that build it, run it with tracing on
-and let an agent drive it.
-
-## What is here
-
-| Where | Holds |
-|---|---|
-| `Sources/CRavineClient` | The C interface to the engine's client library, `libravine_client.a` |
-| `Sources/RavineClient` | The Swift client that talks to the engine through that library |
-| `Sources/RavineAppCore` | The store, the view models and `AppTracer` |
-| `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
-| `Sources/RavineApp` | The `@main` entry point, which only starts the app |
-| `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
-| `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` |
-| `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
-| `Tests/RavineClientTests` | Tests of the Swift client |
-| `Tests/RavineAppTests` | Tests of the store and the view models |
-| `Tests/RavineE2ETests` | Tests that run the app's client against a real engine program |
-| `Tests/RavineTestSupport` | Helpers the test targets share |
-
-## Build and test
-
-```sh
-app/Scripts/bundle-app.sh debug
-```
-
-This builds `app/.build/Ravine.app`. It is signed ad hoc, and its bundle identifier is
-`com.amontlabs.ravine`.
-
-On a fresh checkout, `swift test` needs the engine's library first:
-
-```sh
-app/Scripts/build-engine-lib.sh
-```
-
-`RavineE2ETests` also needs the mock engine, `ravine-e2e-engine`:
-
-```sh
-(cd engine && zig build e2e-engine --prefix ../app/.zig-out)
-```
-
-Then:
-
-```sh
-(cd app && swift test)
-(cd app && swift test --filter RavineAppTests)
-```
-
-The second command runs one test target.
-
-## Tracing
-
-`AppTracer` records what the app does with its input, focus, panels and store. It is off, and
-does no work, until `RAVINE_TRACE` turns it on. `RAVINE_TRACE` takes one of these values:
-
-| Value | What it does |
-|---|---|
-| `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
-| `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
-| `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
-| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `RAVINE_TRACE=focus,panel` |
-
-Any other value turns tracing off.
-
-These variables set where and how much it writes:
-
-| Variable | What it sets | Default |
+| TLA+ | Kind | Zig check that will enforce it |
 |---|---|---|
-| `RAVINE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
-| `RAVINE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
-| `RAVINE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
-| `RAVINE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+| `TypeOK` | safety | `core/invariants.zig` `checkState`: each new field (helper generation, mode wanted and applied, last restore effect) is classed, and fails to compile until it is |
+| `OneHelper`, `LockHeld` | safety | New law `one_helper_holds_a_computer` in `sim/laws.zig`, read in a world of helper processes, a lock and a lease file added to `sim/world.zig`, and run through every crash point by `sim/loop_sim.zig` |
+| `NoSplitBrain` | safety | Same world; new law `only_the_leased_helper_runs` in `sim/laws.zig` |
+| `DroppedIsDead` | safety | New law `dropped_computer_leaves_nothing_running` in `sim/laws.zig`; `moves.zig` keeps drop only from `stopped` |
+| `DiskCurrent` | safety | New law `no_helper_runs_a_replaced_disk` in `sim/laws.zig`; `sim/loop_sim.zig` crashes the engine between the swap and its flush |
+| `NoModeRegress` | safety | New law `applied_mode_never_goes_back` in `sim/laws.zig`; `core/invariants.zig`: the applied mode epoch of a computer never exceeds the wanted one |
+| `CkptKept` | safety | `sim/laws.zig` `checkpoints_keep_their_lineage`, extended to the catalog on the simulated disk of `sim/loop_sim.zig` |
+| `ToldKept` | safety | `sim/loop_sim.zig`'s "every input acknowledged is there", and `sim/laws.zig` `app_shows_only_real_states` |
+| `NeverBad.stranger` | safety | New law `engine_ends_only_its_own_helper` in `sim/laws.zig`, with a pid-reuse action in the world |
+| `NeverBad.lost` | safety | `sim/loop_sim.zig`: a crash at every call of a restore, then the check that no write after the restore is undone |
+| `NeverBad.leak` | safety | New law `one_network_stack_per_computer` in `sim/laws.zig` |
+| `NeverBad.fork` | safety | `sim/laws.zig` `checkpoints_keep_their_lineage`; the driver's catalog as `MockDriver.holds` does today |
+| `Converges` | liveness | New liveness law `wanted_and_seen_agree` in `sim/laws.zig` with its number (`liveness-has-a-number`), checked on `settle` in `sim/world.zig` |
+| `EveryOpEnds` | liveness | `sim/laws.zig` `operations_end_once_drivers_answer`, with the helper world answering |
+| `ECrash`, `ERestart` | fault | `sim/loop_sim.zig`, as today: a crash at every call the runtime makes |
+| `Disconnect`, `LoseH`, `LoseE`, `RepeatH`, `RepeatE`, reordering | fault | New transport between the world's engine and its helpers in `sim/world.zig`, driven by `sim/actions.zig` and searched by `sim/explore.zig` |
+| `HCrash`, `GuestExit` | fault | A new observation, a computer that stopped by itself, with its cells in `core/moves.zig` for every state, enumerated by `sim/explore.zig` |
+| `HHang`, `TimerFires`, `Heartbeat` | fault | The world's clock in `sim/world.zig`; law `a_passed_deadline_ends_the_helper` in `sim/laws.zig` |
+| `GvCrash`, `GvLifeline`, `HGvRestart` | fault | gvproxy as a child process in the world of `sim/world.zig`; law `one_network_stack_per_computer` |
+| `PidReuse` | fault | An action of `sim/actions.zig` that gives a dead helper's pid to another process |
 
-The app opens `RAVINE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
-mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
-file that the group or other users can read. A refused file is reported as `writeFailed` in the
-trace, and the app keeps running.
+## The spec, its configuration, and what it leaves out
 
-`kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
-while `RAVINE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
-signal ends the app as it does any macOS program. The state goes to `RAVINE_TRACE_FILE`, or to
-standard error when `RAVINE_TRACE_FILE` is not set, as with `RAVINE_TRACE=debug`. The app writes at
-most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
-its first responder, a summary of its view tree, the shell's panels and the frames of the top
-bar's controls, the store, and the ring buffer.
+The spec is `SiloHelper.tla`, below, with the configuration of the final run.
+The switches at the top name the protocol's rules; `TRUE` is the protocol above. To run it, copy
+both blocks into two files outside the repository and run `tools/tla/tlc -config SiloHelper.cfg
+SiloHelper.tla`.
 
-An invariant check that fails does not stop the app. It writes the failure to the trace, adds one
-to `failedChecks` and dumps the ring buffer. Each failure has one of these kinds:
+What the model leaves out, so that the reader knows what TLC did not check:
 
-| Kind | What failed |
-|---|---|
-| `assertion` | A condition the code states did not hold |
-| `staleOverlayHit` | A panel's backdrop is still in the window once the panel has closed and settled, or a click landed on one after it settled while no panel is open |
-| `orphanedFirstResponder` | Keyboard focus is on a view that is hidden (itself or by a view it is part of), detached from the window, in an unrelated window, or in a child window that is hidden or no longer attached |
-| `topBarClickIntercepted` | A click inside one of the five top bar controls (Overview, New computer, Secrets, Jump to, Connection) went to the window's drag area, to the title bar outside the content, or to a backdrop that has settled |
-| `panelLifecycleMismatch` | A short time after a change, the panels or the computer switcher on screen differ from the ones `ShellState` shows |
-| `keyWindowLost` | Right after Escape closed a panel, the visible window is no longer the key window while the app is active |
-| `secretRedactionViolation` | A secret's value was about to reach the trace |
+- One computer. Forks are other instances of the same protocol; the model only checks that a fork
+  reads a checkpoint that exists.
+- A guest that ignores the stop key. In the model an orderly stop always ends the helper. A real
+  helper keeps answering while its guest ignores the key, so the engine's deadline for an answer
+  never fires. The stop needs a deadline of its own, after which the helper ends the virtual
+  machine itself (F21 asks for deadlines per operation).
+- The engine knows when a spawned helper exists only through the lock. A real engine can also ask
+  launchd about the job, which removes the start failures the model allows when a helper is slow
+  to take the lock.
+- What the checkpoint files hold, and power cuts. Section 3.4 deals with those.
 
-The trace never holds a secret. While a `SecureSecretField` or an `NSSecureTextField` has the
-keyboard focus, `AppTracer` knows it through `setSecretFieldActive`. What is typed then is written
-as `<redacted>` in events, in failures and in state dumps. A value under a key that names a
-secret, such as `password` or `Secret-Value`, is always written as `<redacted>`, whatever its case
-or punctuation.
+<details>
+<summary><code>SiloHelper.tla</code>, the spec of the final run</summary>
 
-While a secret's field has the keyboard, the trace does not say how the secret is typed. It
-records Escape, Return and Tab, without their modifiers and without whether the key repeats. Any
-other key leaves at most one `input.secretInput` event for the whole time the field has the
-keyboard, with no count of keys. No change of a modifier key is recorded. A dump of the view tree
-lists an `NSSecureTextField` but nothing inside it, and never the width of its editor, which grows
-with what is typed.
+```tla
+----------------------------- MODULE SiloHelper -----------------------------
+(* Throwaway protocol trial for computers-linux-main-on-a-mac: one computer,  *)
+(* its engine (core + driver, one process), its helpers (one process per      *)
+(* generation), the gvproxy child of a helper, and the guest.                 *)
+EXTENDS Naturals, FiniteSets
 
-## Launching the app traced
+CONSTANTS MaxGen, MaxOps, MaxFaults, MaxEpoch, Cap,
+          \* Protocol rules. TRUE is the protocol handed off; FALSE gives the
+          \* first draft each counterexample was found on.
+          UseLock,      \* an exclusive lock on the computer's disk, held by its helper for life
+          LeaseRead,    \* a helper reads the lease under the lock and exits unless it names it
+          SeqGuard,     \* commands and statuses carry the effect number; older ones are ignored
+          NonceGuard,   \* a status counts only on the connection that asked for it
+          ModeProof,    \* a mode change ends only on a status that shows it, or on proof of death
+          RestoreMark,  \* the disk swap of a restore commits with the effect number that asked it
+          GvCurrent,    \* a restarted gvproxy gets the mode the helper holds now
+          Lifeline,     \* gvproxy ends when its helper ends
+          NetLock,      \* a helper starts gvproxy, and a drop ends, only once no gvproxy is left
+          KillById,     \* the engine ends a helper by its job label, never by a remembered pid
+          TellAfterFlush, \* clients are told only what is flushed
+          DeadlineFirst  \* a passed deadline is acted on before anything is sent again
 
-```sh
-app/Scripts/launch-traced.sh --build --engine mock --trace full
+VARIABLES eUp, inc, em, ed, seen, timer, vswap, told,   \* the engine
+          lease, diskEpoch, cat,                 \* durable files of the computer
+          lock, h, gv, spawns,                   \* processes
+          toH, toE,                              \* messages in flight
+          faults, pidReused, bad                 \* the environment, and what must never happen
+
+vars == <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat,
+          lock, h, gv, spawns, toH, toE, faults, pidReused, bad>>
+
+Gens == 1..MaxGen
+States == {"stopped","starting","running","stopping","pausing","paused",
+           "resuming","dropping","restoring","removed"}
+NoSeen == [ok |-> FALSE, seq |-> 0, vm |-> "none", e |-> 0, k |-> FALSE]
+NoGv == [st |-> "none", owner |-> 0, epoch |-> 0]
+NoHelper == [st |-> "none", seq |-> 0, epoch |-> 0, boot |-> 0, disk |-> 0]
+
+Live(g) == h[g].st \in {"boot","run","paused","hung"}
+Alive(g) == Live(g) \/ h[g].st = "wait"
+Ready == eUp /\ em = ed
+Fault == faults < MaxFaults
+
+\* What the engine can know of the helper it last started. With the lock, a free lock is the
+\* proof that no helper lives. Without it, the engine probes the pid it remembers.
+Free == IF UseLock THEN lock = 0
+        ELSE IF lease.gen = 0 THEN TRUE
+             ELSE h[lease.gen].st \in {"none","dead"} /\ ~pidReused
+Dead == ~lease.run \/ Free
+
+Swapped == IF RestoreMark THEN lease.rmark = em.opseq ELSE vswap = em.opseq
+
+WantVm == CASE em.st \in {"starting","running","resuming"} -> "run"
+            [] em.st \in {"pausing","paused"} -> "paused"
+            [] em.st = "restoring" -> IF Swapped /\ em.bef = "running" THEN "run" ELSE "stopped"
+            [] OTHER -> "stopped"
+
+Put(ch, m) == IF Cardinality(ch) < Cap THEN ch \cup {m} ELSE ch
+
+Init ==
+  /\ eUp = TRUE /\ inc = 0
+  /\ em = [st |-> "stopped", bef |-> "stopped", seq |-> 0, opseq |-> 0, hold |-> "none",
+           want |-> 0, acked |-> 0, ck |-> "no"]
+  /\ ed = em /\ seen = NoSeen /\ timer = "off" /\ vswap = 0
+  /\ told = [acked |-> 0, ck |-> FALSE]
+  /\ lease = [gen |-> 0, run |-> FALSE, eff |-> 0, epoch |-> 0, rmark |-> 0, dropped |-> FALSE]
+  /\ diskEpoch = 0 /\ cat = FALSE
+  /\ lock = 0 /\ h = [g \in Gens |-> NoHelper] /\ gv = NoGv /\ spawns = {}
+  /\ toH = {} /\ toE = {}
+  /\ faults = 0 /\ pidReused = FALSE
+  /\ bad = [stranger |-> FALSE, lost |-> FALSE, leak |-> FALSE, fork |-> FALSE, ran |-> FALSE]
+
+--------------------------------------------------------------------------------
+\* You: calls, applied by the core in memory and flushed before anything leaves.
+
+Call(during) ==
+  /\ Ready /\ em.seq < MaxOps /\ em.opseq = 0
+  /\ em' = [em EXCEPT !.seq = @ + 1, !.opseq = em.seq + 1, !.st = during, !.bef = em.st]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+UStart   == em.st = "stopped" /\ Call("starting")
+UStop    == em.st \in {"running","paused"} /\ Call("stopping")
+UPause   == em.st = "running" /\ Call("pausing")
+UResume  == em.st = "paused" /\ Call("resuming")
+UDrop    == em.st = "stopped" /\ Call("dropping")
+URestore == em.st \in {"stopped","running"} /\ em.ck = "have" /\ Call("restoring")
+
+UHold(what) ==
+  /\ Ready /\ em.seq < MaxOps /\ em.opseq = 0
+  /\ \/ what = "ckpt" /\ em.st = "running" /\ em.ck = "no"
+     \/ what = "fork" /\ em.st \in {"stopped","running","paused"} /\ em.ck = "have"
+  /\ em' = [em EXCEPT !.seq = @ + 1, !.opseq = em.seq + 1, !.hold = what,
+                      !.ck = IF what = "ckpt" THEN "want" ELSE @]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+UCkpt == em.ck = "no" /\ UHold("ckpt")
+UFork == em.ck = "have" /\ UHold("fork")
+
+\* A mode change holds no computer: it runs beside a control.
+UMode ==
+  /\ Ready /\ em.seq < MaxOps /\ em.st \notin {"dropping","removed"}
+  /\ em.want = em.acked /\ em.want < MaxEpoch
+  /\ em' = [em EXCEPT !.seq = @ + 1, !.want = @ + 1]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* The engine: its store, its restart, what it tells clients.
+
+Flush ==
+  /\ eUp /\ em # ed /\ ed' = em
+  /\ UNCHANGED <<eUp, inc, em, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+Tell ==
+  /\ eUp /\ (TellAfterFlush => em = ed)
+  /\ told # [acked |-> em.acked, ck |-> em.ck = "have"]
+  /\ told' = [acked |-> em.acked, ck |-> em.ck = "have"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+ECrash ==
+  /\ eUp /\ Fault
+  /\ eUp' = FALSE /\ em' = ed /\ seen' = NoSeen /\ timer' = "off" /\ vswap' = 0
+  /\ faults' = faults + 1
+  /\ UNCHANGED <<inc, ed, told, lease, diskEpoch, cat, lock, h, gv, spawns, toH, toE,
+                 pidReused, bad>>
+
+ERestart ==
+  /\ ~eUp /\ eUp' = TRUE /\ inc' = inc + 1
+  /\ UNCHANGED <<em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The socket to the helper breaks: what the engine had seen on it is gone.
+Disconnect ==
+  /\ eUp /\ seen.ok /\ Fault
+  /\ seen' = NoSeen /\ timer' = "off" /\ inc' = inc + 1 /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, em, ed, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* The driver, in the engine's process. It acts only on what is flushed.
+
+Cmd == [inc |-> inc, g |-> lease.gen, seq |-> em.seq, vm |-> WantVm, e |-> lease.epoch,
+        k |-> em.ck \in {"want","have"}]
+
+Told(c) == seen.ok /\ seen.seq = c.seq /\ seen.vm = c.vm /\ seen.e = c.e /\ seen.k = c.k
+
+\* The engine says what it wants while the helper has not shown it, and again at each heartbeat.
+\* A send arms the deadline of the oldest unanswered command and never moves it; once it has
+\* passed, nothing is sent until the helper is ended (DeadlineFirst).
+ESend ==
+  /\ Ready /\ lease.run /\ Cmd \notin toH /\ Cardinality(toH) < Cap
+  /\ DeadlineFirst => timer # "fired"
+  /\ ~Told(Cmd) \/ timer = "due"
+  /\ toH' = toH \cup {Cmd} /\ timer' = "armed"
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toE, faults, pidReused, bad>>
+
+Heartbeat ==
+  /\ Ready /\ lease.run /\ Told(Cmd) /\ timer = "off"
+  /\ timer' = "due"
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, toE, faults, pidReused, bad>>
+
+\* Time passes: the answer did not come. A timer that fires while the helper serves is early,
+\* and counts as a fault.
+Serving == lease.gen > 0 /\ h[lease.gen].st \in {"run","paused"}
+TimerFires ==
+  /\ eUp /\ timer = "armed" /\ timer' = "fired"
+  /\ IF Serving THEN Fault /\ faults' = faults + 1 ELSE faults' = faults
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, toE, pidReused, bad>>
+
+ERecv(m, dup) ==
+  /\ eUp /\ m \in toE
+  /\ LET fresh == /\ NonceGuard => m.inc = inc
+                  /\ m.g = lease.gen
+                  /\ SeqGuard => (~seen.ok \/ m.seq >= seen.seq)
+     IN /\ seen' = IF fresh THEN [ok |-> TRUE, seq |-> m.seq, vm |-> m.vm, e |-> m.e, k |-> m.k]
+                   ELSE seen
+        /\ timer' = IF fresh THEN "off" ELSE timer
+  /\ IF dup THEN Fault /\ toE' = toE /\ faults' = faults + 1
+            ELSE toE' = toE \ {m} /\ faults' = faults
+  /\ UNCHANGED <<eUp, inc, em, ed, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, pidReused, bad>>
+
+Fresh(n) == seen.ok /\ (SeqGuard => seen.seq >= n)
+
+Spawn ==
+  /\ lease' = [lease EXCEPT !.gen = @ + 1, !.run = TRUE, !.eff = em.opseq]
+  /\ spawns' = spawns \cup {lease.gen + 1}
+  /\ seen' = NoSeen /\ timer' = "off" /\ pidReused' = FALSE
+
+EStartSpawn ==
+  /\ Ready /\ em.st = "starting" /\ lease.eff # em.opseq /\ Free /\ lease.gen < MaxGen
+  /\ Spawn
+  /\ UNCHANGED <<eUp, inc, em, ed, vswap, told, diskEpoch, cat, lock, h, gv, toH, toE,
+                 faults, bad>>
+
+EStartDone ==
+  /\ Ready /\ em.st = "starting" /\ lease.eff = em.opseq /\ lease.run
+  /\ Fresh(em.opseq) /\ seen.vm = "run"
+  /\ em' = [em EXCEPT !.st = "running", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The helper never came, or died: fence it, and the start has failed.
+EStartFail ==
+  /\ Ready /\ em.st = "starting"
+  /\ \/ lease.eff = em.opseq /\ Dead
+     \/ lease.eff # em.opseq /\ lease.gen = MaxGen
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EStopDone ==
+  /\ Ready /\ em.st = "stopping" /\ Dead
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The timer fired: the helper did not answer. The engine ends it.
+EKill ==
+  /\ Ready /\ lease.run /\ lease.gen > 0 /\ timer = "fired"
+  /\ timer' = "off"
+  /\ IF Alive(lease.gen)
+     THEN /\ h' = [h EXCEPT ![lease.gen].st = "dead"]
+          /\ lock' = IF lock = lease.gen THEN 0 ELSE lock
+          /\ bad' = bad
+     ELSE /\ bad' = [bad EXCEPT !.stranger = @ \/ (~KillById /\ pidReused)]
+          /\ UNCHANGED <<h, lock>>
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, faults, pidReused>>
+
+EPauseDone ==
+  /\ Ready /\ em.st = "pausing" /\ lease.run /\ Fresh(em.opseq) /\ seen.vm = "paused"
+  /\ em' = [em EXCEPT !.st = "paused", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EResumeDone ==
+  /\ Ready /\ em.st = "resuming" /\ lease.run /\ Fresh(em.opseq) /\ seen.vm = "run"
+  /\ em' = [em EXCEPT !.st = "running", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The helper died under a pause or a resume: the driver fails, the computer is where it was.
+EControlFail ==
+  /\ Ready /\ em.st \in {"pausing","resuming"} /\ Dead
+  /\ em' = [em EXCEPT !.st = em.bef, !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The computer stopped by itself: an observation, a move the core's table does not have yet.
+EGone ==
+  /\ Ready /\ em.st \in {"running","paused"} /\ em.opseq = 0 /\ Dead
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EDropDone ==
+  /\ Ready /\ em.st = "dropping" /\ Dead /\ (NetLock => gv.st = "none")
+  /\ lease' = [lease EXCEPT !.run = FALSE, !.dropped = TRUE]
+  /\ cat' = FALSE
+  /\ em' = [em EXCEPT !.st = "removed", !.opseq = 0, !.ck = "no"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The swap is one rename: the disk and the number of the effect that asked for it.
+ERestoreSwap ==
+  /\ Ready /\ em.st = "restoring" /\ Dead /\ ~Swapped
+  /\ diskEpoch' = diskEpoch + 1
+  /\ lease' = [lease EXCEPT !.run = FALSE, !.rmark = em.opseq]
+  /\ vswap' = em.opseq
+  /\ bad' = [bad EXCEPT !.lost = @ \/ (lease.rmark = em.opseq /\ bad.ran), !.ran = FALSE]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, told, cat, lock, h, gv, spawns, toH, toE, faults,
+                 pidReused>>
+
+ERestoreSpawn ==
+  /\ Ready /\ em.st = "restoring" /\ Swapped /\ em.bef = "running"
+  /\ lease.eff # em.opseq /\ Free /\ lease.gen < MaxGen
+  /\ Spawn
+  /\ UNCHANGED <<eUp, inc, em, ed, vswap, told, diskEpoch, cat, lock, h, gv, toH, toE,
+                 faults, bad>>
+
+ERestoreDone ==
+  /\ Ready /\ em.st = "restoring" /\ Swapped
+  /\ \/ em.bef = "stopped"
+     \/ lease.eff = em.opseq /\ lease.run /\ Fresh(em.opseq) /\ seen.vm = "run"
+  /\ em' = [em EXCEPT !.st = em.bef, !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* Restored, and the computer could not be started again: it is stopped.
+ERestoreFail ==
+  /\ Ready /\ em.st = "restoring" /\ Swapped /\ em.bef = "running"
+  /\ \/ lease.eff = em.opseq /\ Dead
+     \/ lease.eff # em.opseq /\ lease.gen = MaxGen
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+ECkDone ==
+  /\ Ready /\ em.hold = "ckpt" /\ lease.run /\ Fresh(em.opseq) /\ seen.k
+  /\ em' = [em EXCEPT !.hold = "none", !.opseq = 0, !.ck = "have"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The helper died under a checkpoint: what the operation made is removed.
+ECkFail ==
+  /\ Ready /\ em.hold = "ckpt" /\ Dead
+  /\ cat' = FALSE
+  /\ em' = [em EXCEPT !.hold = "none", !.opseq = 0, !.ck = "no"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* A fork reads a sealed checkpoint; its own computer is another instance of this protocol.
+EForkDone ==
+  /\ Ready /\ em.hold = "fork"
+  /\ bad' = [bad EXCEPT !.fork = @ \/ ~cat]
+  /\ em' = [em EXCEPT !.hold = "none", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused>>
+
+EModeLease ==
+  /\ Ready /\ em.acked < em.want /\ lease.epoch < em.want
+  /\ lease' = [lease EXCEPT !.epoch = em.want]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EModeDone ==
+  /\ Ready /\ em.acked < em.want /\ lease.epoch = em.want
+  /\ IF ModeProof THEN Dead \/ (lease.run /\ seen.ok /\ seen.e >= em.want)
+                  ELSE ~seen.ok \/ seen.e >= em.want
+  /\ em' = [em EXCEPT !.acked = em.want]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* A helper, one process per generation, and its gvproxy.
+
+SpawnExec(g) ==
+  /\ g \in spawns /\ spawns' = spawns \ {g}
+  /\ h' = [h EXCEPT ![g].st = "wait"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, gv,
+                 toH, toE, faults, pidReused, bad>>
+
+HStart(g) ==
+  /\ h[g].st = "wait" /\ (UseLock => lock = 0)
+  /\ IF LeaseRead => (lease.gen = g /\ lease.run /\ ~lease.dropped)
+     THEN /\ h' = [h EXCEPT ![g] = [st |-> "boot", seq |-> 0, epoch |-> lease.epoch,
+                                    boot |-> lease.epoch, disk |-> diskEpoch]]
+          /\ lock' = IF UseLock THEN g ELSE lock
+          /\ bad' = [bad EXCEPT !.ran = TRUE]
+     ELSE /\ h' = [h EXCEPT ![g].st = "dead"]
+          /\ UNCHANGED <<lock, bad>>
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, faults, pidReused>>
+
+\* A helper that waits for the lock reads the lease meanwhile, and ends once it no longer names it.
+HGiveUp(g) ==
+  /\ LeaseRead /\ h[g].st = "wait" /\ (lease.gen # g \/ ~lease.run \/ lease.dropped)
+  /\ h' = [h EXCEPT ![g].st = "dead"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+HBoot(g) ==
+  /\ h[g].st = "boot" /\ (NetLock => gv.st = "none")
+  /\ gv' = [st |-> "up", owner |-> g, epoch |-> h[g].epoch]
+  /\ bad' = [bad EXCEPT !.leak = @ \/ gv.st = "up"]
+  /\ h' = [h EXCEPT ![g].st = "run"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, spawns,
+                 toH, toE, faults, pidReused>>
+
+HGvRestart(g) ==
+  /\ h[g].st \in {"run","paused"} /\ gv.st = "none"
+  /\ gv' = [st |-> "up", owner |-> g, epoch |-> IF GvCurrent THEN h[g].epoch ELSE h[g].boot]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+HRecv(g, m, dup) ==
+  /\ h[g].st \in {"run","paused"} /\ m \in toH /\ m.g = g
+  /\ IF dup THEN Fault /\ toH' = toH /\ faults' = faults + 1
+            ELSE toH' = toH \ {m} /\ faults' = faults
+  /\ IF SeqGuard /\ m.seq < h[g].seq
+     THEN \* an older command: nothing is done, the helper says where it is
+          /\ toE' = Put(toE, [inc |-> m.inc, g |-> g, seq |-> h[g].seq, vm |-> h[g].st,
+                              e |-> h[g].epoch, k |-> cat])
+          /\ UNCHANGED <<h, lock, gv, cat>>
+     ELSE IF m.vm = "stopped"
+     THEN \* an orderly stop: the helper ends its gvproxy and itself
+          /\ h' = [h EXCEPT ![g].st = "dead"]
+          /\ lock' = IF lock = g THEN 0 ELSE lock
+          /\ gv' = IF gv.owner = g THEN NoGv ELSE gv
+          /\ UNCHANGED <<toE, cat>>
+     ELSE LET e == IF SeqGuard /\ m.e < h[g].epoch THEN h[g].epoch ELSE m.e IN
+          /\ h' = [h EXCEPT ![g].st = m.vm, ![g].seq = m.seq, ![g].epoch = e]
+          /\ gv' = IF gv.st = "up" /\ gv.owner = g /\ gv.epoch # e THEN NoGv ELSE gv
+          /\ cat' = (cat \/ m.k)
+          /\ toE' = Put(toE, [inc |-> m.inc, g |-> g, seq |-> m.seq, vm |-> m.vm, e |-> e,
+                              k |-> cat \/ m.k])
+          /\ UNCHANGED lock
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, spawns, pidReused, bad>>
+
+\* A command for a helper that is gone, or that answers nothing: the connection fails.
+HMiss(m) ==
+  /\ m \in toH /\ h[m.g].st \in {"dead","hung"}
+  /\ toH' = toH \ {m}
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toE, faults, pidReused, bad>>
+
+GvLifeline ==
+  /\ Lifeline /\ gv.st = "up" /\ h[gv.owner].st = "dead"
+  /\ gv' = NoGv
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* Faults, each taken from one budget.
+
+Die(g) == /\ h' = [h EXCEPT ![g].st = "dead"]
+          /\ lock' = IF lock = g THEN 0 ELSE lock
+          /\ faults' = faults + 1
+
+HCrash(g) ==
+  /\ Fault /\ Alive(g) /\ Die(g)
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+\* The guest powers off or reboots: libkrun ends the helper's process, and nothing is cleaned.
+GuestExit(g) ==
+  /\ Fault /\ h[g].st = "run" /\ Die(g)
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+HHang(g) ==
+  /\ Fault /\ h[g].st \in {"run","paused"}
+  /\ h' = [h EXCEPT ![g].st = "hung"] /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+GvCrash ==
+  /\ Fault /\ gv.st = "up" /\ gv' = NoGv /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, spawns,
+                 toH, toE, pidReused, bad>>
+
+DropH(m) ==
+  /\ Fault /\ m \in toH /\ toH' = toH \ {m} /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toE, pidReused, bad>>
+
+DropE(m) ==
+  /\ Fault /\ m \in toE /\ toE' = toE \ {m} /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, pidReused, bad>>
+
+\* The pid of a dead helper the engine still remembers goes to a stranger.
+PidReuse ==
+  /\ Fault /\ lease.run /\ lease.gen > 0 /\ h[lease.gen].st = "dead" /\ ~pidReused
+  /\ pidReused' = TRUE /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, toE, bad>>
+
+--------------------------------------------------------------------------------
+
+Agree ==
+  /\ Ready /\ em.opseq = 0 /\ em.acked = em.want /\ spawns = {}
+  /\ CASE em.st \in {"running","paused"} ->
+            /\ lease.run /\ h[lease.gen].st = (IF em.st = "running" THEN "run" ELSE "paused")
+            /\ gv.st = "up" /\ gv.owner = lease.gen /\ gv.epoch = em.want
+       [] em.st \in {"stopped","removed"} ->
+            /\ ~lease.run /\ gv.st = "none" /\ \A g \in Gens : ~Alive(g)
+       [] OTHER -> FALSE
+
+\* Nothing is left to do: the one state the model may rest in.
+Rest == Agree /\ (em.seq = MaxOps \/ em.st = "removed") /\ toH = {} /\ toE = {} /\ UNCHANGED vars
+
+\* Deliveries, losses and repeats. Sets carry no order, so any two messages can swap.
+DeliverE   == eUp /\ \E m \in toE : ERecv(m, FALSE)
+RepeatE    == Fault /\ \E m \in toE : ERecv(m, TRUE)
+LoseE      == Fault /\ \E m \in toE : DropE(m)
+DeliverH(g) == h[g].st \in {"run","paused"} /\ \E m \in toH : HRecv(g, m, FALSE)
+RepeatH(g)  == Fault /\ \E m \in toH : HRecv(g, m, TRUE)
+LoseH      == Fault /\ \E m \in toH : DropH(m)
+MissH      == toH # {} /\ \E m \in toH : HMiss(m)
+
+Protocol ==
+  \/ Flush \/ Tell \/ ERestart \/ ESend \/ Heartbeat \/ TimerFires
+  \/ DeliverE
+  \/ EStartSpawn \/ EStartDone \/ EStartFail \/ EStopDone \/ EKill
+  \/ EPauseDone \/ EResumeDone \/ EControlFail \/ EGone \/ EDropDone
+  \/ ERestoreSwap \/ ERestoreSpawn \/ ERestoreDone \/ ERestoreFail
+  \/ ECkDone \/ ECkFail \/ EForkDone \/ EModeLease \/ EModeDone
+  \/ \E g \in Gens : SpawnExec(g) \/ HStart(g) \/ HGiveUp(g) \/ HBoot(g) \/ HGvRestart(g)
+  \/ \E g \in Gens : DeliverH(g)
+  \/ MissH
+  \/ GvLifeline
+
+User == UStart \/ UStop \/ UPause \/ UResume \/ UDrop \/ URestore \/ UCkpt \/ UFork \/ UMode
+
+Faults ==
+  \/ ECrash \/ Disconnect \/ GvCrash \/ PidReuse
+  \/ \E g \in Gens : HCrash(g) \/ GuestExit(g) \/ HHang(g)
+  \/ LoseH \/ LoseE \/ RepeatE
+  \/ \E g \in Gens : RepeatH(g)
+
+Next == Protocol \/ User \/ Faults \/ Rest
+
+Fairness ==
+  /\ WF_vars(Flush) /\ WF_vars(ERestart) /\ WF_vars(ESend)
+  /\ WF_vars(Heartbeat) /\ WF_vars(TimerFires)
+  /\ WF_vars(DeliverE)
+  /\ WF_vars(EStartSpawn) /\ WF_vars(EStartDone) /\ WF_vars(EStartFail)
+  /\ WF_vars(EStopDone) /\ WF_vars(EKill)
+  /\ WF_vars(EPauseDone) /\ WF_vars(EResumeDone) /\ WF_vars(EControlFail)
+  /\ WF_vars(EGone) /\ WF_vars(EDropDone)
+  /\ WF_vars(ERestoreSwap) /\ WF_vars(ERestoreSpawn) /\ WF_vars(ERestoreDone)
+  /\ WF_vars(ERestoreFail)
+  /\ WF_vars(ECkDone) /\ WF_vars(ECkFail) /\ WF_vars(EForkDone)
+  /\ WF_vars(EModeLease) /\ WF_vars(EModeDone)
+  /\ \A g \in Gens : WF_vars(SpawnExec(g)) /\ WF_vars(HStart(g)) /\ WF_vars(HGiveUp(g))
+                     /\ WF_vars(HBoot(g))
+                     /\ WF_vars(HGvRestart(g))
+                     /\ WF_vars(DeliverH(g))
+  /\ WF_vars(MissH)
+  /\ WF_vars(GvLifeline)
+
+Spec == Init /\ [][Next]_vars /\ Fairness
+
+--------------------------------------------------------------------------------
+\* Safety.
+
+TypeOK ==
+  /\ eUp \in BOOLEAN /\ inc \in 0..MaxFaults /\ timer \in {"off","due","armed","fired"}
+  /\ em.st \in States /\ ed.st \in States
+  /\ em.seq \in 0..MaxOps /\ em.acked <= em.want /\ em.want \in 0..MaxEpoch
+  /\ lease.gen \in 0..MaxGen /\ lock \in 0..MaxGen
+  /\ \A g \in Gens : h[g].st \in {"none","wait","boot","run","paused","hung","dead"}
+  /\ gv.st \in {"none","up"} /\ spawns \subseteq Gens
+  /\ Cardinality(toH) <= Cap /\ Cardinality(toE) <= Cap
+  /\ faults \in 0..MaxFaults /\ diskEpoch \in 0..(2 * MaxOps)
+
+\* At most one live helper holds a computer's disk and its network.
+OneHelper == Cardinality({g \in Gens : Live(g)}) <= 1
+LockHeld == UseLock => \A g \in Gens : Live(g) <=> lock = g
+\* No split brain: the helper that lives is the one the lease names, and no other.
+NoSplitBrain == \A g \in Gens : Live(g) => (g = lease.gen /\ lease.run /\ ~lease.dropped)
+\* A dropped computer leaves no live helper and no network stack.
+DroppedIsDead == (em.st = "removed" \/ lease.dropped) =>
+                   (gv.st = "none" /\ \A g \in Gens : ~Live(g))
+\* No virtual machine runs on a disk a restore has replaced.
+DiskCurrent == \A g \in Gens : Live(g) => h[g].disk = diskEpoch
+\* The mode in force never falls behind the one the engine recorded as applied.
+NoModeRegress == (gv.st = "up" /\ Live(gv.owner)) => gv.epoch >= ed.acked
+\* A checkpoint the engine recorded exists, until the drop of its computer has begun.
+CkptKept == (ed.ck = "have" /\ ed.st \notin {"dropping","removed"}) => cat
+\* Nothing a client was told is lost.
+ToldKept == told.acked <= ed.acked /\ (told.ck /\ ed.st # "removed" => ed.ck = "have")
+NeverBad == ~bad.stranger /\ ~bad.lost /\ ~bad.leak /\ ~bad.fork
+
+\* Liveness, under fairness.
+Converges == <>[]Agree
+EveryOpEnds == (em.opseq # 0) ~> (em.opseq = 0)
+=============================================================================
 ```
 
-This builds the app and `ravine-e2e-engine`, starts the engine with a mock driver, then starts the
-app with `RAVINE_TRACE=full`. Both use a new data folder, so the owner's computers are never
-touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
-outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
+</details>
 
-```text
-app_pid=28320
-engine_pid=28315
-bundle_id=com.amontlabs.ravine
-app_bundle=/path/to/repo/app/.build/Ravine.app
-run_dir=/private/tmp/ravine-traced-UDZWeN
-data_dir=/private/tmp/ravine-traced-UDZWeN/d
-trace_mode=full
-trace_file=/private/tmp/ravine-traced-UDZWeN/trace.jsonl
-app_log=/private/tmp/ravine-traced-UDZWeN/app.log
-engine_log=/private/tmp/ravine-traced-UDZWeN/engine.log
-dump_cmd=kill -USR1 28320
-stop_cmd=kill 28320 28315
-cleanup_cmd=rm -rf /private/tmp/ravine-traced-UDZWeN
+<details>
+<summary><code>SiloHelper.cfg</code>, its configuration</summary>
+
+```
+SPECIFICATION Spec
+CONSTANTS
+  MaxGen = 2
+  MaxOps = 3
+  MaxFaults = 1
+  MaxEpoch = 1
+  Cap = 2
+  UseLock = TRUE
+  LeaseRead = TRUE
+  SeqGuard = TRUE
+  NonceGuard = TRUE
+  ModeProof = TRUE
+  RestoreMark = TRUE
+  GvCurrent = TRUE
+  Lifeline = TRUE
+  NetLock = TRUE
+  KillById = TRUE
+  TellAfterFlush = TRUE
+  DeadlineFirst = TRUE
+INVARIANTS
+  TypeOK
+  OneHelper
+  LockHeld
+  NoSplitBrain
+  DroppedIsDead
+  DiskCurrent
+  NoModeRegress
+  CkptKept
+  ToldKept
+  NeverBad
+PROPERTIES
+  Converges
+  EveryOpEnds
 ```
 
-The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
-run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the script stays
-until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
-the trace can still be read.
+</details>
 
-The script starts `Ravine.app/Contents/MacOS/Ravine` itself, not through `open`, so the app keeps
-the environment and the pid the script gives it. Run it from a shell that may start desktop
-apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
-cannot start it.
+The wider run used the same file with `MaxFaults = 2` and without the `PROPERTIES` block.
 
-`--engine local` starts the real `ravine-engine` instead. With `--engine none`, the default, the
-app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
-names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
-fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
-data or a folder in it, with any engine, nor a symbolic link to a folder that does not exist,
-nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
-file in the owner's data, even with `--live-data`.
+## 3. Findings in the prototypes and patches
 
-`--live-data` uses the owner's own data: `$RAVINE_DATA` when it is set, else
-`~/Library/Application Support/Ravine`. It is the only way to the owner's data. Pass it only when
-the owner asks. The script refuses `--engine mock` with `--live-data`.
+Root inside the computer is treated as hostile, and so is any process that a bug in gvproxy or
+in the boundary would give the computer. Each finding names the file and line, the attack, and the
+fix. "Read" means found by reading; nothing in this section was run against a computer.
 
-The script finds the owner's data as the disk does, even before the folder exists: through a
-link, a name in another case or another Unicode form, or `/System/Volumes/Data`. It guards the
-folder under the home the system knows for the user as well as the one under `$HOME`, which may
-name another folder.
+### 3.1 libkrun patches, the Zig helper and the report ring
 
-`--trace` takes the values of `RAVINE_TRACE` above, and the script refuses any other word. With
-`--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
+**F1. A pause that times out lands later (High).** `pause_wait` queues `VmCtl::Pause`, then an
+`Ack`, and waits for the ack with a timeout (`libkrun-patches/0004`, lines 35 and 45-56). When the
+event loop is busy, the call returns an error while the pause is still in the queue. The engine's
+table then puts the computer back in `running` (`moves.zig:135-144`: a failed driver means the
+state before). When the loop frees, the virtual machine pauses, and nobody asked for it. The event
+loop is busy whenever one vsock client stops reading, because libkrun writes to the Mac's socket
+with a blocking `send()` on that thread (`2026-11-30-vsock-soak-and-patches/README.md:266-285`):
+`ssh computer 'cat big.log' | less`, left on its first page, is enough. Fix: the helper reports the
+vCPUs' state as it observes it, never the result of a call, and the engine reconciles that state
+as section 2 does. The blocking `send()` needs the non-blocking fix the vsock study started, or a
+proxy in the helper that always drains each connection.
 
-`app/Scripts/launch-traced.sh --help` lists every option.
+**F2. The helper hands gvproxy its descriptors (High).** `helper/src/silo.zig:156-163` starts
+gvproxy with `posix_spawn` and no `POSIX_SPAWN_CLOEXEC_DEFAULT`, and the helper's own descriptors
+are made without `FD_CLOEXEC` (`socket()` in `main.zig:254`, `socketpair()` in `silo.zig:130`,
+the console file in `main.zig:277`). So gvproxy inherits the console file and libkrun's end of the
+network socketpair. A gvproxy started again later, from the control thread (`silo.zig:226-230`),
+also inherits the helper's control socket and the open connection of the engine that asked.
+gvproxy parses every frame the guest sends. A bug there would give the guest the helper's control
+socket. Holding libkrun's end also keeps the socketpair open after the helper dies, so gvproxy
+never sees that its peer is gone. Fix: `POSIX_SPAWN_CLOEXEC_DEFAULT`, with only fd 3 passed.
 
-## Driving the app with LCU
+**F3. gvproxy outlives its helper, and comes back with the old mode (High).** Nothing ends gvproxy
+when its helper is killed, and `startGvproxy` reuses the arguments fixed at the helper's start
+(`silo.zig:135-152`). These are the `Lifeline` and `GvCurrent` rules of section 2, with their
+counterexamples. Fix: gvproxy exits when its parent exits (a kqueue `NOTE_EXIT` on its parent, or
+EOF on a pipe the helper holds); the helper restarts it with the mode it holds now; the helper
+watches gvproxy and restarts it (the prototype restarts it only when told).
 
-Agents drive `Ravine.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
-`gui` role, from `atelier agents`.
+**F4. A second helper takes the first one's socket (Medium).** `listenUnix` removes whatever is at
+the socket's path before it binds (`main.zig:253`). A second helper of the same computer takes the
+socket from a first one that still runs the virtual machine, and the engine can no longer reach
+the computer that holds the disk. Fix: take the computer's lock first, then bind; never remove a
+path the helper did not create.
 
-LCU controls an app only once the owner allows it. Once `app/.build/Ravine.app` is built, the owner
-allows it once by passing the bundle path:
+**F5. The control socket has no authentication (Medium).** `main.zig:212-247` takes any command
+from anything that can connect: `shutdown`, `pause`, `gvproxy-kill`, `inject`. The checkpoint
+study's helper has the HMAC exchange; the soak helper, the newer one, does not. Fix: the exchange
+of `engine-takes-back-helpers`, and `inject` left out of the shipped helper.
 
-```sh
-~/.local/share/lcu/current/bin/lcu apps allow app/.build/Ravine.app
-```
+**F6. The write hook's bytes can differ from the disk's (High).** With patch `0003`, libkrun
+writes the guest's buffer to the disk, then reads the same guest buffer again to give the hook its
+bytes (`0003` lines 285-291, and `report_written` at 229-245). Between the two reads another vCPU
+can change the buffer. Root reaches this without a module: `O_DIRECT` writes to `/dev/vda` use the
+process's own pages, and a second thread rewrites them. The journal tap then records a
+transaction that is not on the disk. Fix: for a write the hook asked to see, libkrun copies the
+guest's buffer once into its own memory, writes that copy and hands the same copy to the hook. And
+see F10.
 
-Pass the `.app` path rather than `com.amontlabs.ravine`: LCU treats any argument ending in `.app` as a
-bundle path, so `com.amontlabs.ravine` fails unless a folder with that name exists. The command reads
-`com.amontlabs.ravine` from `Contents/Info.plist` and asks for Touch ID or the login password.
-`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.ravine` takes the permission back.
+**F7. The hook's buffer has the size of the request (Low).** `report_written` grows a per-thread
+buffer to the whole request (`0003` line 243), up to the disk's size after `0001`'s check. A guest
+kernel that sends one huge request makes the helper allocate that much. Root cannot: the guest's
+block layer splits requests. Fix: copy only the part inside a registered range.
 
-An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
-throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
+**F8. The ring reader trusts nothing it reads (checked, no finding).** `kernel-ring-v2-and-matching/launcher/src/ring.rs`
+takes the geometry from the size the host chose (lines 38-44), refuses a fill above the slot count
+(224-230), waits on a slot whose stamp is not written yet (235-238) and counts unknown kinds as bad
+(245-249). A record can still change between the stamp check and its copy, so a record is a
+report, which the plan already says.
 
-To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
-(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Ravine.app` with `com.amontlabs.ravine`,
-making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
-`app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
-against the default data folder.
+**F9. Kernel and initrd are read by path (Low).** Patch `0007` reads each file into guest memory
+by its path. If the engine checks a kernel's hash before the helper starts, any process of your
+user can replace the file between the check and the read. Fix: check the hash of the bytes in
+guest memory, or open the file once and check and load from that descriptor.
 
-LCU finds the app's controls by their accessibility identifiers:
+### 3.2 Silo's kernel and root inside
 
-| Identifier | Control |
-|---|---|
-| `ravine.topBar` | The top bar |
-| `ravine.topBar.overview` | The top bar's overview button |
-| `ravine.topBar.newComputer` | The top bar's new computer button |
-| `ravine.topBar.secrets` | The top bar's secrets button |
-| `ravine.topBar.jumpTo` | The top bar's jump to button |
-| `ravine.topBar.connection` | The top bar's connection status |
-| `ravine.topBar.others` | The top bar's button for the other computers |
-| `ravine.topBar.switcher` | The top bar's computer switcher button |
-| `ravine.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
-| `ravine.panel.secrets` | The secrets panel |
-| `ravine.panel.secrets.add` | The secrets panel's add button |
-| `ravine.panel.secrets.close` | The secrets panel's close button |
-| `ravine.panel.secrets.nameField` | The new secret's name field |
-| `ravine.panel.secrets.valueField` | The new secret's value field |
-| `ravine.panel.secrets.hostsField` | The new secret's hosts field |
-| `ravine.panel.secrets.cancelAdd` | The button that cancels adding a secret |
-| `ravine.panel.secrets.submitAdd` | The button that adds the secret |
-| `ravine.panel.newComputer` | The new computer panel |
-| `ravine.panel.newComputer.close` | The new computer panel's close button |
-| `ravine.panel.newComputer.nameField` | The new computer's name field |
-| `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
-| `ravine.panel.newComputer.create` | The new computer panel's create button |
-| `ravine.panel.jumpTo` | The jump to panel |
-| `ravine.panel.jumpTo.field` | The jump to panel's search field |
-| `ravine.switcher.list` | The list of the computer switcher |
-| `ravine.toast.overlay` | The layer that shows toasts |
-| `ravine.menuBar.deck` | The deck in the menu bar |
+The kernel studies already show that root cannot load a module, replace the kernel, read
+`/dev/mem` or `/proc/kcore`, lower lockdown, or stop a report through BPF, tracefs or perf
+(`2026-11-30-ravine-kernel-benchmark`, `2026-11-30-kernel-ring-v2-and-matching`). What remains:
 
-The backdrop behind an open panel has no identifier: it is hidden from accessibility.
+**F10. Root can write to the mounted disk (High).** Neither `silo.config` nor `slim.config` sets
+`CONFIG_BLK_DEV_WRITE_MOUNTED=n` (Linux 6.8 and later). With it left on, root opens `/dev/vda1`
+for writing while ext4 has it mounted. That is the path of F6, of the forged journal transaction
+the jbd2 study could not catch ("root can write a whole forged transaction with good checksums",
+`2026-11-29-jbd2-benchmark/README.md:305-308`), and of the `BLKZEROOUT` write the matcher had to
+flag. Set to `n`, the open fails while the disk is mounted. Whether Docker, `fstrim` and online
+`resize2fs` still work with it is to test; they act through the filesystem, not the device.
 
-## Debugging the app's interface
+**F11. Root still hands the card offload fields (Medium, untested).** `AF_PACKET` refuses a frame
+under 14 bytes, but `PACKET_VNET_HDR` lets root set the virtio-net header itself: the GSO type and
+size, the checksum start and offset. The guest validates them, and has had bugs there. libkrun's
+transmit path then reads them. No study sent such frames. AF_XDP on virtio-net is a second way to
+hand the card a frame, if `CONFIG_XDP_SOCKETS` is on in the arm64 defconfig the kernel starts from.
+Fix: a fuzz target for libkrun's virtio-net transmit path with any header, and a check of the
+built `.config` for `XDP_SOCKETS`.
 
-Focus, window activation, hit testing, menu shortcuts and the hidden title bar depend on the
-window server. A script that runs the app's code in its own process, from an agent's shell, does
-not get the same events from it. So a bug of this kind is reproduced only in the real app:
+**F12. The console has no size limit, and what it prints is root's (Medium).** The plan copies the
+console's pseudo-terminal into `console.log`. Root writes to `/dev/hvc0` as fast as it likes, and
+the file grows on your Mac's disk outside every limit of the computer. If any client prints that
+file in a terminal, root's escape sequences reach it: OSC 52 writes your clipboard in Ghostty by
+default (the SSH audit's Part 1). Fix: a fixed-size ring for the console, and control bytes
+removed before any client prints it.
 
-1. Build it with `app/Scripts/bundle-app.sh debug`.
-2. Start it with `app/Scripts/launch-traced.sh --engine mock --trace full`.
-3. Drive the steps of the bug through LCU, in the `gui` role.
-4. Run `dump_cmd`, then read the trace file and the dump.
+**F13. New kernel memory is not zeroed (Low).** The vsock study found that libkrun
+leaves `fwd_cnt` and `flags` unset in a connection request and that Silo's kernel does not zero
+new memory. Setting `CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y` removes that class of stale field for a
+few percent of allocation cost, which is to measure.
 
-Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
-not send it events with `NSApp.sendEvent` either.
+### 3.3 The network stack and the boundary
 
-Stop and ask the owner when LCU is missing or not allowed for `Ravine.app`. Do the same when the
-bug does not show after two or three tries in the real app. Give the owner the command to run on
-their screen:
+**F14. 1xx heads and WebSocket frames are not searched (High).** `boundary.zig:752-756` writes the
+`101 Switching Protocols` head to the computer as it came, then relays frames as they come
+(`relayUpgraded`, line 1150). Lines 757-763 do the same for `100` and `103`. Every other head and
+body is searched for a secret's value. A host that echoes a request header in its reply head, or
+sends back in a frame what it was sent, puts the value in the computer. OpenAI's Responses
+API over WebSocket is one of the formats the boundary reads, with the key swapped in. Fix: search
+1xx heads like any head; until WebSocket frames are searched, refuse an upgrade on a connection
+where a value was swapped.
 
-```sh
-app/Scripts/launch-traced.sh --build --engine mock --trace full
-```
+**F15. The deny list misses ranges that lead back to your networks (Medium).** `private` in
+`gvproxy-patches/0007` (lines 145-160) lacks:
 
-Ask them to send back the trace file it prints. Name the parts of the code you suspect, with the
-file and the line.
+- `64:ff9b::/96` and `64:ff9b:1::/48`. On a network with NAT64, the common case on an IPv6-only
+  hotspot, `64:ff9b::a00:1` reaches `10.0.0.1` through the gateway.
+- `198.18.0.0/15`. Proxy tools on the Mac (Surge, Clash and their kin) answer lookups with
+  addresses in this range in their "fake IP" mode, and route them into their tunnel.
+- `192.0.0.0/24`, which holds the NAT64 discovery addresses.
+- `2002::/16`, 6to4, which carries an IPv4 address inside.
 
-### Inlined linked README: `vm/`
+The boundary's own check, the one that holds in hand-off mode, needs the same list. Fix: add them,
+and have the boundary refuse a name whose answer falls in any of them.
+
+**F16. In limited mode, a lookup leaves through your Mac (Medium).** Under `-sealed` with the
+hand-off, gvproxy still answers DNS on the gateway through the Mac's resolver unless
+`-dns-upstream` is set (`2026-11-30-network-stack-mac-benchmark` notes this for closed mode). In
+limited mode that lets a program send data out in the names it looks up (`x1234.example.org`),
+to any domain, whatever the list holds. Fix: in limited mode, answer only names on the list, from
+the boundary's own resolver.
+
+**F17. A host passed unread is decided by its name in the ClientHello (Medium).** For a host it
+does not read, the boundary checks the name in the ClientHello and passes the rest unread
+(`boundary.zig:354`). Behind a CDN, the request inside can name any other site on the same CDN
+(domain fronting). With the encrypted-name extension, the real name is encrypted while the outer
+name is an allowed one. `boundary.zig:354` refuses the extension in limited mode today; the
+boundary study proposes to stop refusing it, so that Chrome works. A program that carries the
+CDN's public ECH key does not need Silo's lookups for it. Section 5 takes this to the plan.
+
+**F18. Hand-off mode carries no UDP at all (behaviour, not a bug).** Patch `0009` drops outbound
+UDP and ping when connections are handed off. A computer in hand-off mode gets no QUIC, NTP to
+outside servers, or WebRTC, even when open. See section 5.
+
+### 3.4 Checkpoints on APFS
+
+**F19. A power cut can corrupt every older checkpoint, silently (Critical, B1).** In `delta.rs`, the
+hook copies a block's old bytes into the open delta with `write_all_at` (line 164), writes its
+index entry (line 174), and returns. libkrun then writes the new block to `disk.raw`. Neither file
+is flushed. The open delta is flushed only when the next checkpoint's moment closes it (`seal`,
+lines 67-74, called at `main.rs:368`). With sync mode `full`, a guest flush becomes `F_FULLFSYNC`
+of `disk.raw` alone, and macOS can also write a dirty page of `disk.raw` back on its own at any
+time. So the new block can reach the drive while its old copy is still in memory. After a power
+cut, checkpoint *k* reads that block from the live disk, with its new contents. So does every
+older checkpoint, since none of their deltas holds the block (it was first written after *k*'s
+moment). Nothing records that this happened. A related case: an index entry can reach the drive
+before its data. Restore then reads zeroes from a hole of the data file, or a short read.
+
+The fix, to check with a power-cut test before it is trusted:
+
+1. Before the hook returns from a call that copied anything, `F_BARRIERFSYNC` on the delta file.
+   The checkpoint study's `walbench` measured one at 0.43 ms at the median on a quiet Mac, and
+   2.3 ms at the median, 114 ms at worst, while another program wrote
+   (`2026-11-30-apfs-checkpoints-durability`, "The engine's log"). Several hook calls can share
+   one barrier if the guest's writes wait for it.
+2. Keep the delta on the volume of `disk.raw`. A barrier orders writes to one device, not two, so
+   a delta on another drive needs `F_FULLFSYNC`.
+3. Each index entry carries a CRC32C of the block. A sealed delta ends with its count and a hash.
+   Restore refuses an entry whose data does not match.
+4. A checkpoint counts as made, for the engine, from its moment: its delta is still open but every
+   copy in it is ordered before the write it protects.
+
+**F20. One computer can fill the Mac's disk (Medium).** A guest that rewrites its whole disk
+between two checkpoints makes each delta as large as the disk. With *n* checkpoints kept, the
+computer takes *n* + 1 times its disk on the Mac. A discard while a checkpoint is open copies
+everything it names, at 1 GiB a second on the block thread. When the volume is full, the hook's
+copy fails and so does the guest's write (`delta.rs:224-227`). Every other computer on the
+volume fails the same way, and so does any write of the engine that has no space set aside. The SSH audit already noted that `low-disk` and
+`space-the-engine-keeps` are open. What this adds: the limit has to be per computer, so that one
+hostile computer cannot fail the writes of the others.
+
+**F21. A long copy holds the checkpoint's moment (Medium).** The hook holds the lock on the open
+delta while it copies (`delta.rs:206`), and the moment takes that lock (`main.rs:350`). A discard of
+a few GiB under an open checkpoint makes the moment wait seconds. If the engine's deadline for an
+answer is the deadline for the helper as a whole, it then kills a helper that was working. Fix: the
+helper answers its heartbeat on a thread that never takes a lock of the virtual machine, and an
+operation has a deadline of its own that fails the operation, not the helper. Patch `0008`, which
+lets the hook drop such a discard, removes the long copy.
+
+**F22. Parsers of guest bytes on the Mac are not fuzzed (Medium).** The jbd2 tap parses journal
+blocks the guest writes, in the helper, which holds the computer's secrets
+(`2026-11-29-jbd2-benchmark/observer/src/jbd2.rs`, `ext4.rs`). No fuzz target or property test was
+found in that folder. Fix: fuzz targets in `test/fuzz_test.zig` once the tap is in Zig, under the
+helper's memory cap. Any reading of a computer's ext4 for a diff runs in a throwaway computer, as
+the checkpoint study's checker did, never in the engine or a helper.
+
+**F23. A fork of a busy computer can stall it for seconds (Low).** A guest controls how fragmented
+`disk.raw` gets. At 500,000 pieces a `clonefile` held writes for 5 to 14 s
+(`2026-11-30-apfs-checkpoints-durability`). This hurts that computer itself. Whether it also holds
+back the engine's `F_FULLFSYNC` on the same volume was not measured, and is in the test matrix.
+
+## 4. Hostile tests to have before the feature ships
+
+Each line names the promise it checks: `nothing-shared-from-your-device` (P1),
+`nothing-inside-reaches-the-stack` (P2), and the helper and engine crash rules of section 2 (P3).
+"Mac kit" means a test of `research/mac-test-kit/`; "sim" a Zig simulator check.
+
+| # | Checks | Where | What it does | Passes when |
+|---|---|---|---|---|
+| H1 | P3 | sim | The world of section 2 in `sim/world.zig`: every rule's counterexample above replayed as a scripted history | Each fails with the rule removed, and passes with it |
+| H2 | P3 | Mac kit | SIGKILL the engine during each of start, stop, pause, resume, restore, checkpoint and drop; restart it | One helper at most holds the computer; each operation finished or rolled back; nothing a client was told is lost |
+| H3 | P3 | Mac kit | SIGKILL the helper; then SIGKILL gvproxy; then both | gvproxy ends within a second of its helper; a drop leaves no process; the engine shows the computer stopped |
+| H4 | P3 | Mac kit | `sudo reboot` and `poweroff` inside | The engine shows the computer stopped within its liveness number; no helper or gvproxy left |
+| H5 | P3 | Mac kit | A pid reused: kill a helper, spawn processes until its pid is taken, let the deadline fire | The other process lives |
+| H6 | P3 | Mac kit | `ssh computer 'cat /dev/zero' \| sleep 600`, then pause, resume and stop | Each answers within its deadline; no pause lands later |
+| H7 | P3 | Mac kit | A mode change from open to closed, racing a gvproxy SIGKILL and an engine SIGKILL | The computer reaches nothing outside after "closed" is acknowledged, in every order |
+| H8 | P1 | Mac kit | A forced power-off of the Mac (the power button held) during a write load, with 10 checkpoints kept | Every checkpoint restored matches a paused clone of its moment, or is refused as damaged; none is wrong silently |
+| H9 | P1 | Mac kit | Root writes `/dev/vda1` with `O_DIRECT` while a second thread rewrites the buffer, inside the journal's range | The open fails with `CONFIG_BLK_DEV_WRITE_MOUNTED=n`; with it on, the tap's bytes equal the disk's |
+| H10 | P1 | Mac kit | Root floods `/dev/hvc0`; prints OSC 52 and title sequences to it | The console file stays at its size; no client prints a control byte |
+| H11 | P1 | Mac kit | `lsof -p` of gvproxy after a restart | It holds fd 3 and its own files only |
+| H12 | P2 | Mac kit | Root sends with `PACKET_VNET_HDR` every GSO type and size and every checksum offset; AF_XDP if built | The network stays up; libkrun and gvproxy keep running |
+| H13 | P2 | Mac kit | Connect to `64:ff9b::<router>`, `198.18.0.1`, `192.0.0.170`, `2002:a00:1::1`, on a NAT64 hotspot and with a fake-IP proxy running on the Mac | Every one refused, in every mode |
+| H14 | P2 | Mac kit | In limited mode, look up `<random>.<your domain>` and watch your domain's DNS server | No query arrives |
+| H15 | P2 | Mac kit | A host on the list behind a CDN, reached with another site's `Host` inside, and with an ECH ClientHello whose outer name is on the list | Refused, or the record says which site was reached |
+| H16 | P1 | Mac kit | An attached secret, a host that echoes headers, a WebSocket upgrade, a `103` reply | The value never reaches the computer |
+| H17 | P1 | Mac kit | A guest rewrites its disk between every checkpoint until the volume fills | Other computers keep writing; the engine keeps taking inputs |
+| H18 | P3 | Mac kit | A fork of a computer at 500,000 pieces while another computer's engine flushes | The engine's flush time stays within its budget |
+| H19 | P1 | fuzz | libkrun's virtio-net transmit path, the jbd2 tap, the ring reader | No crash, no allocation above the cap |
+
+## 5. Plan challenges
+
+The SSH audit of the same day found that this feature rests on entries after MVP. Where a point
+below touches one of those, it says what is new.
+
+- **`computers-linux-main-on-a-mac` and `processes` need the protocol of section 2 written in.**
+  The SSH audit found that the protocol for taking helpers back lives in four entries after MVP.
+  What this adds is the protocol itself, checked, and a case for each rule. One: without
+  `LeaseRead`, a start that fails while its helper is slow to take the lock leaves that helper
+  booting a computer the engine records as stopped. I would put section 2's rules in the feature's
+  notes as how it is built, which `owners-part-on-engine` lets agents take with a `judge`.
+- **`engine-takes-back-helpers` names a socket per computer as the way to find a helper.** A socket
+  path proves nothing: the soak helper removes and takes the path of a helper still running (F4).
+  The lock on the computer, freed by the kernel when the process dies, is the proof the protocol
+  needs. In its place: "Each helper holds a lock on its computer for as long as it lives. A
+  computer whose lock is free has no helper. The engine ends a helper by its launchd job, never by
+  its pid."
+- **`network-stack` says a restart of the stack restores the network.** It must also restore the
+  mode: a gvproxy started again with its first arguments reopens a closed computer (F3, and
+  `GvCurrent` in section 2). In its place: "gvproxy ends with its helper, and the helper starts it
+  again with the mode the computer has now."
+- **`open-limited-or-closed` says the boundary records each host reached.** In hand-off mode, UDP
+  and ping are dropped (F18), so open carries no QUIC, NTP or WebRTC. Without the hand-off, UDP
+  leaves through gvproxy and the boundary records none of it. The entry should say which: open
+  without UDP, or UDP that leaves unrecorded.
+- **`open-limited-or-closed`'s "limited to a list of hosts" holds for hosts the boundary reads.**
+  For a host passed unread, the list limits the name in the ClientHello, and a CDN behind that
+  name can serve any of its sites (F17). The boundary study proposes to accept the encrypted-name
+  extension. I would keep refusing it in limited mode, and say in the entry that a host on a shared
+  front opens the front.
+- **`file-changes-from-outside` calls the journal tap's output facts.** With root able to write the
+  mounted disk, the tap is shown transactions the filesystem never made (F6, F10). With
+  `CONFIG_BLK_DEV_WRITE_MOUNTED=n` and the copy-once fix it reads what reached the disk. Until both
+  are in, its lines are reports.
+- **The built core cannot hear that a computer stopped by itself.** The SSH audit notes that the
+  feature rests on `computer-stops-by-itself`, which is after MVP. What this adds: whatever that
+  entry decides about starting it again, the core has no input for the stop itself.
+  `input.zig:66-70` has two observations, neither about a computer, and `moves.zig` moves a
+  computer only on a control. After `sudo reboot` inside, the app shows a running computer that is
+  not, which `app-shows-only-real-states` forbids. The observation and its cells in `moves.zig`, for
+  every state, belong in this feature.
+
+## 6. What was verified and what was not
+
+**Run on polarzero's Mac, 1 December 2026** (M4 Max, 16 cores, 64 GB, macOS 26.5; TLC 2.19 from
+`tla2tools.jar` 1.7.4 on OpenJDK 25.0.3):
+
+- `tools/tla/tlc --selfcheck` passed.
+- The final run of section 2, on the spec printed there, with deadlock checking on and the
+  dead-action gate on.
+- The wider safety run with two faults.
+- Every rule switched off on its own, and the planted fault.
+- The model's files lived in `/tmp/silo-tla-linux-vm/` and were deleted after the run. No `.tla`
+  or `.cfg` file was committed. No trial branch was made: this worktree is the trial.
+
+**Read, not run:** of `2026-11-30-vsock-soak-and-patches`, the libkrun patches `0001` to `0007`,
+`0010`, `0011` and `0013` line by line, and `0008`, `0009`, `0012`, `0014` and `0015` by the
+study's description; the gvproxy patches `0005`, `0007`, `0009` and `0010` in part, and all
+fourteen searched for how they class addresses and treat UDP; the soak helper; the checkpoint launcher and `delta.rs`;
+the ring reader; the kernel configs; the boundary's `boundary.zig` and `clienthello.zig`; the
+engine's `driver.zig`, `moves.zig`, `state.zig`, `runtime.zig`, `input.zig`, and the headers of
+`sim/`. Every finding of section 3 comes from reading. None was shown failing on a computer, so by
+this repository's rule each one needs its test before its fix (section 4).
+
+**Not done:**
+
+- No virtual machine ran. No power cut was made. No frame was sent with `PACKET_VNET_HDR`.
+- libkrun's own sources were not read beyond the patches, so the balloon's handling of reported
+  ranges, the virtio-net transmit path and the vsock muxer are judged from the patches and the
+  studies.
+- `CONFIG_BLK_DEV_WRITE_MOUNTED`, `CONFIG_XDP_SOCKETS` and `CONFIG_INIT_ON_ALLOC_DEFAULT_ON` are
+  named from the Linux 6.12 sources as I know them; the built `.config` was not checked, since it
+  is not in the repository.
+- The cost of `F_BARRIERFSYNC` per hook call under a real guest's writes, and whether a barrier on
+  one file orders a later write to another file of the same APFS volume, are not measured. Fix B1
+  rests on the second.
+- The TLA+ model has one computer and small bounds (section 2). A bug that needs three helper
+  generations, four calls or two concurrent mode changes is outside what TLC searched.
+
+### Inlined linked README: `vm/README.md`
 
 Source: https://github.com/amontlabs/silo/blob/main/vm/README.md
 
 # Linux VM stack
 
-Build the [arm64 kernel](kernel/README.md), then build [libkrun](libkrun/README.md) and
-[gvproxy](gvproxy/README.md) from their pinned sources and patch stacks.
+Ravine ships three patched VM runtime components inside `Ravine.app`: the [arm64 kernel](kernel/README.md)
+(`Image`), [libkrun](libkrun/README.md) (`libkrun.dylib`) and [gvproxy](gvproxy/README.md)
+(`gvproxy`).
 
-Run `image/fetch-image.sh IMGDIR` to fetch and check the Ubuntu arm64 base image and
-extract its ext4 filesystem. Run `KERNEL=/path/to/Image HELPER=/path/to/helper
-image/prep-base.sh IMGDIR OUT` to prepare `OUT/disk.raw`. The helper boots the disk offline
-and checks that the guest mounts ext4 directly on `/dev/vda`. The whole-disk layout lets the
-kernel refuse raw writes to the mounted block device.
+## Staging the VM runtime
+
+Stage the matching prebuilt runtime archive into `app/.vm-out/` (verified against the deterministic
+hash of `vm/` and `app/Resources/THIRD_PARTY_NOTICES.txt`):
+
+```sh
+vm/stage.sh
+```
+
+Or build all three components from their pinned upstream sources and patch stacks locally:
+
+```sh
+vm/stage.sh --from-source
+```
+
+`vm/stage.sh --check` checks that `app/.vm-out/` matches the current `vm/` tree hash and every entry
+in `SHA256SUMS`. `app/Scripts/bundle-app.sh` copies those assets into `Ravine.app` (release builds
+require them).
+
+## Base Ubuntu image
+
+`Ravine.app` does not bundle a Linux disk image. On the first Linux computer creation,
+`ravine-engine` downloads the pinned Ubuntu 26.04 LTS arm64 cloud image into `<data>/base/`, checks
+its SHA-256, converts it from qcow2 to whole-disk ext4, and boots it once offline with
+`ravine-helper` to prepare `<data>/base/disk.raw` and its SSH keys.
+
+For manual image work outside `ravine-engine`, `image/fetch-image.sh IMGDIR` and
+`KERNEL=/path/to/Image HELPER=/path/to/helper image/prep-base.sh IMGDIR OUT` remain available.
+The whole-disk ext4 layout on `/dev/vda` lets the kernel refuse raw writes to the mounted block
+device.
 
 ### Inlined linked README: arm64 kernel
 
@@ -1452,6 +2148,393 @@ The tests read the routing table and connect UDP sockets, which picks a route an
 address and sends nothing. Two of them need a split-tunnel VPN on the Mac and skip without one;
 one needs the default route to be a tunnel and skips otherwise.
 
+### Inlined linked README: `app/`
+
+Source: https://github.com/amontlabs/silo/blob/main/app/README.md
+
+# The Mac app
+
+This folder holds `Ravine.app`, the Mac app, and the scripts that build it, run it with tracing on
+and let an agent drive it.
+
+## What is here
+
+| Where | Holds |
+|---|---|
+| `Sources/CRavineClient` | The C interface to the engine's client library, `libravine_client.a` |
+| `Sources/RavineClient` | The Swift client that talks to the engine through that library |
+| `Sources/RavineAppCore` | The store, the view models and `AppTracer` |
+| `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
+| `Sources/RavineApp` | The `@main` entry point, which only starts the app |
+| `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
+| `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` (ad hoc by default, or Developer ID signed) |
+| `Scripts/release-dmg.sh` | Builds a Developer ID signed, notarized and stapled release DMG |
+| `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
+| `Tests/RavineClientTests` | Tests of the Swift client |
+| `Tests/RavineAppTests` | Tests of the store and the view models |
+| `Tests/RavineE2ETests` | Tests that run the app's client against a real engine program |
+| `Tests/RavineTestSupport` | Helpers the test targets share |
+
+## Build and test
+
+```sh
+app/Scripts/bundle-app.sh debug
+```
+
+This builds `app/.build/Ravine.app` with `ravine-helper` (signed with the hypervisor entitlement)
+under `Contents/MacOS/`, `ravine-engine` wrapped in `Contents/Helpers/RavineEngine.app` (so signed
+releases embed a Developer ID provisioning profile for the macOS Data Protection Keychain), `ravine`
+under `Contents/Helpers/` (avoiding a case-insensitive APFS collision with `Contents/MacOS/Ravine`),
+and `Contents/Resources/THIRD_PARTY_NOTICES.txt`. Run `vm/stage.sh` first to stage the pinned VM
+runtime (`libkrun.dylib`, `gvproxy` and the arm64 Linux `Image`) into `app/.vm-out/`; release
+builds (`bundle-app.sh release`) fail if any of those three assets is missing. The bundle is signed
+ad hoc, and its bundle identifier is `com.amontlabs.ravine`.
+
+When `Ravine.app` opens and no engine listens on its data folder, it starts the bundled
+`ravine-engine` detached in its own session (`--managed-by-app`) so running computers outlive the
+app (`processes`). When you quit `Ravine.app` with zero active computers, it stops that
+app-launched engine cleanly through `engine.stop`; with active computers, it prompts whether to
+keep them running in the background or stop them and quit (configurable in Settings `⌘,`,
+`quitting-the-mac-app`). If
+`ravine-helper` and all three bundled VM runtime assets (`Image`, `libkrun.dylib` and `gvproxy`) —
+or an existing base disk (`$RAVINE_BASE_DISK`, `<data>/base/disk.raw` or
+`Contents/Resources/disk.raw`) — are present, it starts the engine with `--driver helper` and
+prefers signed app-bundle runtime assets over `<data>/base/` (developer overrides `RAVINE_KERNEL`,
+`RAVINE_LIBKRUN` and `RAVINE_GVPROXY` still win). When `<data>/base/disk.raw` does not exist yet,
+`ravine-engine` downloads the pinned Ubuntu arm64 image, verifies its SHA-256, converts it to
+whole-disk ext4 and prepares it offline on the first Linux computer creation. Set
+`RAVINE_NO_AUTOSTART_ENGINE=1` to disable automatic launch (as `launch-traced.sh` does).
+
+On a fresh checkout, `swift test` needs the engine's library first:
+
+```sh
+app/Scripts/build-engine-lib.sh
+```
+
+`RavineE2ETests` also needs the mock engine, `ravine-e2e-engine`:
+
+```sh
+(cd engine && zig build e2e-engine --prefix ../app/.zig-out)
+```
+
+Then:
+
+```sh
+(cd app && swift test)
+(cd app && swift test --filter RavineAppTests)
+```
+
+The second command runs one test target.
+
+## Signed releases and notarization
+
+Development builds (`bundle-app.sh debug`) sign ad hoc. To build a signed, notarized DMG for
+distribution outside the Mac App Store:
+
+1. Create a `Developer ID Application` certificate in Xcode (`Settings -> Accounts -> Manage
+   Certificates -> + -> Developer ID Application`) so it is stored in your login Keychain.
+2. Register the Explicit App ID `com.amontlabs.ravine.engine`, download its **Developer ID**
+   provisioning profile, and save it at `~/.config/ravine/profiles/RavineEngine.provisionprofile`
+   (or set `RAVINE_ENGINE_PROVISIONPROFILE`). `bundle-app.sh` embeds it into
+   `Contents/Helpers/RavineEngine.app` so Developer ID builds can store secrets in the macOS Data
+   Protection Keychain.
+3. Store Apple notarization credentials under the `ravine-notary` Keychain profile once (an App Store
+   Connect Team Key or an App-Specific Password from [account.apple.com](https://account.apple.com)):
+
+   ```sh
+   xcrun notarytool store-credentials "ravine-notary" \
+     --key "/path/to/AuthKey_<KEY_ID>.p8" \
+     --key-id "<KEY_ID>" \
+     --issuer "<ISSUER_ID>"
+   ```
+
+4. Stage the VM runtime assets and build the DMG:
+
+   ```sh
+   vm/stage.sh
+   app/Scripts/release-dmg.sh
+   ```
+
+`release-dmg.sh` picks the `Developer ID Application` identity in Keychain automatically, signs
+every bundled binary inside-out with Hardened Runtime (`--options runtime`) and a secure timestamp,
+checks that no debug or DYLD entitlements are present, creates and signs
+`app/.build/Ravine-<version>-arm64.dmg` with a matching `.sha256` file, submits it to Apple
+notarization, staples the ticket and runs `spctl` Gatekeeper verification.
+
+Pass `--version 0.1.0` to stamp `CFBundleShortVersionString` in the built bundle without editing
+`app/Resources/Info.plist`, or `--skip-notarize` to test signing and packaging locally. In CI, set
+`RAVINE_NOTARY_KEY`, `RAVINE_NOTARY_KEY_ID` and `RAVINE_NOTARY_ISSUER` to use an App Store Connect
+API key instead of a Keychain profile.
+
+To sign `Ravine.app` alone without packaging a DMG:
+
+```sh
+RAVINE_SIGN_IDENTITY=auto app/Scripts/bundle-app.sh release
+```
+
+## Tracing
+
+`AppTracer` records what the app does with its input, focus, panels and store. It is off, and
+does no work, until `RAVINE_TRACE` turns it on. `RAVINE_TRACE` takes one of these values:
+
+| Value | What it does |
+|---|---|
+| `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
+| `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
+| `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
+| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `RAVINE_TRACE=focus,panel` |
+
+Any other value turns tracing off.
+
+These variables set where and how much it writes:
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `RAVINE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
+| `RAVINE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
+| `RAVINE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
+| `RAVINE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+
+The app opens `RAVINE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
+mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
+file that the group or other users can read. A refused file is reported as `writeFailed` in the
+trace, and the app keeps running.
+
+`kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
+while `RAVINE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
+signal ends the app as it does any macOS program. The state goes to `RAVINE_TRACE_FILE`, or to
+standard error when `RAVINE_TRACE_FILE` is not set, as with `RAVINE_TRACE=debug`. The app writes at
+most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
+its first responder, a summary of its view tree, the shell's panels and the frames of the top
+bar's controls, the store, and the ring buffer.
+
+An invariant check that fails does not stop the app. It writes the failure to the trace, adds one
+to `failedChecks` and dumps the ring buffer. Each failure has one of these kinds:
+
+| Kind | What failed |
+|---|---|
+| `assertion` | A condition the code states did not hold |
+| `staleOverlayHit` | A panel's backdrop is still in the window once the panel has closed and settled, or a click landed on one after it settled while no panel is open |
+| `orphanedFirstResponder` | Keyboard focus is on a view that is hidden (itself or by a view it is part of), detached from the window, in an unrelated window, or in a child window that is hidden or no longer attached |
+| `topBarClickIntercepted` | A click inside one of the five top bar controls (Overview, New computer, Secrets, Jump to, Connection) went to the window's drag area, to the title bar outside the content, or to a backdrop that has settled |
+| `panelLifecycleMismatch` | A short time after a change, the panels or the computer switcher on screen differ from the ones `ShellState` shows |
+| `keyWindowLost` | Right after Escape closed a panel, the visible window is no longer the key window while the app is active |
+| `secretRedactionViolation` | A secret's value was about to reach the trace |
+
+The trace never holds a secret. While a `SecureSecretField` or an `NSSecureTextField` has the
+keyboard focus, `AppTracer` knows it through `setSecretFieldActive`. What is typed then is written
+as `<redacted>` in events, in failures and in state dumps. A value under a key that names a
+secret, such as `password` or `Secret-Value`, is always written as `<redacted>`, whatever its case
+or punctuation.
+
+While a secret's field has the keyboard, the trace does not say how the secret is typed. It
+records Escape, Return and Tab, without their modifiers and without whether the key repeats. Any
+other key leaves at most one `input.secretInput` event for the whole time the field has the
+keyboard, with no count of keys. No change of a modifier key is recorded. A dump of the view tree
+lists an `NSSecureTextField` but nothing inside it, and never the width of its editor, which grows
+with what is typed.
+
+## Launching the app traced
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+This builds the app and `ravine-e2e-engine`, starts the engine with a mock driver, then starts the
+app with `RAVINE_TRACE=full`. Both use a new data folder, so the owner's computers are never
+touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
+outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
+
+```text
+app_pid=28320
+engine_pid=28315
+bundle_id=com.amontlabs.ravine
+app_bundle=/path/to/repo/app/.build/Ravine.app
+run_dir=/private/tmp/ravine-traced-UDZWeN
+data_dir=/private/tmp/ravine-traced-UDZWeN/d
+trace_mode=full
+trace_file=/private/tmp/ravine-traced-UDZWeN/trace.jsonl
+app_log=/private/tmp/ravine-traced-UDZWeN/app.log
+engine_log=/private/tmp/ravine-traced-UDZWeN/engine.log
+dump_cmd=kill -USR1 28320
+stop_cmd=kill 28320 28315
+cleanup_cmd=rm -rf /private/tmp/ravine-traced-UDZWeN
+```
+
+The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
+run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the script stays
+until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
+the trace can still be read.
+
+The script starts `Ravine.app/Contents/MacOS/Ravine` itself, not through `open`, so the app keeps
+the environment and the pid the script gives it. Run it from a shell that may start desktop
+apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
+cannot start it.
+
+`--engine local` starts the real `ravine-engine` instead. With `--engine none`, the default, the
+app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
+names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
+fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
+data or a folder in it, with any engine, nor a symbolic link to a folder that does not exist,
+nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
+file in the owner's data, even with `--live-data`.
+
+`--live-data` uses the owner's own data: `$RAVINE_DATA` when it is set, else
+`~/Library/Application Support/Ravine`. It is the only way to the owner's data. Pass it only when
+the owner asks. The script refuses `--engine mock` with `--live-data`.
+
+The script finds the owner's data as the disk does, even before the folder exists: through a
+link, a name in another case or another Unicode form, or `/System/Volumes/Data`. It guards the
+folder under the home the system knows for the user as well as the one under `$HOME`, which may
+name another folder.
+
+`--trace` takes the values of `RAVINE_TRACE` above, and the script refuses any other word. With
+`--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
+
+`app/Scripts/launch-traced.sh --help` lists every option.
+
+## Driving the app with LCU
+
+Agents drive `Ravine.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
+`gui` role, from `atelier agents`.
+
+LCU controls an app only once the owner allows it. Once `app/.build/Ravine.app` is built, the owner
+allows it once by passing the bundle path:
+
+```sh
+~/.local/share/lcu/current/bin/lcu apps allow app/.build/Ravine.app
+```
+
+Pass the `.app` path rather than `com.amontlabs.ravine`: LCU treats any argument ending in `.app` as a
+bundle path, so `com.amontlabs.ravine` fails unless a folder with that name exists. The command reads
+`com.amontlabs.ravine` from `Contents/Info.plist` and asks for Touch ID or the login password.
+`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.ravine` takes the permission back.
+
+An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
+throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
+
+To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
+(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Ravine.app` with `com.amontlabs.ravine`,
+making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
+`app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
+against the default data folder.
+
+LCU finds the app's controls by their accessibility identifiers:
+
+| Identifier | Control |
+|---|---|
+| `ravine.topBar` | The top bar |
+| `ravine.topBar.overview` | The top bar's overview button |
+| `ravine.topBar.newComputer` | The top bar's new computer button |
+| `ravine.topBar.secrets` | The top bar's secrets button |
+| `ravine.topBar.jumpTo` | The top bar's jump to button |
+| `ravine.topBar.connection` | The top bar's connection status |
+| `ravine.topBar.switcher` | The top bar's computer switcher button |
+| `ravine.topBar.waiting` | The top bar's waiting button for other computers |
+| `ravine.topBar.sshCopy` | The top bar's SSH copy button |
+| `ravine.dock.secrets` | The secrets dock |
+| `ravine.dock.boundary` | The boundary dock |
+| `ravine.panel.secrets.add` | The secrets dock's add button |
+| `ravine.panel.secrets.close` | The secrets dock's close button |
+| `ravine.panel.secrets.nameField` | The new secret's name field |
+| `ravine.panel.secrets.valueField` | The new secret's value field |
+| `ravine.panel.secrets.hostsField` | The new secret's hosts field |
+| `ravine.panel.secrets.cancelAdd` | The button that cancels adding a secret |
+| `ravine.panel.secrets.submitAdd` | The button that adds the secret |
+| `ravine.panel.newComputer` | The new computer panel |
+| `ravine.panel.newComputer.close` | The new computer panel's close button |
+| `ravine.panel.newComputer.nameField` | The new computer's name field |
+| `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
+| `ravine.panel.newComputer.create` | The new computer panel's create button |
+| `ravine.panel.newComputer.progress` | The new computer panel's base Linux image setup progress |
+| `ravine.panel.jumpTo` | The jump to panel |
+| `ravine.panel.jumpTo.field` | The jump to panel's search field |
+| `ravine.switcher.list` | The list of the computer switcher |
+| `ravine.toast.overlay` | The layer that shows toasts |
+| `ravine.menuBar.deck` | The deck in the menu bar |
+| `ravine.settings` | The Settings window (`⌘,`) |
+
+The backdrop behind an open panel has no identifier: it is hidden from accessibility.
+
+## Debugging the app's interface
+
+Focus, window activation, hit testing, menu shortcuts and the hidden title bar depend on the
+window server. A script that runs the app's code in its own process, from an agent's shell, does
+not get the same events from it. So a bug of this kind is reproduced only in the real app:
+
+1. Build it with `app/Scripts/bundle-app.sh debug`.
+2. Start it with `app/Scripts/launch-traced.sh --engine mock --trace full`.
+3. Drive the steps of the bug through LCU, in the `gui` role.
+4. Run `dump_cmd`, then read the trace file and the dump.
+
+Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
+not send it events with `NSApp.sendEvent` either.
+
+Stop and ask the owner when LCU is missing or not allowed for `Ravine.app`. Do the same when the
+bug does not show after two or three tries in the real app. Give the owner the command to run on
+their screen:
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+Ask them to send back the trace file it prints. Name the parts of the code you suspect, with the
+file and the line.
+
+### Inlined linked README: `design/`
+
+Source: https://github.com/amontlabs/silo/blob/main/design/README.md
+
+# Design workbench and shared definitions
+
+`design/` holds the visual definitions shared by the interactive HTML workbench and the native Swift
+Mac app (`app/Sources/RavineAppUI/`). Every colour, layout dimension, aperture angle, grain-bench
+pitch, epistemic rail measurement and UI string is edited here once and generated into both targets.
+
+## What is where
+
+| Path | Holds | Edited by hand? |
+|---|---|---|
+| `design/tokens.json` | Dark and Light sRGB swatches, fonts, radii, shadows, layout widths and motion timings | Yes |
+| `design/geometry.json` | Aperture optical scales and gate angles, 58pt grain bench pitches, epistemic rail measurements, `R1` mark paths | Yes |
+| `design/copy.json` | State words, consequence sentences, in-flight progress strings, port kinds, line kinds and shortcuts | Yes |
+| `design/fixtures/scenarios.json` | Canonical UI scenarios shared by the HTML workbench and Swift UI tests | Yes |
+| `design/workbench/index.html` | Interactive HTML workbench consuming the generated files below | Yes |
+| `design/workbench/generated/` | `tokens.css`, `geometry.js` and `copy.js` | No — generated by `tools/design/sync.mjs` |
+| `app/Sources/RavineAppUI/DesignSystem/GeneratedDesign.swift` | Swift tokens, geometry and copy constants | No — generated by `tools/design/sync.mjs` |
+
+## Commands
+
+Run the generator after editing any JSON file in `design/`:
+
+```bash
+node tools/design/sync.mjs
+```
+
+Verify that both the HTML workbench and Swift match `design/*.json` (CI runs this automatically):
+
+```bash
+node tools/design/sync.mjs --check
+```
+
+Open the workbench directly in a browser:
+
+```bash
+open design/workbench/index.html
+```
+
+## Process: HTML first, then Swift
+
+1. **Change shared definitions once.** Edit `design/tokens.json`, `design/geometry.json` or
+   `design/copy.json` and run `node tools/design/sync.mjs`. Never hand-edit generated files in
+   `design/workbench/generated/` or `GeneratedDesign.swift`.
+2. **Prototype and verify in the HTML workbench.** Adjust `design/workbench/index.html` and check
+   Dark and Light themes at 1440×900, 1280×800 and 960×680 until the layout, states and motion feel
+   right.
+3. **Port thin views to Swift.** Apply the matching view change in `app/Sources/RavineAppUI/` using
+   the constants already updated in `GeneratedDesign.swift`, keeping Swift and HTML rendering the
+   same states and scenarios.
+
 ### Inlined linked README: `plan/`
 
 Source: https://github.com/amontlabs/silo/blob/main/plan/README.md
@@ -1578,22 +2661,22 @@ verdict sets it. The word then has the meaning that decision gives it.
 - A verdict is written only by these two commands, and only when the owner said so. The one exception is an
   entry about how Ravine is built: agents decide those, as `owners-part-on-engine` says, and write
   the verdict with `plan take <id> --by agents` or `plan drop <id> --by agents`. The entry then
-  holds `"by": "agents"` beside its verdict, and the commit is named `Agents: take <id>` or
-  `Agents: drop <id>`. Only agents use `--by agents`, and only for such an entry.
+  holds `"by": "agents"` beside its verdict, and the commit is named `docs(plan): agents take <id>` or
+  `docs(plan): agents drop <id>`. Only agents use `--by agents`, and only for such an entry.
   - Agents never write a verdict on an entry the owner ruled on: one that, in any commit of the
     merged history, held a verdict with no `by`, whether it still holds it or an edit took it away.
-    `--by agents` refuses it and `plan check` refuses an `Agents:` verdict on it. The way is a new
+    `--by agents` refuses it and `plan check` refuses a `docs(plan): agents` verdict on it. The way is a new
     decision that names it in `replaces`; such a decision may be taken `--by agents`.
   - Agents never write a verdict on an entry that sets, removes or adds a principle, a property or
     a word. Those are the owner's, and a property's sentence is written by a person.
-  - Agents never decide a feature: `--by agents` refuses it and `plan check` refuses an `Agents:`
+  - Agents never decide a feature: `--by agents` refuses it and `plan check` refuses a `docs(plan): agents`
     verdict on it. A feature is the owner's to decide.
   - Agents write a verdict only where the whole history can be read. In a shallow clone, or when
-    the integration branch cannot be read, `--by agents` refuses and `plan check` refuses an
-    `Agents:` verdict it cannot verify; CI checks out the full history.
+    the integration branch cannot be read, `--by agents` refuses and `plan check` refuses a
+    `docs(plan): agents` verdict it cannot verify; CI checks out the full history.
   - The owner confirms what agents decided with the plain command: `plan take <id>` on an entry
     agents took, `plan drop <id>` on one they dropped. It removes `by` and commits
-    `Owner: take <id>` or `Owner: drop <id>`; the Workshop then shows the verdict as the
+    `docs(plan): owner take <id>` or `docs(plan): owner drop <id>`; the Workshop then shows the verdict as the
     owner's, and its History shows the confirmation.
 - An answer in an entry with no verdict is a proposal, and nobody has to follow it. When the
   owner leans towards an answer without saying yes, write it as the entry's answer and say in the
@@ -1745,8 +2828,8 @@ These keys hold ids of other items, or paths. The check refuses an id that does 
 ### States
 
 The tool gives each entry a state internally. On the public Workshop, features show as Built,
-Building, or Planned; guarantees show as Validated or Not yet; and decisions show as Decided or Open
-(`workshop-status-words`). `by` changes no state.
+Building, or Planned; properties show as Checked or Not yet; and decisions show as Decided or Open
+(`workshop-property-words`). `by` changes no state.
 
 | Kind | State | When | The Workshop says |
 |---|---|---|---|
@@ -1770,8 +2853,8 @@ Building, or Planned; guarantees show as Validated or Not yet; and decisions sho
 |---|---|
 | `plan` | Prints what is next: the first entry with no verdict, the features being built, the features ready to build, and the features that wait, each with what it waits for. |
 | `plan show <id>` | Prints one entry or one statement, with what it links to and what applies to it. This is the brief for whoever works on it. With the id of a part, it prints what is next in that part. |
-| `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `Agents: take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
-| `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `Agents: drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
+| `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `docs(plan): agents take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
+| `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `docs(plan): agents drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
 | `plan check` | Checks that the plan's files fit together. The merge gate and the site's build run it. |
 
 ### Inlined linked README: `website/`
@@ -1782,13 +2865,13 @@ Source: https://github.com/amontlabs/silo/blob/main/website/README.md
 
 The public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), built with Vite. It has two pages:
 
-- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:40, `Technical overview` 4:23); then today vs. with Ravine side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, the Workshop closing action, and the development notice. Nothing on the home page is read from the plan.
   - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): public showcase of Ravine's architecture, capabilities, technical guarantees, and community proposals across two views:
-  1. **Product**: live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×620` desktop layout and a `680×620` compact mobile layout) paired with an attached 7-area rail (`01 Computers`, `02 Record`, `03 Rules & secrets`, `04 Checkpoints & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`); below it sits the searchable Capabilities grid (`All`, `Built`, `Proposed`) with focused area drill-down and community feature proposals (`workshop:suggestion`).
-  2. **Technical**: the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to verification files on GitHub, and searchable Decisions & technical proposals (`Open`, `Decided`, `Proposed` via `workshop:technical`).
-  Anyone signed in with GitHub can upvote, comment on any feature, decision, or proposal, and submit feature or technical proposals via `+ Propose`. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
+  - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering and inline upvote controls on planned and proposed rows. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
+  - **Community proposals** (`workshop:suggestion`) directly below Capabilities, followed by walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions.
+  - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
 Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Overhang r mark).
@@ -1826,15 +2909,14 @@ npm --prefix website test
 
 ## The Workshop page
 
-At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, entries, properties/guarantees, principles, `hasMap`) and lazy `virtual:workshop-notes`. Any `plan check` error stops the build.
+At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, features, properties/guarantees, `hasMap`) and lazy `virtual:workshop-notes` (feature notes) to the browser bundle. Any `plan check` error stops the build.
 
-`npm run build` runs `scripts/prerender.mjs`, writing the initial Product view markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
+`npm run build` runs `scripts/prerender.mjs`, writing the initial Workshop markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) of the full plan into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
 
 Shareable URL hashes (`routes.ts`):
-- `#area/<areaId>` and `#area/<areaId>/<featureId>`
-- `#built` and `#proposed`
-- `#technical`, `#technical/decided`, `#technical/proposed`, `#technical/<decisionId>`
-- Legacy links (`#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#product`, `#<part>/<entryId>`) resolve to their matching view.
+- `#area/<areaId>`, `#area/<areaId>/built`, `#area/<areaId>/planned`, and `#area/<areaId>/<featureId>`
+- `#built`, `#planned`, and `#proposed`
+- Legacy links (`#technical/*`, `#checked/*`, `#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#<part>/<featureId>`) resolve gracefully on the single-view page.
 
 ## Storage & API
 
@@ -2014,8 +3096,8 @@ Node 26, no dependency, no network call. `npm test` runs the tests, which use th
 |---|---|
 | `plan` | Shows the first entry in the order with no verdict (its kind, its question or its name, and `suggest`; for a decision its `answer`, or when it has none the statements it sets, and each decision it names in `replaces` with its `answer`, or the ids it adds when it has none), the features being built, the features ready to build, and the features that wait and for what. |
 | `plan show <id>` | For an entry: first its state, then the entry whole (its keys, its `sets` in full, its stage and position, each need with its status, what needs it, its notes), then what binds it, compact: every principle and the properties of the root, of its part and in `keeps` (id and `says`); the taken decisions in force of its part and in `needs` (id and `answer`, or the ids it adds when it has none); the other taken decisions in force of the root as ids only, which `--all` prints in full. A decision in force is taken and not replaced. A replaced decision, one that has `replaced_by`, prints `Replaced by: <id>` first. A need that is replaced prints `replaced by <id>`. Each decision named in `replaces` prints with its `answer`, or the ids it adds. For a part: its title and line (and the word of the same id with its meaning, when there is one), its taken entries in force (and its replaced and dropped ones) as a count and their ids, then each entry with no verdict in the order of `order.json` (id, kind, status, and its `asks` or `name`), the first marked `next`, then its properties (id and `says`). For a statement: the statement, the entry whose `adds` brought it, the features that keep it, and the entries that would replace or remove it. `--json` gives everything, whatever `--all`. |
-| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `Owner: take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `Agents: take <id>`. |
-| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `Owner: drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `Agents: drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
+| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `docs(plan): owner take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `docs(plan): agents take <id>`. |
+| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `docs(plan): owner drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `docs(plan): agents drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
 | `plan check` | Checks the plan. The merge gate and the site's build run it. |
 
 What `plan take <id>` writes:
@@ -2033,8 +3115,8 @@ It commits only the files it changed, and deletes none.
 
 - an entry the owner ruled on: any commit reachable from `HEAD` or the base (`origin/main`, else `HEAD`), on the first-parent chain or on a branch merged into it, wrote it a verdict whose `by` is not `agents`, so an edit that took the verdict away changes nothing, before or after a merge. The message names the way: a new decision that names it in `replaces`;
 - an entry whose `sets` or `removes` (or `adds`) hold a principle, a property or a word, which are the owner's;
-- a feature: a feature is the owner's to decide, and `plan check` refuses an `Agents:` verdict on one;
-- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses an `Agents:` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
+- a feature: a feature is the owner's to decide, and `plan check` refuses a `docs(plan): agents` verdict on one;
+- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses a `docs(plan): agents` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
 - a verdict the owner wrote (no `by`) that the history does not know, such as one in a plan with no history.
 
 The pure `take` and `drop` need `ownerRuled(id)` in their options with `by: 'agents'`, and refuse without it. It answers true or false, or null when the history is not whole, which refuses too.
@@ -2124,7 +3206,7 @@ Each problem names the file, the field, what is wrong and the fix.
     file may move to another part;
   - a statement of `words.json`, `principles.json` or a `properties.json` that is not as the
     owner's takes left it. The check starts from the merged plan's statements. Then, for each
-    commit since the base named `Owner: take <id>`, on any merged branch, parents before children,
+    commit since the base named `docs(plan): owner take <id>`, on any merged branch, parents before children,
     every statement that commit added, removed, moved to another list, changed in what the owner's
     yes covers (a word's `word` and `means`, a principle's `says` and `asks`, a property's `says`),
     or gave to another entry's `adds` takes the state it left it in, compared with its first
@@ -2132,17 +3214,17 @@ Each problem names the file, the field, what is wrong and the fix.
     a property's `kind`, `from`, `check` and `at` are edited in the list freely.
 
   Neither applies to an entry whose file holds what the owner ruled on. The evidence is the latest
-  commit since the base, on any merged branch, named `Owner: take <id>` or `Owner: drop <id>`, or
-  `Agents: take <id>` or `Agents: drop <id>` (for a verdict typed in, the one of its kind). The
-  commit's file and its subject agree on who wrote the verdict: `Agents:` with `"by": "agents"`,
-  `Owner:` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
+  commit since the base, on any merged branch, named `docs(plan): owner take <id>` or `docs(plan): owner drop <id>`, or
+  `docs(plan): agents take <id>` or `docs(plan): agents drop <id>` (for a verdict typed in, the one of its kind). The
+  commit's file and its subject agree on who wrote the verdict: `docs(plan): agents` with `"by": "agents"`,
+  `docs(plan): owner` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
   the later, whatever their dates. That commit must have written the entry's file, found in it by its id
   wherever the file was then. The entry's file now, committed or not, must agree with that version
   on the verdict and on the keys above. A merge, a move, a change of other keys (`adds`,
   `replaced_by`, `suggest`, as a take of another entry or a suggestion does) or a change that was
   put back come between without effect; a later ruling replaces an earlier one. The check does not
-  catch `plan take` run without the owner's word, a commit named `Owner: take <id>` or
-  `Agents: take <id>` written by hand, or an owner's commit amended or squashed with another change.
+  catch `plan take` run without the owner's word, a commit named `docs(plan): owner take <id>` or
+  `docs(plan): agents take <id>` written by hand, or an owner's commit amended or squashed with another change.
 
 A malformed value is a problem like any other: the check never throws on one.
 
@@ -2187,6 +3269,570 @@ A change is `{ commit, date, what }`, with `text` or `by` when `what` names them
 | `built` | adds `built`. |
 
 A step that changes none of these gives no change: `adds`, `suggested_in`, the order of keys and white space are not changes, because values are compared as parsed JSON. A step where the entry's file is not a JSON object is skipped for that entry, and the next step is compared with the last version that parsed. A step that deletes the file gives no change.
+
+### Inlined linked README: `films/`
+
+Source: https://github.com/amontlabs/silo/blob/main/films/README.md
+
+# Films
+
+A film is a short narrated explainer of some entries of the plan. The owner watches one to review
+what a decision sets. A visitor watches one to understand a part.
+
+- A film states nothing of its own. Its `film.json` names the entries it shows, and the page under
+  the film prints them from the plan.
+- A film is behind when what the Workshop prints of an entry it shows is different now from what it
+  was at the film's last commit that is not a merge: its question or name, its answer or what, the
+  texts of the statements it sets or added (in its `sets` before a take, in the plan's lists after
+  it), what it removes, what it keeps, its surfaces; or it was dropped, replaced or deleted. A take
+  alone does not count, a change undone since does not count, and an entry is found by its id
+  wherever its file is. An entry the film shows that did not exist at the film's commit makes it
+  behind too; an id that is an entry at neither end (a statement of the plan's lists the film also
+  shows) is not looked at. One rule says it, in `tools/behind.mjs`; the Workshop marks a film behind
+  with the same code. `node tools/behind.mjs <id>`, run from `films/`, prints for that film each
+  entry it is behind on and what changed in it, or that it is up to date; with no id, every film.
+  A film stays behind until a commit touches its folder (see [Changing a film](#changing-a-film)).
+
+Each film ends as one HTML file: the film with its voice and subtitles, the entries it shows as
+`plan/` holds them, and the questions the owner answers under the film. That page is a tool of the
+films, for the owner. The site plays each film by itself (see [On the site](#on-the-site)).
+
+## The films, in the order they are watched
+
+No explainer films are published here at the moment. New films go in this table in watch order:
+
+| Film | Kind | Scenes |
+|---|---|---|
+
+What the owner settled and a film does not carry yet is in that film's `pending.md`; the file goes
+once the film carries it.
+
+## What is here
+
+```
+README.md            this file
+.gitignore           every out/, the Python environment, caches, index.html, the kit's renders, voice.py's temporary folders
+index.html           made by tools/index.py, not tracked: the films, in order
+kit/                 the Fjord explainer kit, copied at its commit 7ce714b533 without its examples/; NOTICE.md lists its third-party files, licences/ holds their licence texts
+player/              the player as used here: kit.js (patched copy), voice.js, page.html, page.css, page.js
+tools/
+  voice.py           narration.json → voice/ clips + voice.json
+  entries.py         reads from plan/ the entries a film shows, and what each not decided would set (standard library only)
+  place.py           the folders and files a tool may use: a film is a folder directly under films/ (standard library only)
+  build.py           → out/index.html, one file with everything inlined
+  behind.mjs         when a film is behind the plan: the rule the Workshop uses too, and its command (Node only)
+  check.sh           one film's own checks; builds first
+  shot.sh            stills of the built page, taken the way check.sh takes them
+  check_sources.mjs, check_player.py, check_page.py, sheet.py, listen.py   (used by check.sh)
+  _venv.py           makes every Python tool that needs it run with .venv, offline
+  index.py           → index.html, the one page that lists the films in the order to watch them
+<id>/
+  script.md          the script the film was made from
+  film.json          id, kind, title, line, shows, words, and the optional parts below the film
+  narration.json     the voices and, per scene, the sentences spoken
+  explainer.js       the film
+  voice.json, voice/ made by voice.py (voice/ is the sentence cache: keep it, it is costly to make again)
+  pending.md         what the owner settled that the film does not carry yet, when there is any
+  checked.md         each time the film was behind and found to still hold: the date, the entries, why; when there is any
+  out/               made by build.py, check.sh and shot.sh, not tracked: index.html, sheet.png, stills/, shots/, check.log
+```
+
+Read [`kit/CLAUDE.md`](kit/CLAUDE.md) before making a film. It describes the pieces, the motions and what makes a
+film good. Do not edit anything in `kit/`. The player's changes live in `player/` and are listed
+at the end.
+
+## Outside the repository
+
+The tools take only a film folder directly under `films/` that holds a `film.json`, and refuse any
+other, a link that leads elsewhere included. A clip that `voice.json` names must be a plain file of
+that film's `voice/`. What they and the kit use outside this repository:
+
+- the browser shell of Playwright, in the user's cache:
+  `~/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell`
+  (`check.sh`, `shot.sh`). Each run exits by itself; never use the Chrome in `/Applications`, and
+  never kill a run.
+- ffmpeg, at `/opt/homebrew/bin/ffmpeg` (`voice.py`).
+- the Hugging Face cache, read offline: Kokoro's voice model (`voice.py`) and the Whisper
+  listening model (`listen.py`).
+- macOS `say`, for the stand-in voice only (`voice.py --stand-in`).
+- `/usr/bin/plutil`, called by the kit's guard (`kit/guard.sh`).
+- the Python at `/Library/Frameworks/Python.framework/Versions/3.12/bin/python3`, called by the
+  kit's screenshot tool (`kit/shot.sh`).
+
+The kit's third-party files and their licences are listed in [`kit/NOTICE.md`](kit/NOTICE.md).
+
+The kit's own scripts (`kit/render.sh`, `kit/shot.sh`) name other paths of the machine they were
+written on. The films' tools do not call them.
+
+## Python
+
+`entries.py` needs only the standard library and runs with any Python. `build.py` uses only the
+standard library too, but starts through `tools/_venv.py` like the other Python tools: they run
+with `films/.venv/bin/python` and with `HF_HUB_OFFLINE=1`, so nothing reaches the network.
+`tools/_venv.py` does this: each tool starts itself again with that Python, whichever Python you
+call it with, and stops if `.venv` is missing. `check.sh` uses the same Python.
+
+The environment lives at `films/.venv` in the checkout you work in. It is not tracked, and it weighs
+about 840 MB (it pulls in torch): delete it when you are done. Make it from the Python 3.12 of
+python.org, which already holds `mlx-audio`, `soundfile`, `pillow`, `faster-whisper` and `numpy`,
+from the checkout's root:
+
+```
+uv venv --python /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 --system-site-packages films/.venv
+uv pip install --python films/.venv/bin/python 'misaki[en]'
+```
+
+Kokoro's model (`mlx-community/Kokoro-82M-bf16`) is read from the Hugging Face cache.
+
+## Kinds of film
+
+Each film is one of two kinds, set by `kind` in `film.json`. The script says which.
+
+- **teaches**: how the engine works, established engineering practice the owner cannot judge. The
+  page asks whether each scene was clear, one question to test the picture, what the owner has seen
+  go wrong, and a choice only where a mechanism has a price the user pays. Its promises are the
+  plan's properties, shown under `shows` like any entry.
+- **decides**: what the product does.
+
+Under both kinds, the entries the film shows are printed from `plan/`. An entry not decided shows,
+under its text, every statement a yes would set (the list it goes to, its id or word, and its
+`says` or `means`) and every id it would remove, since a yes covers exactly that. Then it has Agree,
+Change and Leave open, and a note. An entry in force, replaced or dropped shows its text and no buttons.
+
+## Making a film from a script
+
+All commands run from `films/`.
+
+1. **Make the folder.** Create `<id>/` and put the script there as `script.md`.
+
+2. **Write `film.json`** from the script. Copy all text exactly from the script. Where a script's paragraph breaks across
+   lines, join the lines with single spaces.
+   - `id`: the folder's name. Answers are kept under it.
+   - `kind`: `"teaches"` or `"decides"`, from the script.
+   - `title`: the script's title.
+   - `line`: the script's answer line. The page shows it under the title.
+   - `shows`: the ids of the plan's entries and statements the film explains, in the order the page
+     lists them. Find them with `tools/plan/bin/plan show <id>` and in `plan/`. A statement that a
+     decision not yet taken puts forward under `sets` is shown by that decision's id. A thing the
+     film says that no entry holds, a promise included, goes into the plan first, as an entry; the
+     film never states it.
+   - `words`: `{ "word", "means" }`.
+
+   Optional parts. Leave out any part the script does not have, or marks "None":
+   - `clear`: `true` gives "Was it clear?": one line per scene (its caption), Clear or Lost me
+     here, and why.
+   - `test`: `{ "question", "answer" }` gives "Test the picture": the question, a field for the
+     answer, and a button that shows the given answer.
+   - `wrong`: the prompt gives "Seen this go wrong?" with one field.
+   - `choice`: `{ "question", "options": [{ "key", "text", "cost", "recommended" }] }` gives "A
+     choice". `key` is the option's letter. `cost` is the text after "What it costs you:". Set
+     `"recommended": true` on the one option the script recommends. The owner picks one option
+     and may add a note.
+
+   The page shows the parts in this order: Was it clear?, Test the picture, What the film shows,
+   Seen this go wrong?, A choice, Words, Copy my answers.
+
+3. **Write `narration.json`.** List the voices and give each scene its sentences, in order. A
+   numbered narration line in a script often holds several sentences. Split it: each sentence
+   goes in the list on its own, and each becomes one clip. Each clip gives you a moment to place
+   a motion, and one subtitle line. Keep the words exactly as the script gives them. Copy `voices`
+   and `speed` from the first film: Heart (`af_heart`) only, at speed 1.0, which the owner
+   approved. The tools can make several voices; the voice switch appears only when a film has more
+   than one.
+
+4. **Make the voice:** `tools/voice.py <id>`. It prints each scene's narration length per voice.
+   - Clips are cached by a hash of engine, voice, speed and text. Changing one sentence speaks
+     only that sentence again, and clips no longer used are deleted.
+   - Silences: 0.4 s before the first sentence of a scene, 0.35 s between sentences, 0.6 s after
+     the last.
+   - Kokoro speaks every voice listed (today only `af_heart`), from the model in the local cache.
+   - Fallback only: if Kokoro cannot run (misaki missing from `.venv`), the script stops and says
+     so. `--stand-in` then lets macOS `say` speak instead (Samantha for `af_heart`, Daniel for
+     `am_michael`), and the voice switch shows "(stand-in: …)". Do not send a film made that way.
+     Run `voice.py` again without the flag once Kokoro works, then `check.sh`: every timing
+     follows from `voice.json`.
+
+5. **Write `explainer.js`.** Write it the way `kit/CLAUDE.md` says, with these differences:
+   - These films are carried by a voice: usually 60 to 100 seconds and five to seven scenes, not
+     15 to 30 seconds. This is not a hard limit. The owner wants them short and clear, and longer
+     when a subject deserves it. Never cut an idea, and never rush a sentence,
+     to fit a length.
+   - Each scene's `caption` has ten words or fewer. It shows above the stage as the scene's title.
+     Its `source` is shown under the film by the Sources button.
+   - `build(K, tl, scene, V)` gets a fourth argument, `V`, the narration's timing for the current
+     voice:
+     - `V.at(s, j)`: seconds into scene `s` where sentence `j` starts. Both count from 0.
+     - `V.word(s, j, "phrase")`: where that phrase of the sentence is said. It is estimated from
+       the phrase's place in the text, so it can be off by a few tenths of a second.
+     - `V.end(s, j)`: where sentence `j` ends. `V.total(s)` is the scene's narration with its
+       silences.
+
+     Pass these as the kit's numeric `at`, for example `K.glow(row, { at: V.word(0, 2, "Each row") })`.
+     Tie each motion to the sentence that names it. A motion with no `at` follows the one before.
+   - A scene lasts at least as long as its narration. The player stretches it, so do not pad with
+     empty motions. If the motions run longer than the voice, the scene runs longer too.
+   - Code shown on stage keeps its spaces: write the indentation and aligned columns as they
+     should appear.
+   - Use `V` for every time tied to the voice. Never write a number taken from `voice.json`: it
+     changes when a sentence changes, and each voice has its own timings.
+
+6. **Check:** `tools/check.sh <id>`. This is one film's own check, not the repository's
+   `tools/ci/check.sh`. It prints a summary and exits 1 if any check fails.
+   1. **sources**: `film.json` has `shows`. Captions have ten words or fewer. The film has as many
+      scenes as the narration, and its title is the film's.
+   2. **player**: the page is loaded once per voice. It fails on any error, on any layout note
+      from the kit (overlap, a piece cut by the frame, something on an arrowhead, words cut short)
+      and on any scene shorter than its narration. It prints each scene's length.
+   3. **page parts**: the built page shows every part named in `film.json`, with the right number
+      of items, and no part that is not there. Every id in `shows` is listed, in order, with its
+      text and status from `plan/`. An entry not decided has its three buttons and a note, and
+      every statement it would set and id it would remove; one in force, replaced or dropped has none of
+      these. `film.json` has no `statements`, no `marks` and no `promises`. The build
+      itself stops on an id that `plan/` does not hold.
+   4. **stills**: the held frame at the end of every scene, in light and in dark, goes to
+      `out/stills/`, plus `out/sheet.png` (one row per scene, light left, dark right). It also
+      saves the whole page: `page-light.png` (opening, with the Play button) and `page-dark.png`
+      (a frame mid-scene, with a subtitle).
+   5. **listening**: would transcribe each clip with faster-whisper and list the words heard
+      differently. **It is skipped today.** faster_whisper imports, but the Whisper model in the
+      Hugging Face cache (`mobiuslabsgmbh/faster-whisper-large-v3-turbo`) is incomplete: its
+      weights and tokenizer are missing. The check downloads nothing, so it prints "skipped" with
+      that reason, and the last line of `check.sh` says the listening check was skipped. Until the
+      model is in the cache, listen to the clips yourself if a word matters. Nobody but the owner
+      has heard the films.
+
+7. **Look at the stills** (read the PNGs, `out/sheet.png` first, then single frames) and fix what
+   you see. Two or three rounds is usual. Look for:
+   - pieces that overlap, or text that is clipped or crowded;
+   - a link's label hidden behind a piece (the layout check does not catch this; place a `K.text`
+     instead);
+   - anything resting on an arrowhead;
+   - a piece cut by the frame;
+   - a held frame that does not show the scene's point (its hero moment should still be visible);
+   - a frame where half the stage is empty: frame it with the camera;
+   - the same frame in dark: colours that vanish on the dark ground.
+
+   To see a moment of motion or any other view, use `tools/shot.sh <id> "<query>" …`. It takes one
+   still per query, the way `check.sh` does, into `out/shots/`, and prints each file's path. A
+   query with `embed=1` gives the stage alone at 1280×720, for example `"t=21.5&embed=1"` or
+   `"scene=2&theme=dark&embed=1"`. Any other query gives the whole page, for example
+   `"theme=dark"`. Build first.
+
+   Also look at the whole page once (`out/stills/page-light.png`): every part present, in order,
+   nothing clipped.
+
+8. **List it:** add the id to `ORDER` in `tools/index.py`, then `python3 -I tools/index.py`.
+
+The page to send is `<id>/out/index.html`. It needs no network and no other file. Delete `out/`
+once nothing needs it.
+
+## Changing a film
+
+A film changes when it is behind (`node tools/behind.mjs <id>`), when its `pending.md` holds something, or
+when the owner asks. Change the script first, then go through the steps above from the one each
+change touches: `narration.json` and the voice for a sentence, `explainer.js` for the picture,
+then the check and the stills.
+
+A film that is behind is either changed, or checked and found to hold; both are recorded in its
+folder, and the commit that records either ends the film's being behind, by the same rule. When
+nothing the film says or shows is made untrue by what changed, run
+`node tools/behind.mjs <id> --holds "<why>"`: it appends to the film's `checked.md` the date, the
+entries the film is behind on now, and the reason, which says in one or two sentences why the film
+still holds, quoting what it says. It refuses a film that is not behind and an empty reason, and
+commits nothing: commit `checked.md`. The file says what was compared; it is not a mark.
+
+- A film is changed for a statement only once that statement is in force in `plan/`, or when the
+  owner asks for it.
+- `shows`, `words` and `test` in `film.json` follow what the film still says. An entry the film no
+  longer explains leaves `shows`; one it now explains enters it.
+- `pending.md` is deleted when the film carries it.
+
+## The page
+
+From top to bottom, the page shows the title and the line, then the film. Above the stage is the
+scene's caption, and under it the sentence being spoken. The controls are play, the scene bar, the
+time, Sources, Sound on/off, and the voice when there is more than one. Below the film come the
+parts listed in step 2, then a "Copy my answers" button. It puts every answer on the clipboard as
+plain text: each scene's clarity and why, the answer to the test, each entry not decided by its
+id, the story and the pick with its note. Answers are kept in the browser's
+localStorage under `ravine-walkthrough:<film id>`, the answers on entries under `entries` by id, and
+so are the voice and Sound on/off. `player/page.js` builds the parts.
+
+Query parameters, from the kit and the voice layer: `?scene=N` (the held frame of scene N,
+counting from 0), `?t=seconds`, `?theme=light|dark`, `?embed=1` (the stage alone, as the stills
+use it) and `?voice=<id>`.
+
+## On the site
+
+The site plays every film at `/films/<id>/`. That page is the film alone: the stage, its caption,
+its subtitles and its controls, opening paused on a picture of the film (the end of its last scene)
+with Play over it, with the film's title in the tab and the site's light or dark theme. The first
+press plays the film from its beginning. It holds nothing of the page above: no title and line, no
+entries, no questions.
+
+In the Workshop, every film stands on a line above the map. Pressing one opens it in a place of its
+own, as a part opens, and it plays there, in a frame of its page; an entry the film shows also has
+the film at the top of its opened row.
+
+The site's build makes it from the tracked files of `films/` each time, with Node only
+(`website/scripts/films.mjs`, described in [`website/README.md`](../website/README.md#films)). It
+takes `player/page.html` without its parts, `player/voice.js`, `player/kit.js`, `player/page.css`,
+the kit's `player.css`, vendor scripts and fonts, and the licence texts `kit/licences/geist.txt`
+and `kit/licences/lucide.txt`, and of each film `film.json`, `explainer.js`, `voice.json` and the
+clips it names, each `voice/<name>.mp3`. These are loaded as files, not inlined. The build stops on
+a film whose files are not complete, with the film, the file and the fix: a clip missing from
+`voice/` is fixed by `tools/voice.py <id>`. A folder that holds a `film.json`, an `explainer.js` or a
+`voice.json` is a film to the site, and must hold all three. It follows no link: a folder or a file of `films/` that
+is a link, on the way to a file it reads, stops it too, and so does `films/` as a link or any link
+directly under it (a name that starts with a dot excepted).
+
+So after a film changes, nothing in `films/` is to be built for the site: commit the film's files
+(the clips of `voice/` included), and the next build of the site plays it. To see it locally, run
+`npm --prefix website run dev` and open `/films/<id>/`. A change to `player/page.html` that moves
+its parts may need `website/scripts/films.mjs` to follow: the site's build says so.
+
+## How the sound follows the film
+
+The film's timeline is the clock. On every frame the player asks which sentence is being spoken.
+If one should be sounding, it starts that clip at the right offset through Web Audio. Whenever the
+sound and the timeline drift more than 0.1 s apart, it starts the clip again at the right offset.
+Each sentence starts from the timeline again, so nothing builds up over a film. Pausing,
+scrubbing, jumping to a scene, replaying, a theme change (which rebuilds the film) and a voice
+switch all go through the same path. Muted, nothing sounds, but the timing and the subtitles are
+the same. The browser allows no sound before a click, so with a voice the film opens paused
+behind a Play button. No clip is decoded before the first click, so stills and timing work
+headless without sound.
+
+## Changes to the player
+
+The kit's own files are unchanged. These are the differences, so they can be sent back.
+
+`player/kit.js`, a copy of `kit/kit/kit.js` with eight small changes (run
+`diff kit/kit/kit.js player/kit.js` to see them):
+1. `need(i)` reads the narration's length of scene `i` from `window.FILM_VOICE`, or 0 when there
+   is no voice.
+2. In `scene(i)`, the previous scene ends at `max(its motions, its start + need(i - 1) - HOLD)`,
+   so a scene lasts at least its narration.
+3. The last scene does the same with `END_HOLD`, in `mount()`.
+4. `spec.build(K, tl, scene, window.FILM_VOICE)`: build gets `V` as a fourth argument.
+5. `show()` calls `window.FILM_VOICE.frame(tl, starts, scene)` on every frame, for subtitles and
+   sound.
+6. With a voice, the film opens paused instead of playing. `window.__player` gains `rebuild()`
+   (builds the film again where it stands, used by the voice switch) and `starts` (each scene's
+   start).
+7. A window row's `meta` (the small words at its right, used for a record row's mark such as
+   `fact · disk`) is size 14 in the muted tone, not 13 in the faint tone: it has to be read in a
+   held frame.
+8. A soft shape (a shadow, a glow: `soft()`) is nine gradient tiles that meet along four lines, drawn
+   with `shape-rendering: crispEdges`. WebKit rounds a crisp tile's edges outwards, so where a line falls
+   inside a device pixel the neighbours overlap by a pixel and add their alpha: a dark hairline along
+   every line, running out from the corners of each card. While the film moves the tiles are drawn as the
+   kit draws them, so WebKit may still show those seams then. When the stage is at rest (`restSofts()`:
+   after a seek, on a paused film or its first picture, when a camera move or a piece's move ends, and
+   when the stage changes size or the screen its density) each line goes on a whole device pixel of the
+   stage's own grid, and nothing is left to overlap. The times of the film's motions are read once, from
+   its timeline, and nothing of this reads the layout while it moves; a shape that leaves the stage
+   leaves the list. `fit` moves the shape's width in an object, not the tiles' attributes, so that the
+   placing owns them. `website/scripts/film-seams.mjs` reads the seams in WebKit, Chromium and Firefox.
+
+New files:
+- `player/voice.js`: the voice layer. It provides `V`, the subtitles, the sound synced through
+  Web Audio, the Play button, Sound on/off and the voice switch.
+- `player/page.html`: the page's markup, which replaces `kit/kit/player.html`. It puts the caption
+  above the stage, adds a Play button over the stage and a subtitle line under it, and wraps the
+  film in the page. The kit's `.ask` and `.answer` elements are kept but hidden: the page shows
+  its own title and line.
+- `player/page.css`: the page's styles, loaded after the kit's `player.css`. It also sets
+  `#stage text { white-space: pre }` so code keeps its indentation, and extends the kit's
+  `?embed=1` to hide the page around the film.
+- `player/page.js`: the parts under the film, their answers, and the copy button. It runs after
+  `explainer.js` and reads the scenes' captions from the kit's `window.__spec`.
+
+## Writing a script
+
+- One idea per scene, caption or sentence.
+- Ground work only: no detail of one use case, no arrangement, no feature.
+- What the voice says, the picture shows, whole. Wrong: the voice names four cases and the picture
+  shows two.
+- What is, never what was. A film is a specification, not a changelog. Wrong: "In the older film
+  a plugin could pause a computer itself."
+- Every sentence establishes something. No line is carried over from older notes.
+- The title names what the film is about, and nothing else in the plan.
+
+### Inlined linked README: `research/`
+
+Source: https://github.com/amontlabs/silo/blob/main/research/README.md
+
+# Research
+
+The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
+while polarzero was away. Each folder is one subject, dated, with a README that says what was
+found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
+product: nothing here is built into Ravine, and a report is not edited after its date.
+
+Read a report only when a note of the plan cites it. Three things to know before trusting one:
+
+- **Every number up to 26 November is a Linux prototype result.** No report of those days ran on
+  a Mac, and none ran on a real model's API key unless it says so. The Mac kit (`mac-test-kit/`)
+  is how a Mac checks them. The 29 November–1 December studies ran on polarzero's Mac.
+- **Reports written the same day sometimes disagree.** The plan says which reading holds: each
+  entry's answer, and its notes under "Settled in the consolidation". A report is never the
+  authority over the plan.
+- **`2026-11-25-integration` and `2026-11-25-integration-2`** record how the drafts were merged,
+  and the fix-up each needed.
+
+| Folder | Draft | Subject |
+|---|---|---|
+| [`2026-11-24-first-build.md`](2026-11-24-first-build.md), [`2026-11-24-first-build-milestones.md`](2026-11-24-first-build-milestones.md) | #348 | The smallest first build, and its milestones |
+| [`2026-11-24-agent-programs-follow-ups/`](2026-11-24-agent-programs-follow-ups/) | #369 | Agent programs: the follow-ups of the first survey (24 November 2026) |
+| [`2026-11-24-checkpoint-engine/`](2026-11-24-checkpoint-engine/) | #365 | The checkpoint engine, prototyped on Linux |
+| [`2026-11-24-destructive-calls/`](2026-11-24-destructive-calls/) | #353 | Destructive calls through allowed APIs |
+| [`2026-11-24-every-agent-program/`](2026-11-24-every-agent-program/) | #367 | Every agent program through the boundary (24 November 2026) |
+| [`2026-11-24-experience/`](2026-11-24-experience/) | #354 | The first run and the daily loop: what using Silo is like |
+| [`2026-11-24-first-build-and-the-record/`](2026-11-24-first-build-and-the-record/) | #373 | The first build, weighed against what sets Silo apart |
+| [`2026-11-24-first-build-decisions/`](2026-11-24-first-build-decisions/) | #375 | First-build decisions: second opinions, and what to rule |
+| [`2026-11-24-first-build-specs/`](2026-11-24-first-build-specs/) | #370 | Build specs for the first build |
+| [`2026-11-24-gap-fixes/`](2026-11-24-gap-fixes/) | #355 | Fixes for the gaps in the plan |
+| [`2026-11-24-linux-host/`](2026-11-24-linux-host/) | #366 | A Linux host for Silo |
+| [`2026-11-24-mac-and-ios-developers/`](2026-11-24-mac-and-ios-developers/) | #361 | Mac and iOS developers in a macOS computer |
+| [`2026-11-24-morning-review/`](2026-11-24-morning-review/) | #371 | The morning review, tried on a real night |
+| [`2026-11-24-real-pains/`](2026-11-24-real-pains/) | #350 | What people who give coding agents full access actually suffer |
+| [`2026-11-24-reconciling-the-drafts/`](2026-11-24-reconciling-the-drafts/) | #364 | Reconciling the drafts of 24 November 2026 |
+| [`2026-11-24-record-and-spend/`](2026-11-24-record-and-spend/) | #351 | The record and the budget: what to build so they hold |
+| [`2026-11-24-red-team/`](2026-11-24-red-team/) | #358 | How a hostile agent gets past Silo's precautions |
+| [`2026-11-24-red-team-fixes/`](2026-11-24-red-team-fixes/) | #363 | Fixes for the top attacks of the red team, built and measured |
+| [`2026-11-24-secrets-not-sent-as-is/`](2026-11-24-secrets-not-sent-as-is/) | #356 | Secrets that are not sent as they are |
+| [`2026-11-24-small-teams/`](2026-11-24-small-teams/) | #362 | What Silo needs for small teams |
+| [`2026-11-24-spend-budgets/`](2026-11-24-spend-budgets/) | #374 | Spend budgets at the boundary, built and measured |
+| [`2026-11-25-agent-program-contracts/`](2026-11-25-agent-program-contracts/) | #434 | Agent programs change under Silo: a contract test per release |
+| [`2026-11-25-ask-reaches-a-phone/`](2026-11-25-ask-reaches-a-phone/) | #420 | An ask that reaches a phone, end to end |
+| [`2026-11-25-attribution-without-processes/`](2026-11-25-attribution-without-processes/) | #391 (integrated) | Attribution without processes: what option A can say from model traffic alone |
+| [`2026-11-25-boundary-conflicts/`](2026-11-25-boundary-conflicts/) | #417 | The boundary's seven conflicts, settled |
+| [`2026-11-25-boundary-end-to-end/`](2026-11-25-boundary-end-to-end/) | #391 (integrated) | The boundary end to end, on Linux |
+| [`2026-11-25-cardend-hardened/`](2026-11-25-cardend-hardened/) | #438 | cardend against a hostile main (25 November 2026) |
+| [`2026-11-25-catch-rate/`](2026-11-25-catch-rate/) | #387 | Raising the morning review's catch rate |
+| [`2026-11-25-challenged-decisions/`](2026-11-25-challenged-decisions/) | #376 | The challenged decisions, each ready to rule |
+| [`2026-11-25-checkpoint-disk-use/`](2026-11-25-checkpoint-disk-use/) | #391 (integrated) | Stretching how far back checkpoints reach on a Mac |
+| [`2026-11-25-checkpoint-retention/`](2026-11-25-checkpoint-retention/) | #389 | Checkpoint retention under a disk limit, and simulators per agent in main |
+| [`2026-11-25-codex-read-in-full/`](2026-11-25-codex-read-in-full/) | #418 | Codex read in full: code mode, the ChatGPT sign-in, and its WebSocket under a budget |
+| [`2026-11-25-credential-brokering/`](2026-11-25-credential-brokering/) | #379 | SSH keys and cloud credentials through the boundary, measured |
+| [`2026-11-25-destructive-calls-clouds/`](2026-11-25-destructive-calls-clouds/) | #391 (integrated) | Destructive calls on AWS, Google Cloud, Azure, GitHub and Kubernetes |
+| [`2026-11-25-destructive-calls-platforms/`](2026-11-25-destructive-calls-platforms/) | #383 | Destructive calls on Railway, Fly.io, Vercel, Supabase and Cloudflare |
+| [`2026-11-25-disk-budget/`](2026-11-25-disk-budget/) | #431 | One disk budget for everything Silo keeps on a Mac |
+| [`2026-11-25-durability-on-a-mac/`](2026-11-25-durability-on-a-mac/) | #414 | Durability on a Mac's terms |
+| [`2026-11-25-first-build-ruling-sheet/`](2026-11-25-first-build-ruling-sheet/) | #416 | The first build: one sheet to rule from |
+| [`2026-11-25-first-morning-hosts/`](2026-11-25-first-morning-hosts/) | #391 (integrated) | The first morning's new hosts |
+| [`2026-11-25-first-run-option-a/`](2026-11-25-first-run-option-a/) | #382 | Option A's first run, written out from install to the first morning |
+| [`2026-11-25-forked-conversations/`](2026-11-25-forked-conversations/) | #426 | A conversation forked across computers |
+| [`2026-11-25-google-plan-count/`](2026-11-25-google-plan-count/) | #428 | Counting a Google plan without reading it |
+| [`2026-11-25-guest-clock-across-sleep/`](2026-11-25-guest-clock-across-sleep/) | #391 (integrated) | The guest's clock across a sleep of the Mac |
+| [`2026-11-25-gvproxy-component/`](2026-11-25-gvproxy-component/) | #380 | gvproxy as a part of Silo (25 November 2026) |
+| [`2026-11-25-gvproxy-upstream/`](2026-11-25-gvproxy-upstream/) | #430 | gvproxy's changes, ready for upstream (25 and 26 November 2026) |
+| [`2026-11-25-integration/`](2026-11-25-integration/) | #375 | All the drafts of 24 November, merged |
+| [`2026-11-25-integration-2/`](2026-11-25-integration-2/) | #391 (integrated) | The drafts of 25 November, merged on top of #375 |
+| [`2026-11-25-key-or-plan/`](2026-11-25-key-or-plan/) | #391 (integrated) | Claude with an API key or with a plan, per computer |
+| [`2026-11-25-lasting-access/`](2026-11-25-lasting-access/) | #423 | Revocations and "lasting access", rescored on #383's and #404's sets |
+| [`2026-11-25-ledger-live/`](2026-11-25-ledger-live/) | #440 | The team ledger, built and run for real |
+| [`2026-11-25-linux-main/`](2026-11-25-linux-main/) | #381 | Option B ready to decide: a Linux main on the Mac |
+| [`2026-11-25-local-models/`](2026-11-25-local-models/) | #384 | A model on your Mac, reached from main through the boundary |
+| [`2026-11-25-main-disk-from-outside/`](2026-11-25-main-disk-from-outside/) | #429 | Reading main's disk from outside, when main may be hostile |
+| [`2026-11-25-model-prices/`](2026-11-25-model-prices/) | #391 (integrated) | Keeping model prices current for budgets |
+| [`2026-11-25-morning-screen/`](2026-11-25-morning-screen/) | #421 | The morning screen, assembled |
+| [`2026-11-25-native-builds-through-the-proxy/`](2026-11-25-native-builds-through-the-proxy/) | #391 (integrated) | The native Claude Code build and Codex's WebSocket through the closed network |
+| [`2026-11-25-network-link-restart/`](2026-11-25-network-link-restart/) | #391 (integrated) | A computer's network across a restart of gvproxy |
+| [`2026-11-25-parser-fixes/`](2026-11-25-parser-fixes/) | #391 (integrated) | The disk, preview and closed-network findings of #401, fixed |
+| [`2026-11-25-persistence/`](2026-11-25-persistence/) | #433 | Persistence after a bad night |
+| [`2026-11-25-plan-windows/`](2026-11-25-plan-windows/) | #391 (integrated) | A plan's window across devices |
+| [`2026-11-25-port-previews/`](2026-11-25-port-previews/) | #384 | Port previews: the wrapper as one component, and the ways out #363 did not try |
+| [`2026-11-25-price-channel/`](2026-11-25-price-channel/) | #391 (integrated) | Where the price table comes from, against what Silo sends home |
+| [`2026-11-25-put-back-and-chain/`](2026-11-25-put-back-and-chain/) | #436 | Put back with a preview, and the chain without processes |
+| [`2026-11-25-reader-model/`](2026-11-25-reader-model/) | #413 | Whose model reads the summary |
+| [`2026-11-25-real-night/`](2026-11-25-real-night/) | #377 | A real night, not a scripted one |
+| [`2026-11-25-record-format/`](2026-11-25-record-format/) | #386 | One record format, its writer and `silo verify` |
+| [`2026-11-25-record-head-off-the-mac/`](2026-11-25-record-head-off-the-mac/) | #391 (integrated) | The record's head off the Mac, and the writer through a power cut |
+| [`2026-11-25-red-team-round-two/`](2026-11-25-red-team-round-two/) | #435 | Red team, round two: the components of 25 November |
+| [`2026-11-25-second-labeller/`](2026-11-25-second-labeller/) | #391 (integrated) | A second, blind labelling of #383's 1,085 writes |
+| [`2026-11-25-secret-redaction/`](2026-11-25-secret-redaction/) | #422 | What the record keeps of secrets |
+| [`2026-11-25-shared-host-leaks/`](2026-11-25-shared-host-leaks/) | #432 | The shared host's two leaks, closed and costed |
+| [`2026-11-25-shared-linux-host/`](2026-11-25-shared-linux-host/) | #391 (integrated) | One Linux host for a team of five |
+| [`2026-11-25-spend-budget-edges/`](2026-11-25-spend-budget-edges/) | #385 | Spend budgets at their edges |
+| [`2026-11-25-spend-report/`](2026-11-25-spend-report/) | #427 | The program's own spend report as a budget source |
+| [`2026-11-25-ssh-tunnel-tell/`](2026-11-25-ssh-tunnel-tell/) | #391 (integrated) | Telling who drives an SSH session through the boundary, measured |
+| [`2026-11-25-summary-injection/`](2026-11-25-summary-injection/) | #391 (integrated) | Keeping the summary reader from being talked round |
+| [`2026-11-25-team-budget-in-git/`](2026-11-25-team-budget-in-git/) | #419 | A team's budget kept in its Git repository, measured on GitHub |
+| [`2026-11-25-team-ledger/`](2026-11-25-team-ledger/) | #388 | One budget shared by several Macs |
+| [`2026-11-25-techniques-from-two-tools/`](2026-11-25-techniques-from-two-tools/) | #378 | Techniques from two open-source tools, and a closed network with no network stack |
+| [`2026-11-25-tls-refusals/`](2026-11-25-tls-refusals/) | #425 | TLS refusals, recorded and shown |
+| [`2026-11-25-untrusted-parsers/`](2026-11-25-untrusted-parsers/) | #391 (integrated) | The parsers of the drafts, fuzzed and compared |
+| [`2026-11-25-uploads-to-seen-hosts/`](2026-11-25-uploads-to-seen-hosts/) | #424 | Uploads to hosts already seen |
+| [`2026-11-25-way-in-before-the-relay/`](2026-11-25-way-in-before-the-relay/) | #391 (integrated) | The way into main before the relay (25 November 2026) |
+| [`2026-11-25-whole-policy-writes/`](2026-11-25-whole-policy-writes/) | #437 | Grants hidden in whole-policy writes |
+| [`2026-11-25-write-log/`](2026-11-25-write-log/) | #391 (integrated) | The write log: libkrun's hook, Silo's side of it, and the checkpoint reader |
+| [`2026-11-26-headline-numbers/`](2026-11-26-headline-numbers/) | #439 | The recap's headline numbers, re-run (26 November 2026) |
+| [`2026-11-29-jbd2-benchmark/`](2026-11-29-jbd2-benchmark/) | | The live jbd2 tap against compare-only marks, measured on polarzero's Mac (29 November 2026) |
+| [`2026-11-30-apfs-checkpoints-durability/`](2026-11-30-apfs-checkpoints-durability/) | | APFS checkpoints (`clonefile` vs write-hook `delta`), guest TRIM/discard, M4 Max WAL `F_FULLFSYNC` durability, and helper survival across engine kills (30 November 2026) |
+| [`2026-11-30-boundary-tls-parsers-secrets/`](2026-11-30-boundary-tls-parsers-secrets/) | | The boundary on a Mac in Zig 0.17.1: ending TLS, swapping secrets, removing them from replies and reading four formats, run against real and hostile clients, fuzzed and measured (30 November–1 December 2026) |
+| [`2026-11-30-engine-adversarial-audit/`](2026-11-30-engine-adversarial-audit/) | | The engine attacked: simulator sweeps, fuzzing and 13 confirmed bugs at the seams around the core, with reproducers (30 November 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and made every C call of the engine client fit a 512 KiB thread stack and wipe the caller's secret buffer) |
+| [`2026-11-30-kernel-ring-v2-and-matching/`](2026-11-30-kernel-ring-v2-and-matching/) | | Silo's report ring v2 and a slim kernel, attacked as root, and a matcher of the ring's reports to the facts seen from outside (30 November–1 December 2026) |
+| [`2026-11-30-kido-reference/`](2026-11-30-kido-reference/) | | Reference notes from kido: KidoDarwin limits, VZ Linux live forks and ARM64 KVM post-fork checks (30 November 2026) |
+| [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
+| [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
+| [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
+| [`2026-11-30-ravine-kernel-benchmark/`](2026-11-30-ravine-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
+| [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
+| [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
+| [`2026-12-01-boundary-oauth-tla-counter-audit/`](2026-12-01-boundary-oauth-tla-counter-audit/) | | Wave 2D's TLA+ models of the network policy, secrets and the sign-in callback attacked with two computers, a Keychain that locks and loses items, a lost and put-back `engine/`, both addresses of `localhost` and a restore during a sign-in, with hardened models checked by TLC (1 December 2026) |
+| [`2026-12-01-boundary-parsers-exploit-audit/`](2026-12-01-boundary-parsers-exploit-audit/) | | The boundary prototype of 30 November attacked: a secret's value reaching the program through zstd blocks, interim and 101 heads, WebSocket frames, compressed trailers and the swap's own percent-encoding; an open computer reaching the Mac through the boundary; reproducers, a fixed zstd guard, 423 million fuzz runs (1 December 2026) |
+| [`2026-12-01-boundary-secrets-links-tla-and-audit/`](2026-12-01-boundary-secrets-links-tla-and-audit/) | | The network policy, secrets across engine restarts and the sign-in callback port, checked with TLC as protocols between the engine, the helper, gvproxy and your browser, and the built engine read against them (1 December 2026) |
+| [`2026-12-01-boundary-wave3-hardening/`](2026-12-01-boundary-wave3-hardening/) | | The boundary prototype's fixes as one tested series of 16 patches, Track 5's eleven fixes attacked again, three new ways to a value (a zstd frame cut short, bytes a decoder skips, escaped forms), and bounded fuzzing (1–2 December 2026) |
+| [`2026-12-01-checkpoints-durability-tla-and-audit/`](2026-12-01-checkpoints-durability-tla-and-audit/) | | Checkpoints, restore and forks on deltas, checked with TLC through power cuts, crashes and a full volume, and the checkpoint prototype and the journal tap's parsers read as an attacker (1 December 2026) |
+| [`2026-12-01-cli-and-engine-hardening-audit/`](2026-12-01-cli-and-engine-hardening-audit/) | | The `silo` command, its read client and the fixes of 30 November attacked: 4 confirmed bugs with reproducers, the hardening items still open, and what needs the owner (1 December 2026) |
+| [`2026-12-01-engine-crypto-sim-sourcecheck-audit/`](2026-12-01-engine-crypto-sim-sourcecheck-audit/) | | The engine's record, vault, data directory, source check and simulators attacked: a secret's name that holds its value in base64, a percent-encoded value, a record lost while stopped, 18 source-check bypasses and three simulator blind spots, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-engine-dos-complexity-and-index-audit/`](2026-12-01-engine-dos-complexity-and-index-audit/) | | What a read costs the engine's one thread, measured at 20,000 and 80,000 lines with every other place a client can make it work or hold memory out of proportion, and an index of the record kept in memory only (1–2 December 2026) |
+| [`2026-12-01-engine-unified-hardening-and-counter-4a-4c/`](2026-12-01-engine-unified-hardening-and-counter-4a-4c/) | | The engine's six hardening branches of 1 December on one branch, Waves 4A and 4C checked again, and three forms the source check still let through (2 December 2026) |
+| [`2026-12-01-engine-wave3-counter-and-integration/`](2026-12-01-engine-wave3-counter-and-integration/) | | The persistence audit's fixes attacked, and the three engine branches of 1 December merged and checked together: three ways around its fixes, 13 source-check bypasses, and leftover copies of the seal key fixed on `main` (1 December 2026) |
+| [`2026-12-01-governance-workshop-wave3-counter-audit/`](2026-12-01-governance-workshop-wave3-counter-audit/) | | The fixes of the governance and Workshop audits attacked again, with patches for what still gets past them; the TLC gate made to see an action TLC never instantiated, Node suites that ran no test refused, and the notes' Markdown made linear (1 December 2026) |
+| [`2026-12-01-linux-vm-hostile-design-and-tla/`](2026-12-01-linux-vm-hostile-design-and-tla/) | | Linux computers on your Mac before the build: Engine–helper–gvproxy protocol checked with TLC (55 actions, 25.7M states) and the prototypes read as an attacker (1 December 2026) |
+| [`2026-12-01-linux-vm-tla-counter-audit/`](2026-12-01-linux-vm-tla-counter-audit/) | | The engine–helper protocol of the Linux computer feature, attacked with a second TLA+ model: steps a crash splits, names a new history reuses, launchd measured on the Mac, and deadlines that kill a running computer (1 December 2026) |
+| [`2026-12-01-mac-app-adversarial-audit/`](2026-12-01-mac-app-adversarial-audit/) | | The Swift Mac app attacked at the C interface, the secret field, the link rows and the store's races: 4 confirmed bugs with reproducers (1 December 2026) |
+| [`2026-12-01-mac-app-unified-hardening-and-counter-4b/`](2026-12-01-mac-app-unified-hardening-and-counter-4b/) | | The fixes of the four Mac app audits of 1 December put on one branch over `main`, and a counter-audit of the `AppTracer` and `launch-traced.sh` audit: seven more faults in the launcher's guard, the trace's redaction and two views' history pinning, fixed (1–2 December 2026; the four audit reports stay on their `audit/` branches) |
+| [`2026-12-01-mac-app-wave2-deep-audit/`](2026-12-01-mac-app-wave2-deep-audit/) | | The Swift Mac app read a second time, after the first audit's fixes: a counter-audit of them, 4 more confirmed bugs with reproducers, and the secret field read against AppKit (1 December 2026) |
+| [`2026-12-01-mac-app-wave5-counter-and-dos-audit/`](2026-12-01-mac-app-wave5-counter-and-dos-audit/) | | A counter-audit of `fix/mac-app-unified-hardening` and of the Mac app under large and hostile input: three more ways past the launcher's guard, History built and records compared on the main actor, and an overflow in the timeline's axis, each with a patch against that branch; Wave 3C's `ReceiptCut` fix checked on top of it (1–2 December 2026; the patches are not applied) |
+| [`2026-12-01-macos-security-and-apfs-live-probes/`](2026-12-01-macos-security-and-apfs-live-probes/) | | Four live probes on polarzero's Mac: who is calling the engine over its socket (`LOCAL_PEERTOKEN` follows `exec`), the loopback binds that keep a sign-in callback, a lock that survives `rm engine/lock`, and APFS barrier cost, `F_PUNCHHOLE` and writes on a full volume (1–2 December 2026) |
+| [`2026-12-01-plan-and-threat-model-audit/`](2026-12-01-plan-and-threat-model-audit/) | | The whole plan read against a hostile computer, a hostile extension and text written to steer a model; contradictions between entries; what the six checks with an `at` prove; and a new answer for `what-silo-cannot-see` (1 December 2026) |
+| [`2026-12-01-punchhole-thinning-and-wave3c-counter-tla/`](2026-12-01-punchhole-thinning-and-wave3c-counter-tla/) | | Dropping a checkpoint by punching holes, model-checked with power cuts and a full volume and measured on APFS, and the receipt models of 1 December counter-audited for progress, network facts, a running guest and operations at once (2 December 2026) |
+| [`2026-12-01-rules-precautions-extensions-tla-audit/`](2026-12-01-rules-precautions-extensions-tla-audit/) | | Rules that allow, hold or deny, your answer to a hold racing a rule edit, a crash and a retry with another body, a precaution's wait for a classifier, and an extension from import to removal, checked with TLC as protocols between the guest, the helper, the engine, the classifier and you, with each rule of the protocol switched off once (2 December 2026) |
+| [`2026-12-01-server-capi-export-wave2-audit/`](2026-12-01-server-capi-export-wave2-audit/) | | The engine's socket attacked by hostile local peers, the C interface and the exports, and the first wave's four fixes checked: 5 low bugs with reproducers, one of them a regression of the first wave's fix of `engine follow` (1 December 2026) |
+| [`2026-12-01-server-socket-oom-and-cross-stack-audit/`](2026-12-01-server-socket-oom-and-cross-stack-audit/) | | The server on its socket with every allocation failed in turn, two bugs where it takes a connection, and the unified engine and Mac app branches run together (1–2 December 2026) |
+| [`2026-12-01-ssh-channels-and-plan-audit/`](2026-12-01-ssh-channels-and-plan-audit/) | | What a computer reaches on your Mac through SSH and each tool, and the plan read against the Mac runs of 30 November (1 December 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and hardened the engine client's stack use and secret buffers) |
+| [`2026-12-01-storage-parsers-wave3-hardening/`](2026-12-01-storage-parsers-wave3-hardening/) | | Wave 2C's findings on the checkpoint prototype's `delta.rs` and the journal tap's ext4 and jbd2 parsers run as failing tests, fixed in tested patches and fuzzed, and its TLA+ model of checkpoints, restore and forks counter-audited (1 December 2026) |
+| [`2026-12-01-swift-ffi-bundle-wave3-audit/`](2026-12-01-swift-ffi-bundle-wave3-audit/) | | The Mac app's client library attacked live (a hostile engine, many threads, a secret searched for in memory), its bundle and build scripts, and a counter-audit of Wave 2A: 3 confirmed bugs with reproducers |
+| [`2026-12-01-sys-simsys-driver-wave4-audit/`](2026-12-01-sys-simsys-driver-wave4-audit/) | | The engine's system calls against its simulated machine, its program and its driver interface, line by line: the engine's messages written into its own log when it starts with standard output and error closed, a second engine once the lock file is removed, and a patch for W3-2 against Wave 2B (1–2 December 2026) |
+| [`2026-12-01-tools-ci-workshop-unified-hardening/`](2026-12-01-tools-ci-workshop-unified-hardening/) | | The fixes of the tooling, Workshop and counter-audits of 1 December, attacked again and merged as one branch: what got through, what was fixed on top, and every suite's result (2 December 2026) |
+| [`2026-12-01-tools-governance-ci-keychain-audit/`](2026-12-01-tools-governance-ci-keychain-audit/) | | Silo's own tooling attacked: the plan's governance and history checks, the merge gate, the TLC wrapper and the Workshop's credentials, with reproducers (1 December 2026) |
+| [`2026-12-01-unified-engine-torture-test/`](2026-12-01-unified-engine-torture-test/) | | The unified engine branch (`chore/unify-engine-hardening`, `d06b90227`) under 16 threads on the C interface, 156 hostile peers, fuzzers and simulators: a connection still owed answers closed to make room, and 21 more forms the source check let through, each with a patch (2 December 2026) |
+| [`2026-12-01-vm-kernel-patches-exploit-audit/`](2026-12-01-vm-kernel-patches-exploit-audit/) | | The libkrun, kernel ring, gvproxy `-sealed` and matcher code of 30 November, attacked as root in the computer: 27 findings and no way out onto the Mac, with tests for five of the six high ones (1 December 2026) |
+| [`2026-12-01-vm-kernel-wave2-counter-audit/`](2026-12-01-vm-kernel-wave2-counter-audit/) | | Track 7's libkrun, gvproxy and matcher fixes attacked again; a forged jbd2 commit and an in-place rename against the tap on a real kernel, `CONFIG_BLK_DEV_WRITE_MOUNTED` with a partitioned root, a fragmented SYN, `-sealed` and a split-tunnel VPN, and the matcher's UDP, serials and launches, each with a tested fix (1 December 2026) |
+| [`2026-12-01-wire-abi-codec-wave4-audit/`](2026-12-01-wire-abi-codec-wave4-audit/) | | The wire codec, the JSON encoder, the C header and the four readers of `mvp-api-v2` attacked and compared; two low drifts fixed, and a patch that makes Track 6's source check refuse all 97 planted files (1 December 2026) |
+| [`2026-12-01-workshop-web-security-audit/`](2026-12-01-workshop-web-security-audit/) | | The public Workshop (its API on Vercel and its page) attacked from outside: 3 confirmed bugs with reproducers, a visitor marking their own proposal Built, a comment that freezes the page and anonymous callers stopping sign-ins (1 December 2026) |
+| [`2026-12-02-boundary-and-storage-wave5-counter-audit/`](2026-12-02-boundary-and-storage-wave5-counter-audit/) | | The boundary's and the storage prototypes' fixes attacked again: a value read through two readers' escapes, HTML references or UTF-16 fixed; Wave 4H's punched-hole drop written in `delta.rs` and tested; the journal tap's `shadow.rs` and `proc.rs` fuzzed and four faults fixed (2 December 2026; the earlier waves' folders are on the branches `audit/boundary-wave3-hardening`, `fix/storage-parser-hardening` and `research/punchhole-tla-audit`) |
+| [`2026-12-02-docker-sandboxes-comparison/`](2026-12-02-docker-sandboxes-comparison/) | | Docker's November 2026 direction, Docker Sandboxes (`sbx`), Cloud Sandboxes, AI Governance and `docker/sandbox-kit-spec` v3 compared with Silo: structural differences, six mechanisms worth borrowing, why Silo does not sit on top of `sbx`, and what changes in `plan/` (2 December 2026) |
+| [`2026-12-02-engine-dir-flock-and-linux-ci/`](2026-12-02-engine-dir-flock-and-linux-ci/) | | The engine's lock taken on its data directory, an engine that stops when its data directory leaves its path, and the engine built and tested on Linux with Zig 0.17.1 (2 December 2026) |
+| [`2026-12-02-engine-hardening-v2/`](2026-12-02-engine-hardening-v2/) | | The engine fixes of the 1 and 2 December audits on one branch, and a secret's value that reached a follower's replay and `engine.snapshot` after a restart and a repeated `secrets.add`, shown and fixed (2 December 2026) |
+| [`2026-12-02-mac-app-hardening-v2/`](2026-12-02-mac-app-hardening-v2/) | | Every Mac app audit finding of 1 and 2 December checked against `feat/app-impossible-states-final`: the fixes still needed, each with a test that fails without it, and the three left to the engine or the owner (A, H, W3-2), with W3-2's test as a patch for the engine's fix (2 December 2026) |
+| [`2026-12-02-owner-ruling-sheet/`](2026-12-02-owner-ruling-sheet/) | | One list of the rulings the audits of 1 and 2 December 2026 ask of polarzero, by stage, with where each build rule went in the plan (2 December 2026) |
+| [`2026-12-02-ssh-transfer-and-apfs-punch-probes/`](2026-12-02-ssh-transfer-and-apfs-punch-probes/) | | What this Mac's `scp`, `sftp` and `rsync` write when the computer they copy from is hostile (146 cases), and a renewed, removed login scrubbed from a fork's disk on an APFS clone: bytes left, main's hash, time and space (2 December 2026) |
+| [`2026-12-02-traffic-denial-login-ssh-tla-audit/`](2026-12-02-traffic-denial-login-ssh-tla-audit/) | | Denied tool calls in streamed replies and logins in forks, as TLA+ models of the plan as written and hardened, and a hostile audit of SSH and of agents that make computers (2 December 2026) |
+| [`2026-12-02-wave4e-counter-and-recipes-security-audit/`](2026-12-02-wave4e-counter-and-recipes-security-audit/) | | Wave 4E's rule, precaution and extension models counter-checked with TLC (a yes spent twice across restore or fork, late yes and precaution at their seam, two extensions waking each other, progress witnesses), and `plan/recipes/` read as an attacker (2 December 2026) |
+| [`2026-12-02-wave4g-counter-and-website-server-audit/`](2026-12-02-wave4g-counter-and-website-server-audit/) | | The merged tools, CI, TLC and Workshop fixes attacked a third time, and the Workshop's server read line by line: a violated invariant passing TLC under `-continue`, expected failures passing the test verdict, and two plan challenges (2 December 2026) |
+| [`2026-12-02-wave5a-engine-index-counter-audit/`](2026-12-02-wave5a-engine-index-counter-audit/) | | Wave 5A's index of the record attacked again: a checkpoint's label that leaks a secret's value through the lists, Wave 5B's memory sweep run on the index, and Waves 4F, 5A and 5B merged and run together (2 December 2026) |
+| [`2026-12-03-agent-autonomy-pain-points/`](2026-12-03-agent-autonomy-pain-points/) | | Public incidents, evaluations, CVEs and developer pain points around hidden agent behavior, approval fatigue, auto-mode classifiers, host wipes, leaked tokens and container/VM limits (3 December 2026) |
+| [`2026-12-03-guillotine-transaction-guard/`](2026-12-03-guillotine-transaction-guard/) | | `evmts/guillotine` (`v0.1.1` Beta) evaluated for `transaction-guard` (native Zig `CallbackHostDb` + `CallTracer` + `layer2` vs C ABI and `@tevm/guillotine`, block-pinned RPC state reader, and x402 typed-data / uncertain-settlement edge cases) (3 December 2026) |
+| [`2026-12-06-zean-and-zig-code-proofs/`](2026-12-06-zean-and-zig-code-proofs/) | | Code-level proofs in Zig `0.17.1` compared against Rust's Verus: why KERN does not fit, why Zean (`okcontract/zean`, Zig AIR to Lean 4, also used by `evmts/guillotine` on `verified_ops.zig`) is skipped today, and which frozen Skerne functions warrant revisiting Zean later (6 December 2026) |
+| [`2026-12-08-iron-proxy-audit/`](2026-12-08-iron-proxy-audit/) | | Line-by-line audit of `paradigmxyz/iron-proxy` (`v0.62.0`, `78b5833`) against Ravine's built boundary and plan: five immediate Zig boundary hardening items, mechanisms to borrow (synchronous response-retry for x402, OAuth/GCP endpoint stubbing, declarative `hmac_sign`/SigV4, MCP/SSH/PostgreSQL hardening, HTTP/2 trailers), what not to borrow, and verified `iron-proxy` defects to avoid (8 December 2026) |
+| [`2026-12-08-declarative-reading-maps/`](2026-12-08-declarative-reading-maps/) | | Independent Fable and Carbon design analyses for lightweight extensions in Zig 0.17.1: why zero-allocation declarative reading maps over core streaming wire grammars beat WebAssembly and per-extension VMs, full `anthropic` manifest and `messages.rvn` specs, 4-state fail-closed slot lattice, and lockstep differential-fuzz migration proof (8 December 2026) |
+| [`mac-test-kit/`](mac-test-kit/) | #359 | Silo's Mac test kit |
 
 ---
 
@@ -10702,547 +12348,1243 @@ Source: https://github.com/amontlabs/ravine
 
 ### Computers for agents, built on deterministic primitives.
 
-Ravine runs your usual agents and tools in isolated macOS and Linux computers, sitting outside their reach as a composable base.
+Give your agents full autonomy in isolated macOS and Linux computers you can rewind and fork, while Ravine controls traffic and secrets, keeps untamperable logs and lets you build any workflow on top.
 
-https://github.com/user-attachments/assets/0bf6ae2b-2675-490a-8985-52c551e2cca6
+https://github.com/user-attachments/assets/0bf6ae2b-795c-490a-8985-52c551e2cca6
 
-[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:23)](https://ravine.amontlabs.com/?watch=architecture)
+[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:19)](https://ravine.amontlabs.com/?watch=architecture)
 
-## Why Ravine exists
+## Why Ravine
 
-Agents are non-deterministic by nature, yet most agent tooling tries to control them either by asking another model to guess live or by placing rules and logs inside the environment the agent controls.
+In Anthropic's [Claude Code study](https://claude.com/blog/auto-mode-default-in-claude-code), users approved **97%** of permission prompts, and human review caught **13.6%** of dangerous commands. Prompt instructions rely on self-policing; auto-mode classifiers guess what to allow and can be tricked; same-machine hooks, logs and keys live in the system the agent controls, where it can read, tamper with or bypass them.
 
-- People manually approve roughly 95% of permission prompts until they stop reading and turn approvals off.
-- Prompt instructions get silently ignored mid-run.
-- Auto-mode puts another probabilistic classifier in charge on your own machine, where it blocks normal work and can still be tricked next to your host files and keys.
-- Same-machine hooks, allowlists, and logs sit inside the environment an agent with full access controls, so they can be altered, bypassed, or misreported.
-- A plain virtual machine separates your host disk from the agent, but real keys still sit on disk inside the guest, external calls leave unchecked, and you still have to take the agent's word for what happened.
-
-| | Probabilistic (guesses) | Deterministic (exact rules and facts) |
+| | Probabilistic (guesses) | Deterministic (rules and facts) |
 |---|---|---|
-| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local command allowlists |
-| **Outside** (agent cannot reach or alter) | External classifiers reading logs | **Ravine**: isolated computers with untamperable, deterministic primitives outside |
+| **Inside** (agent can reach or bypass) | Auto-mode classifiers, prompt instructions, agent summaries | Same-machine hooks, local allowlists |
+| **Outside** (agent cannot read or alter) | External classifiers reading logs | **Ravine**: isolated computers with deterministic primitives outside the VM |
 
-Ravine moves control outside. You keep your usual agents, editors, and `localhost`. Your agents work with full `sudo` access inside isolated macOS and Linux computers on your machines, while Ravine sits strictly outside the network and virtual disk boundary where nothing inside can reach or alter it.
+Ravine separates autonomy inside from deterministic control outside. Agents get `sudo` and full access in isolated virtual machines, while Ravine enforces network and secret rules, logs disk and wire facts, and takes whole-computer checkpoints from outside the VM.
 
-Just as cryptographic primitives replaced self-reported trust with independent verification, Ravine gives you deterministic low-level primitives instead of one opinionated wrapper. You can verify what happened directly from facts Ravine saw itself, and you, your agents, or the community can build budgets, audits, and deploy guards on a base that holds.
+## Primitives & extensions
 
-## The primitives
+- **Computers** — Isolated macOS and Linux VMs built from plain-text recipes. Agents get `sudo` and a dedicated display to run any software (like Docker, browsers or Xcode) without touching your host files, ports or local network.
+- **Outside record** — Disk writes (parsed from the virtual disk journal outside the VM) and network calls (including model traffic on the wire) are logged as untamperable, hash-chained facts and exported as JSON lines and receipts. Process reports from a small guest `probe` stay separate and marked unverified.
+- **Rules & secrets** — Rules match facts at the boundary to allow, hold for your approval or deny requests (`deny > hold > allow`). Secrets never enter the VM; agents see only placeholders that Ravine swaps on the way out for permitted hosts and scrubs from replies.
+- **Rewind & forks** — Copy-on-write checkpoints capture files, packages and local databases that Git leaves out. Rewind any time, or fork a checkpoint into parallel runs, each scoped to its own secrets.
+- **Small composable core, isolated extensions** — Ravine's core contains only these primitives. It includes built-in extensions, and anyone can build and share their own — adding rules or running code in a dedicated VM with a scoped manifest API for any workflow (spend budgets, package-age checks, auditing agent claims, testing deploys in a disposable fork) so faulty code can't widen access or break state.
 
-1. **Isolated macOS and Linux computers.** Ravine runs peer macOS and Linux virtual machines on your machines, created from base images, plain-text recipes, or checkpoints of another computer. Inside, agents have `sudo` and run whatever software the work needs (such as Docker, a browser, Xcode, or iOS Simulator) on their own screen without touching your mouse, focus, or ports. Nothing from your host is shared in unless you put it there, and nothing inside can turn Ravine off. A plain-text recipe proposes the system image, packages, allowed hosts, secrets, and holds for your approval before anything runs.
-2. **An untamperable outside record and receipts.** Disk writes and network calls, including every call to a model on the wire, land in an append-only, hash-chained record outside the computer that nothing inside can edit. Because shared folders break tools like Docker, Ravine intercepts virtual disk writes outside the virtual machine and parses the filesystem journal for file changes. Process reports arrive from a small guest observer over a shared memory ring, stay marked unverified, and match facts only by exact identifiers. Classifier opinions are kept apart from facts as well. Each run produces an unopinionated receipt of model calls, hosts, and disk diffs, and the same record exports as JSON lines.
-3. **Boundary rules and off-computer secrets.** Your real keys and tokens never enter a computer, and a compile-time check keeps secret values out of Ravine's core state as well. Agents see only placeholders, swapped outside into declared fields strictly for allowed hosts and scrubbed from replies. Rules act only on facts at the boundary, on traffic going out or coming back, where deny beats hold and hold beats allow. Routine work runs without interruption while calls that matter hold for you. Reports and classifier opinions can trigger only protective precautions (hold a request, take a checkpoint, pause a computer, cut its network and secrets, or alert you). They have no path to grant access or destroy state.
-4. **Whole-computer rewind and instant forks.** Ravine takes automatic copy-on-write checkpoints of the whole virtual disk, covering files, packages, settings, and local state beyond Git, regardless of which agent program runs inside. Every rewind saves a checkpoint first and restores the disk in one click, while external calls already sent out stay done. Any checkpoint can be forked copy-on-write into parallel runs with zero copied secrets, and dropped computers wait in the bin.
-5. **Small composable core, isolated extensions.** Ravine's core holds only mechanisms and never domain policy. An extension can be pure rules with no virtual machine, or your own code running in a small isolated computer with its own boundary rules and outside record. To act on your other computers, an extension calls only the tools declared in its manifest. Those tools can read records, show alerts or panels, inspect traffic going out or coming back, test a waiting call in a disposable closed-network fork without secrets, or take protective actions such as holding, pausing, or denying. None of those tools can destroy state or grant access, and extensions can be tested by replaying past records first.
-
-Example extensions built on these primitives:
-
-- **Auto-mode, inverted** checks a held call from your prompt alone, blind to poisoned tool or web output.
-- **Claims vs. facts** compares an agent's summary against recorded disk and wire facts to catch faked test passes, quiet logic changes, or edits left out of its summary.
-- **Deploy and transaction guards** hold irreversible deploys or transactions at the boundary, simulate or dry-run them outside or in a disposable fork, and wait for your approval.
-- **Spend budgets and package-age rules** price recorded model calls or hold new packages at the registry edge.
-
-Ravine is open source and runs locally with no account gate. It uses standard disk images, JSON-lines records readable with ordinary tools, signed PR receipts, and external secret stores such as 1Password, Vault, Doppler, or Infisical.
-
-## Architecture and verification
+## Architecture & verification
 
 https://github.com/user-attachments/assets/0d387720-795c-4daf-9f7f-a6de843104e2
 
-Assume prompt injection or a hostile install script gets root inside a computer. Reading `.env` returns a placeholder instead of your key. Probing your host or local network is refused. A deploy call holds at the boundary while other work keeps going. If it wipes the project folder, you rewind to a checkpoint.
+Assume prompt injection or a hostile install script gets `root` inside a computer. Reading `.env` returns a placeholder; probing your host or local network fails; a held call waits at the boundary; a wiped workspace rewinds to a checkpoint.
 
-Three separate processes enforce that boundary:
+Two host-side processes enforce that boundary around each guest VM:
 
-1. **The virtual machine** runs Linux (patched `libkrun` with Ravine's initrd-free arm64 Linux 6.12 kernel) or macOS (Apple's Virtualization framework, driven from Swift on the engine side), where the agent has full access inside.
-2. **One dedicated helper per computer** (`ravine-helper`) runs outside the guest and owns that computer's userspace network stack (`gvproxy`), virtual disk interception, TLS certificates, and only the secrets attached to it. If a helper crashes, only its computer stops, and helpers keep enforcing their active numbered rule version while the engine restarts.
-3. **One core engine** (`ravine-engine`) is written in single-threaded Zig with zero I/O and no agent-specific logic. Drivers, clock, and randomness sit behind interfaces. The native Swift Mac app (`Ravine.app`) and the `ravine` CLI talk only to the engine over an authenticated protocol.
+1. **Per-computer helper (`ravine-helper`)** — Runs outside the guest and owns its VM (`libkrun` for Linux; Apple's Virtualization framework planned for macOS), userspace network stack (`gvproxy`), virtual disk interception, TLS inspection (only for model providers, secret hosts, registries and inspected endpoints), and the secrets attached to that computer. A helper crash stops only its computer.
+2. **Core engine (`ravine-engine`)** — Single-threaded Zig daemon driving `Ravine.app` and the `ravine` CLI over an authenticated protocol. Its pure state-machine `core` performs zero I/O, keeps drivers/clock/RNG behind interfaces, and excludes secret values from core inputs at compile time ([`SecretMeta`](engine/src/core/input.zig)).
 
-Every network packet crosses the helper's userspace stack. Even in open mode, Ravine resolves addresses outside and blocks your host, local network, private tunnels, and cloud metadata. In limited mode, Ravine handles DNS at the boundary and rejects raw addresses or hidden hostnames. Tightening a rule cuts disallowed connections right away. Ravine opens TLS only for model providers, hosts receiving secrets, package registries, and endpoints a rule inspects. Other traffic stays unread, and uninspectable traffic on an inspected host is refused. Terminal access uses a dedicated SSH key per computer with agent and port forwarding off. Editor links back to your Mac show as explicit channels, and Git pushes use HTTPS so tokens swap at the boundary instead of living inside.
+Every boundary fails closed: certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and timed-out holds deny.
 
-Every boundary fails closed. A broken helper stops only its computer, certificate or decoding errors drop traffic, a full disk pauses with checkpoints intact, and a timed-out hold denies.
+Verification runs alongside the code:
 
-Verification is built alongside the code:
+- **Fault simulators ([`engine/sim/`](engine/sim/))** — Deterministic Zig simulators drive the real core, event loop, recorder, storage, report-to-fact matcher and helper across crashes, OOM, full disks, dropped facts, lying reports and floods.
+- **Fuzzing & hostile tests** — Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile suites ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
+- **Upfront TLA+ checks (`tools/tla/tlc`)** — Multi-process recovery protocols are model-checked before implementation, with specs and counterexample reports archived in [`research/`](research/2026-12-01-linux-vm-hostile-design-and-tla/README.md) while permanent checks run in Zig.
 
-- Concurrent protocols are checked upfront with TLA+ models (`tools/tla/tlc`), with passing specs kept as dated evidence under [`research/`](research/README.md) while every permanent check runs in Zig.
-- Deterministic fault simulators in Zig ([`engine/sim/`](engine/sim/)) drive the real core, event loop, recorder, storage, report-to-fact matcher, and helper across injected crashes, OOM, full disks, dropped facts, lying reports, and floods, shrinking failures to the shortest reproducing sequence.
-- Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile tests ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
+## What works today
 
-## What is in this repository
+Ravine is in **heavy development**. Expect rough edges, breaking changes, no security guarantees and no data migration between versions — do not keep anything in Ravine that is not backed up.
+
+- **Built (MVP, 18 features):** Linux VMs on Apple Silicon Macs (`libkrun` + arm64 Linux 6.12 + `gvproxy`), `ravine-engine`, `ravine-helper`, `ravine` CLI, native Swift `Ravine.app`, open/limited/closed network modes, off-computer secret placeholders, automatic copy-on-write checkpoints/restore/forks, outside disk & model-traffic recording, probe report matching, and JSON-lines receipts.
+- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.amontlabs.com/workshop#built).
+
+```sh
+# Build the Zig engine, helper, CLI and C client library
+(cd engine && zig build)
+
+# Run tests and deterministic fault simulators
+(cd engine && zig build test)
+(cd engine && zig build sims)
+
+# Build and launch Ravine.app (macOS, traced with mock engine)
+app/Scripts/bundle-app.sh debug
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+To prepare the Linux VM kernel, `libkrun`, `gvproxy` and Ubuntu arm64 base image, see [`vm/README.md`](vm/README.md).
+
+## Repository layout
 
 | Path | Holds |
 |---|---|
-| [`engine/`](engine/) | Zig core engine (`ravine-engine`), per-computer helper (`ravine-helper`), `ravine` CLI, C client library, fault simulators, and tests |
-| [`app/`](app/README.md) | Native Swift Mac app (`Ravine.app`), tracing, and UI test scripts |
-| [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel config and patches, patched `libkrun`, patched `gvproxy`, and base image scripts |
-| [`plan/`](plan/README.md) | Public design of Ravine, including the [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, architectural decisions, and feature roadmap |
-| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), the narrated walkthroughs, and [the Workshop](https://ravine.amontlabs.com/workshop) |
-| [`tools/`](tools/) | The `plan` CLI, Workshop GitHub tooling, TLC wrapper, and repository checks |
-| [`research/`](research/README.md) | Dated engineering reports, audits, and prototypes cited by the plan |
+| [`engine/`](engine/) | Zig `ravine-engine`, `ravine-helper`, `ravine` CLI, C client library, fault simulators and tests |
+| [`app/`](app/README.md) | Native Swift Mac app (`Ravine.app`), tracing and UI scripts |
+| [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel patches, patched `libkrun` & `gvproxy`, and base image scripts |
+| [`design/`](design/README.md) | Single-source UI tokens, optical geometry, copy fixtures and HTML workbench synced to Swift |
+| [`plan/`](plan/README.md) | Public design: [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, decisions and roadmap |
+| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), walkthroughs and [Workshop](https://ravine.amontlabs.com/workshop) |
+| [`films/`](films/README.md) | Narrated explainer recordings for entries of the plan |
+| [`guides/`](guides/) | Engineering, writing and interface guides |
+| [`tools/`](tools/) | `plan` CLI, Workshop GitHub tooling, design sync, TLC wrapper and CI checks |
+| [`research/`](research/README.md) | Dated engineering reports, TLA+ trial logs, audits and prototypes cited by the plan |
 
-## Status
+Follow what is [built](https://ravine.amontlabs.com/workshop#built), [planned](https://ravine.amontlabs.com/workshop#planned), and [proposed by the community](https://ravine.amontlabs.com/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
 
-Ravine is built in public, one feature at a time, and is in heavy development. If you try it now, expect rough edges, breaking changes, no security guarantees, and no data migration between versions. Do not keep anything in it that is not backed up.
+## Contributing, security & license
 
-Follow the architecture map, planned and built capabilities, validated guarantees linked directly to their checks, and open decisions in [the Workshop](https://ravine.amontlabs.com/workshop) ([Map](https://ravine.amontlabs.com/workshop#map), [Features](https://ravine.amontlabs.com/workshop#features), [Technical & Guarantees](https://ravine.amontlabs.com/workshop#technical)) or in [`plan/`](plan/README.md). Signed-in visitors can upvote, comment, and propose features or technical ideas directly in the Workshop.
-
-The earlier code is kept at the tag `legacy-2026-11-16` (branch `legacy`). The earlier plan is kept at the tag `plan-2026-11-18`.
-
-## Security
-
-Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/ravine/security/advisories/new). See [`SECURITY.md`](SECURITY.md) for details.
-
-## License
-
-Ravine is [MIT licensed](LICENSE).
+Pull requests require a Developer Certificate of Origin sign-off (`git commit -s`; see [`CONTRIBUTING.md`](CONTRIBUTING.md)). Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/amontlabs/ravine/security/advisories/new) (see [`SECURITY.md`](SECURITY.md)). Ravine is licensed under [Apache-2.0](LICENSE) (see [`NOTICE`](NOTICE)); use of the Ravine name and logo is governed by [`TRADEMARK.md`](TRADEMARK.md).
 
 ### Inlined linked README: `research/`
 
-Source: https://github.com/amontlabs/ravine/blob/main/research/README.md
+Source: https://github.com/amontlabs/ravine/blob/main/research/2026-12-01-linux-vm-hostile-design-and-tla/README.md
 
-# Research
+# Linux computers on your Mac, before the build: the helper protocol checked with TLC, and the prototypes read as an attacker
 
-The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
-while polarzero was away. Each folder is one subject, dated, with a README that says what was
-found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
-product: nothing here is built into Ravine, and a report is not edited after its date.
+An agent's work, 1 December 2026, for polarzero. `computers-linux-main-on-a-mac` is the next MVP
+feature to build. `guides/engineering.md` asks for a TLA+ trial before the first build worker
+starts when a feature has processes that crash on their own, a recovery in several steps, actors
+that race and a liveness property. This feature has all four: the engine, one helper per computer
+and the helper's gvproxy, taken back after an engine restart, raced by your calls, by the guest
+rebooting itself, by crashes, lost messages and a reused pid. This report holds that trial, then
+reads the prototypes and patches of 30 November and 1 December as root inside the computer would.
+It changes no verdict and writes nothing in `plan/`.
 
-Read a report only when a note of the plan cites it. Three things to know before trusting one:
+It builds on `research/2026-12-01-ssh-channels-and-plan-audit/` and does not repeat it: SSH's links
+back to the Mac, the plan's stale notes, the two patches numbered `0004`, the runs that were never
+joined, the power cut left unmeasured, the TCP handshake before policy and the VPN ranges are all
+there.
 
-- **Every number up to 26 November is a Linux prototype result.** No report of those days ran on
-  a Mac, and none ran on a real model's API key unless it says so. The Mac kit (`mac-test-kit/`)
-  is how a Mac checks them. The 29 November–1 December studies ran on polarzero's Mac.
-- **Reports written the same day sometimes disagree.** The plan says which reading holds: each
-  entry's answer, and its notes under "Settled in the consolidation". A report is never the
-  authority over the plan.
-- **`2026-11-25-integration` and `2026-11-25-integration-2`** record how the drafts were merged,
-  and the fix-up each needed.
+## 1. Verdict
 
-| Folder | Draft | Subject |
+The feature can be built on what was measured, once six things are in the first build worker's
+brief. None needs a new study, except the power-cut test that checks the fix for the first one.
+
+| # | What must change before the build | Where | Severity |
+|---|---|---|---|
+| B1 | A checkpoint's copy of an old block must reach the drive before the new block can. Today a power cut can leave every older checkpoint holding blocks written after its moment, with nothing to tell | `2026-11-30-apfs-checkpoints-durability/launcher/src/delta.rs:164,174` | Critical |
+| B2 | The engine–helper protocol of section 2: a lock on the computer as the only proof that a helper is gone, a lease read under that lock, numbered commands, a mode change acknowledged only on proof, a restore that commits with its effect number, gvproxy that dies with its helper and restarts with the current mode, helpers ended by launchd job label, and a deadline that is acted on before anything is resent. TLC finds a counterexample for each of these rules switched off | `engine/src/drivers/`, the helper | High |
+| B3 | The core has no way to hear that a computer stopped by itself. `sudo reboot` ends libkrun in 2 s, and the engine then keeps showing the computer as running | `engine/src/core/input.zig:66-70`, `engine/src/core/moves.zig:51-125` | High |
+| B4 | A pause that times out is still queued and lands later, while the engine has moved the computer back to running. One SSH client that stops reading freezes vsock and libkrun's event loop, so pause and stop time out | libkrun patch `0004` lines 35-56; `2026-11-30-vsock-soak-and-patches/README.md:266-285` | High |
+| B5 | The boundary writes every 1xx reply head (`101`, `100`, `103`) and every WebSocket frame to the computer without looking for a secret's value. A host that echoes a header hands the computer the value | `2026-11-30-boundary-tls-parsers-secrets/src/boundary.zig:752-763,1150` | High |
+| B6 | The journal tap can be shown bytes that never reached the disk: libkrun reads the guest's buffer again after the write, and root controls that buffer with `O_DIRECT` on `/dev/vda`. Silo's kernel should refuse writes to a mounted disk | libkrun patch `0003` lines 229-245, 285-291; `kernel/silo.config` | High |
+
+Below them, in section 3: the gvproxy spawn that hands it the helper's descriptors, a deny list
+that misses NAT64 and the range proxy tools hand out, a console log with no size limit, a delta
+that only grows, limited mode against shared fronts, and parsers of guest bytes that no fuzzer
+has run.
+
+## 2. The protocol model
+
+### What the model holds
+
+One computer, the engine, up to two generations of helpers (the first and its replacement), the
+helper's gvproxy and the guest. Every piece of state that a crash or a delay can make stale is a
+variable of its own:
+
+- **The engine.** What its core holds in memory (`em`) and what its store has flushed (`ed`); the
+  last status it read from the helper on the current connection (`seen`); the deadline of the
+  answer it waits for (`timer`: off, armed, fired); what a client was told (`told`). A crash puts
+  `em` back to `ed` and forgets `seen`, `timer` and anything in memory.
+- **Durable files of the computer.** The lease: which generation of helper may run, whether it
+  should run, the effect it was started for, the network mode it must apply, the effect of the
+  last restore, and whether the computer was dropped. The disk's epoch (a restore replaces the
+  disk). The checkpoint catalog.
+- **Processes.** The lock on the computer (held by at most one helper, freed by the kernel when the
+  process dies). Each helper's state: spawned, waiting for the lock, booting, running, paused,
+  hung or dead, with the last command it applied, its mode and the disk epoch it booted on.
+  gvproxy, with its owner and the mode it was started with.
+- **Messages.** Commands to the helper and statuses to the engine, as sets: any can arrive before
+  another, be lost or arrive twice. Each carries the engine's connection number, the helper's
+  generation and the effect number.
+
+Faults are actions, all drawn from one budget: engine crash and restart, the socket to the helper
+breaking, helper crash, the guest powering off or rebooting (libkrun then ends the helper), a
+helper that hangs, gvproxy crashing, a message lost or repeated in either direction, a deadline
+that fires while the helper is in fact working, and the pid of a dead helper going to another
+process.
+
+The next section is written to be pasted as it is into the notes of
+`computers-linux-main-on-a-mac`.
+
+## Protocol model
+
+An agent's part, 1 December 2026, on polarzero's M4 Max (16 cores, 64 GB, macOS 26.5), with
+`tools/tla/tlc` (TLC 2.19, `tla2tools.jar` 1.7.4, OpenJDK 25.0.3). The spec and its
+configuration are in `research/2026-12-01-linux-vm-hostile-design-and-tla/README.md`. No `.tla`
+or `.cfg` file is in the repository.
+
+- **The final run.** `tools/tla/tlc -config SiloHelper.cfg SiloHelper.tla`, with deadlock
+  checking on, no `--allow-dead-actions`, ten invariants and two temporal properties under weak
+  fairness: 26,118,010 states generated, 5,076,619 distinct, graph depth
+  48, no error, in 11 min 20 s on 16 workers. Bounds: two helper generations, three calls,
+  one fault, one mode change, two messages in flight each way.
+- **Zero dead actions.** Each of the 55 actions besides `Init` fired (TLC's `-coverage 1`,
+  gated by `tools/tla/tlc`). `GuestExit` and `Rest` fired only into states already found.
+- **A wider safety run.** The same spec with two faults, the ten invariants, deadlock checking
+  and the dead-action gate on, no temporal property: 155,980,198 states generated, 25,739,059
+  distinct, depth 52, no error, in 4 min 57 s.
+- **The planted fault.** `EStopDone` was changed to end a stop once the stop command is sent
+  (`Cmd \in toH \/ Dead`) instead of on proof that the helper is gone. TLC printed a 16-step
+  counterexample ending in `NoSplitBrain`: the engine records the computer stopped and clears
+  the lease while its helper still runs the virtual machine.
+
+**Counterexamples found while designing, and what changed:**
+
+1. *Deadlock, 20 steps.* A start failed while its helper was still waiting for the lock. The
+   engine moved on; the helper waited for ever, and nothing ended it. Fix: a helper that waits
+   for the lock reads the lease meanwhile and exits once the lease no longer names it.
+2. *`CkptKept`, 26 steps.* A drop removed the checkpoint files while the store still said the
+   computer had them. The property was stated too widely, and the rule it showed is real: the
+   files of a dropped computer are removed only after "dropping" is flushed.
+3. *Temporal properties: 15 states, then a loop of three steps.* A helper hung during a start.
+   Each time its deadline passed, the engine resent its command, which armed the deadline
+   again, so the engine never ended the helper and the start never ended. (TLC reports a
+   temporal violation without naming which of `Converges` and `EveryOpEnds`; the loop breaks
+   both.) Fix: a resend never moves the deadline of the oldest unanswered command, and once it
+   has passed, nothing is sent until the helper is ended.
+4. *A fault of the spec, not of the protocol.* TLC stopped with an exception on the branch with
+   no lock: TLC explores both sides of a disjunction inside an action, and `h[0]` has no value.
+   The branch was rewritten with `IF`. The run with the lock does not use it.
+
+**Each rule, switched off on its own** (one fault, safety only, `--allow-dead-actions` because a
+rule switched off leaves some actions with nothing to do):
+
+| Rule switched off | What TLC printed | The case |
 |---|---|---|
-| [`2026-11-24-first-build.md`](2026-11-24-first-build.md), [`2026-11-24-first-build-milestones.md`](2026-11-24-first-build-milestones.md) | #348 | The smallest first build, and its milestones |
-| [`2026-11-24-agent-programs-follow-ups/`](2026-11-24-agent-programs-follow-ups/) | #369 | Agent programs: the follow-ups of the first survey (24 November 2026) |
-| [`2026-11-24-checkpoint-engine/`](2026-11-24-checkpoint-engine/) | #365 | The checkpoint engine, prototyped on Linux |
-| [`2026-11-24-destructive-calls/`](2026-11-24-destructive-calls/) | #353 | Destructive calls through allowed APIs |
-| [`2026-11-24-every-agent-program/`](2026-11-24-every-agent-program/) | #367 | Every agent program through the boundary (24 November 2026) |
-| [`2026-11-24-experience/`](2026-11-24-experience/) | #354 | The first run and the daily loop: what using Silo is like |
-| [`2026-11-24-first-build-and-the-record/`](2026-11-24-first-build-and-the-record/) | #373 | The first build, weighed against what sets Silo apart |
-| [`2026-11-24-first-build-decisions/`](2026-11-24-first-build-decisions/) | #375 | First-build decisions: second opinions, and what to rule |
-| [`2026-11-24-first-build-specs/`](2026-11-24-first-build-specs/) | #370 | Build specs for the first build |
-| [`2026-11-24-gap-fixes/`](2026-11-24-gap-fixes/) | #355 | Fixes for the gaps in the plan |
-| [`2026-11-24-linux-host/`](2026-11-24-linux-host/) | #366 | A Linux host for Silo |
-| [`2026-11-24-mac-and-ios-developers/`](2026-11-24-mac-and-ios-developers/) | #361 | Mac and iOS developers in a macOS computer |
-| [`2026-11-24-morning-review/`](2026-11-24-morning-review/) | #371 | The morning review, tried on a real night |
-| [`2026-11-24-real-pains/`](2026-11-24-real-pains/) | #350 | What people who give coding agents full access actually suffer |
-| [`2026-11-24-reconciling-the-drafts/`](2026-11-24-reconciling-the-drafts/) | #364 | Reconciling the drafts of 24 November 2026 |
-| [`2026-11-24-record-and-spend/`](2026-11-24-record-and-spend/) | #351 | The record and the budget: what to build so they hold |
-| [`2026-11-24-red-team/`](2026-11-24-red-team/) | #358 | How a hostile agent gets past Silo's precautions |
-| [`2026-11-24-red-team-fixes/`](2026-11-24-red-team-fixes/) | #363 | Fixes for the top attacks of the red team, built and measured |
-| [`2026-11-24-secrets-not-sent-as-is/`](2026-11-24-secrets-not-sent-as-is/) | #356 | Secrets that are not sent as they are |
-| [`2026-11-24-small-teams/`](2026-11-24-small-teams/) | #362 | What Silo needs for small teams |
-| [`2026-11-24-spend-budgets/`](2026-11-24-spend-budgets/) | #374 | Spend budgets at the boundary, built and measured |
-| [`2026-11-25-agent-program-contracts/`](2026-11-25-agent-program-contracts/) | #434 | Agent programs change under Silo: a contract test per release |
-| [`2026-11-25-ask-reaches-a-phone/`](2026-11-25-ask-reaches-a-phone/) | #420 | An ask that reaches a phone, end to end |
-| [`2026-11-25-attribution-without-processes/`](2026-11-25-attribution-without-processes/) | #391 (integrated) | Attribution without processes: what option A can say from model traffic alone |
-| [`2026-11-25-boundary-conflicts/`](2026-11-25-boundary-conflicts/) | #417 | The boundary's seven conflicts, settled |
-| [`2026-11-25-boundary-end-to-end/`](2026-11-25-boundary-end-to-end/) | #391 (integrated) | The boundary end to end, on Linux |
-| [`2026-11-25-cardend-hardened/`](2026-11-25-cardend-hardened/) | #438 | cardend against a hostile main (25 November 2026) |
-| [`2026-11-25-catch-rate/`](2026-11-25-catch-rate/) | #387 | Raising the morning review's catch rate |
-| [`2026-11-25-challenged-decisions/`](2026-11-25-challenged-decisions/) | #376 | The challenged decisions, each ready to rule |
-| [`2026-11-25-checkpoint-disk-use/`](2026-11-25-checkpoint-disk-use/) | #391 (integrated) | Stretching how far back checkpoints reach on a Mac |
-| [`2026-11-25-checkpoint-retention/`](2026-11-25-checkpoint-retention/) | #389 | Checkpoint retention under a disk limit, and simulators per agent in main |
-| [`2026-11-25-codex-read-in-full/`](2026-11-25-codex-read-in-full/) | #418 | Codex read in full: code mode, the ChatGPT sign-in, and its WebSocket under a budget |
-| [`2026-11-25-credential-brokering/`](2026-11-25-credential-brokering/) | #379 | SSH keys and cloud credentials through the boundary, measured |
-| [`2026-11-25-destructive-calls-clouds/`](2026-11-25-destructive-calls-clouds/) | #391 (integrated) | Destructive calls on AWS, Google Cloud, Azure, GitHub and Kubernetes |
-| [`2026-11-25-destructive-calls-platforms/`](2026-11-25-destructive-calls-platforms/) | #383 | Destructive calls on Railway, Fly.io, Vercel, Supabase and Cloudflare |
-| [`2026-11-25-disk-budget/`](2026-11-25-disk-budget/) | #431 | One disk budget for everything Silo keeps on a Mac |
-| [`2026-11-25-durability-on-a-mac/`](2026-11-25-durability-on-a-mac/) | #414 | Durability on a Mac's terms |
-| [`2026-11-25-first-build-ruling-sheet/`](2026-11-25-first-build-ruling-sheet/) | #416 | The first build: one sheet to rule from |
-| [`2026-11-25-first-morning-hosts/`](2026-11-25-first-morning-hosts/) | #391 (integrated) | The first morning's new hosts |
-| [`2026-11-25-first-run-option-a/`](2026-11-25-first-run-option-a/) | #382 | Option A's first run, written out from install to the first morning |
-| [`2026-11-25-forked-conversations/`](2026-11-25-forked-conversations/) | #426 | A conversation forked across computers |
-| [`2026-11-25-google-plan-count/`](2026-11-25-google-plan-count/) | #428 | Counting a Google plan without reading it |
-| [`2026-11-25-guest-clock-across-sleep/`](2026-11-25-guest-clock-across-sleep/) | #391 (integrated) | The guest's clock across a sleep of the Mac |
-| [`2026-11-25-gvproxy-component/`](2026-11-25-gvproxy-component/) | #380 | gvproxy as a part of Silo (25 November 2026) |
-| [`2026-11-25-gvproxy-upstream/`](2026-11-25-gvproxy-upstream/) | #430 | gvproxy's changes, ready for upstream (25 and 26 November 2026) |
-| [`2026-11-25-integration/`](2026-11-25-integration/) | #375 | All the drafts of 24 November, merged |
-| [`2026-11-25-integration-2/`](2026-11-25-integration-2/) | #391 (integrated) | The drafts of 25 November, merged on top of #375 |
-| [`2026-11-25-key-or-plan/`](2026-11-25-key-or-plan/) | #391 (integrated) | Claude with an API key or with a plan, per computer |
-| [`2026-11-25-lasting-access/`](2026-11-25-lasting-access/) | #423 | Revocations and "lasting access", rescored on #383's and #404's sets |
-| [`2026-11-25-ledger-live/`](2026-11-25-ledger-live/) | #440 | The team ledger, built and run for real |
-| [`2026-11-25-linux-main/`](2026-11-25-linux-main/) | #381 | Option B ready to decide: a Linux main on the Mac |
-| [`2026-11-25-local-models/`](2026-11-25-local-models/) | #384 | A model on your Mac, reached from main through the boundary |
-| [`2026-11-25-main-disk-from-outside/`](2026-11-25-main-disk-from-outside/) | #429 | Reading main's disk from outside, when main may be hostile |
-| [`2026-11-25-model-prices/`](2026-11-25-model-prices/) | #391 (integrated) | Keeping model prices current for budgets |
-| [`2026-11-25-morning-screen/`](2026-11-25-morning-screen/) | #421 | The morning screen, assembled |
-| [`2026-11-25-native-builds-through-the-proxy/`](2026-11-25-native-builds-through-the-proxy/) | #391 (integrated) | The native Claude Code build and Codex's WebSocket through the closed network |
-| [`2026-11-25-network-link-restart/`](2026-11-25-network-link-restart/) | #391 (integrated) | A computer's network across a restart of gvproxy |
-| [`2026-11-25-parser-fixes/`](2026-11-25-parser-fixes/) | #391 (integrated) | The disk, preview and closed-network findings of #401, fixed |
-| [`2026-11-25-persistence/`](2026-11-25-persistence/) | #433 | Persistence after a bad night |
-| [`2026-11-25-plan-windows/`](2026-11-25-plan-windows/) | #391 (integrated) | A plan's window across devices |
-| [`2026-11-25-port-previews/`](2026-11-25-port-previews/) | #384 | Port previews: the wrapper as one component, and the ways out #363 did not try |
-| [`2026-11-25-price-channel/`](2026-11-25-price-channel/) | #391 (integrated) | Where the price table comes from, against what Silo sends home |
-| [`2026-11-25-put-back-and-chain/`](2026-11-25-put-back-and-chain/) | #436 | Put back with a preview, and the chain without processes |
-| [`2026-11-25-reader-model/`](2026-11-25-reader-model/) | #413 | Whose model reads the summary |
-| [`2026-11-25-real-night/`](2026-11-25-real-night/) | #377 | A real night, not a scripted one |
-| [`2026-11-25-record-format/`](2026-11-25-record-format/) | #386 | One record format, its writer and `silo verify` |
-| [`2026-11-25-record-head-off-the-mac/`](2026-11-25-record-head-off-the-mac/) | #391 (integrated) | The record's head off the Mac, and the writer through a power cut |
-| [`2026-11-25-red-team-round-two/`](2026-11-25-red-team-round-two/) | #435 | Red team, round two: the components of 25 November |
-| [`2026-11-25-second-labeller/`](2026-11-25-second-labeller/) | #391 (integrated) | A second, blind labelling of #383's 1,085 writes |
-| [`2026-11-25-secret-redaction/`](2026-11-25-secret-redaction/) | #422 | What the record keeps of secrets |
-| [`2026-11-25-shared-host-leaks/`](2026-11-25-shared-host-leaks/) | #432 | The shared host's two leaks, closed and costed |
-| [`2026-11-25-shared-linux-host/`](2026-11-25-shared-linux-host/) | #391 (integrated) | One Linux host for a team of five |
-| [`2026-11-25-spend-budget-edges/`](2026-11-25-spend-budget-edges/) | #385 | Spend budgets at their edges |
-| [`2026-11-25-spend-report/`](2026-11-25-spend-report/) | #427 | The program's own spend report as a budget source |
-| [`2026-11-25-ssh-tunnel-tell/`](2026-11-25-ssh-tunnel-tell/) | #391 (integrated) | Telling who drives an SSH session through the boundary, measured |
-| [`2026-11-25-summary-injection/`](2026-11-25-summary-injection/) | #391 (integrated) | Keeping the summary reader from being talked round |
-| [`2026-11-25-team-budget-in-git/`](2026-11-25-team-budget-in-git/) | #419 | A team's budget kept in its Git repository, measured on GitHub |
-| [`2026-11-25-team-ledger/`](2026-11-25-team-ledger/) | #388 | One budget shared by several Macs |
-| [`2026-11-25-techniques-from-two-tools/`](2026-11-25-techniques-from-two-tools/) | #378 | Techniques from two open-source tools, and a closed network with no network stack |
-| [`2026-11-25-tls-refusals/`](2026-11-25-tls-refusals/) | #425 | TLS refusals, recorded and shown |
-| [`2026-11-25-untrusted-parsers/`](2026-11-25-untrusted-parsers/) | #391 (integrated) | The parsers of the drafts, fuzzed and compared |
-| [`2026-11-25-uploads-to-seen-hosts/`](2026-11-25-uploads-to-seen-hosts/) | #424 | Uploads to hosts already seen |
-| [`2026-11-25-way-in-before-the-relay/`](2026-11-25-way-in-before-the-relay/) | #391 (integrated) | The way into main before the relay (25 November 2026) |
-| [`2026-11-25-whole-policy-writes/`](2026-11-25-whole-policy-writes/) | #437 | Grants hidden in whole-policy writes |
-| [`2026-11-25-write-log/`](2026-11-25-write-log/) | #391 (integrated) | The write log: libkrun's hook, Silo's side of it, and the checkpoint reader |
-| [`2026-11-26-headline-numbers/`](2026-11-26-headline-numbers/) | #439 | The recap's headline numbers, re-run (26 November 2026) |
-| [`2026-11-29-jbd2-benchmark/`](2026-11-29-jbd2-benchmark/) | | The live jbd2 tap against compare-only marks, measured on polarzero's Mac (29 November 2026) |
-| [`2026-11-30-apfs-checkpoints-durability/`](2026-11-30-apfs-checkpoints-durability/) | | APFS checkpoints (`clonefile` vs write-hook `delta`), guest TRIM/discard, M4 Max WAL `F_FULLFSYNC` durability, and helper survival across engine kills (30 November 2026) |
-| [`2026-11-30-boundary-tls-parsers-secrets/`](2026-11-30-boundary-tls-parsers-secrets/) | | The boundary on a Mac in Zig 0.17.1: ending TLS, swapping secrets, removing them from replies and reading four formats, run against real and hostile clients, fuzzed and measured (30 November–1 December 2026) |
-| [`2026-11-30-engine-adversarial-audit/`](2026-11-30-engine-adversarial-audit/) | | The engine attacked: simulator sweeps, fuzzing and 13 confirmed bugs at the seams around the core, with reproducers (30 November 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and made every C call of the engine client fit a 512 KiB thread stack and wipe the caller's secret buffer) |
-| [`2026-11-30-kernel-ring-v2-and-matching/`](2026-11-30-kernel-ring-v2-and-matching/) | | Silo's report ring v2 and a slim kernel, attacked as root, and a matcher of the ring's reports to the facts seen from outside (30 November–1 December 2026) |
-| [`2026-11-30-kido-reference/`](2026-11-30-kido-reference/) | | Reference notes from kido: KidoDarwin limits, VZ Linux live forks and ARM64 KVM post-fork checks (30 November 2026) |
-| [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
-| [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
-| [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
-| [`2026-11-30-ravine-kernel-benchmark/`](2026-11-30-ravine-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
-| [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
-| [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
-| [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
-| [`2026-12-01-boundary-oauth-tla-counter-audit/`](2026-12-01-boundary-oauth-tla-counter-audit/) | | Wave 2D's TLA+ models of the network policy, secrets and the sign-in callback attacked with two computers, a Keychain that locks and loses items, a lost and put-back `engine/`, both addresses of `localhost` and a restore during a sign-in, with hardened models checked by TLC (1 December 2026) |
-| [`2026-12-01-boundary-parsers-exploit-audit/`](2026-12-01-boundary-parsers-exploit-audit/) | | The boundary prototype of 30 November attacked: a secret's value reaching the program through zstd blocks, interim and 101 heads, WebSocket frames, compressed trailers and the swap's own percent-encoding; an open computer reaching the Mac through the boundary; reproducers, a fixed zstd guard, 423 million fuzz runs (1 December 2026) |
-| [`2026-12-01-boundary-secrets-links-tla-and-audit/`](2026-12-01-boundary-secrets-links-tla-and-audit/) | | The network policy, secrets across engine restarts and the sign-in callback port, checked with TLC as protocols between the engine, the helper, gvproxy and your browser, and the built engine read against them (1 December 2026) |
-| [`2026-12-01-boundary-wave3-hardening/`](2026-12-01-boundary-wave3-hardening/) | | The boundary prototype's fixes as one tested series of 16 patches, Track 5's eleven fixes attacked again, three new ways to a value (a zstd frame cut short, bytes a decoder skips, escaped forms), and bounded fuzzing (1–2 December 2026) |
-| [`2026-12-01-checkpoints-durability-tla-and-audit/`](2026-12-01-checkpoints-durability-tla-and-audit/) | | Checkpoints, restore and forks on deltas, checked with TLC through power cuts, crashes and a full volume, and the checkpoint prototype and the journal tap's parsers read as an attacker (1 December 2026) |
-| [`2026-12-01-cli-and-engine-hardening-audit/`](2026-12-01-cli-and-engine-hardening-audit/) | | The `silo` command, its read client and the fixes of 30 November attacked: 4 confirmed bugs with reproducers, the hardening items still open, and what needs the owner (1 December 2026) |
-| [`2026-12-01-engine-crypto-sim-sourcecheck-audit/`](2026-12-01-engine-crypto-sim-sourcecheck-audit/) | | The engine's record, vault, data directory, source check and simulators attacked: a secret's name that holds its value in base64, a percent-encoded value, a record lost while stopped, 18 source-check bypasses and three simulator blind spots, with reproducers and fixes (1 December 2026) |
-| [`2026-12-01-engine-dos-complexity-and-index-audit/`](2026-12-01-engine-dos-complexity-and-index-audit/) | | What a read costs the engine's one thread, measured at 20,000 and 80,000 lines with every other place a client can make it work or hold memory out of proportion, and an index of the record kept in memory only (1–2 December 2026) |
-| [`2026-12-01-engine-unified-hardening-and-counter-4a-4c/`](2026-12-01-engine-unified-hardening-and-counter-4a-4c/) | | The engine's six hardening branches of 1 December on one branch, Waves 4A and 4C checked again, and three forms the source check still let through (2 December 2026) |
-| [`2026-12-01-engine-wave3-counter-and-integration/`](2026-12-01-engine-wave3-counter-and-integration/) | | The persistence audit's fixes attacked, and the three engine branches of 1 December merged and checked together: three ways around its fixes, 13 source-check bypasses, and leftover copies of the seal key fixed on `main` (1 December 2026) |
-| [`2026-12-01-governance-workshop-wave3-counter-audit/`](2026-12-01-governance-workshop-wave3-counter-audit/) | | The fixes of the governance and Workshop audits attacked again, with patches for what still gets past them; the TLC gate made to see an action TLC never instantiated, Node suites that ran no test refused, and the notes' Markdown made linear (1 December 2026) |
-| [`2026-12-01-linux-vm-hostile-design-and-tla/`](2026-12-01-linux-vm-hostile-design-and-tla/) | | Linux computers on your Mac before the build: Engine–helper–gvproxy protocol checked with TLC (55 actions, 25.7M states) and the prototypes read as an attacker (1 December 2026) |
-| [`2026-12-01-linux-vm-tla-counter-audit/`](2026-12-01-linux-vm-tla-counter-audit/) | | The engine–helper protocol of the Linux computer feature, attacked with a second TLA+ model: steps a crash splits, names a new history reuses, launchd measured on the Mac, and deadlines that kill a running computer (1 December 2026) |
-| [`2026-12-01-mac-app-adversarial-audit/`](2026-12-01-mac-app-adversarial-audit/) | | The Swift Mac app attacked at the C interface, the secret field, the link rows and the store's races: 4 confirmed bugs with reproducers (1 December 2026) |
-| [`2026-12-01-mac-app-unified-hardening-and-counter-4b/`](2026-12-01-mac-app-unified-hardening-and-counter-4b/) | | The fixes of the four Mac app audits of 1 December put on one branch over `main`, and a counter-audit of the `AppTracer` and `launch-traced.sh` audit: seven more faults in the launcher's guard, the trace's redaction and two views' history pinning, fixed (1–2 December 2026; the four audit reports stay on their `audit/` branches) |
-| [`2026-12-01-mac-app-wave2-deep-audit/`](2026-12-01-mac-app-wave2-deep-audit/) | | The Swift Mac app read a second time, after the first audit's fixes: a counter-audit of them, 4 more confirmed bugs with reproducers, and the secret field read against AppKit (1 December 2026) |
-| [`2026-12-01-mac-app-wave5-counter-and-dos-audit/`](2026-12-01-mac-app-wave5-counter-and-dos-audit/) | | A counter-audit of `fix/mac-app-unified-hardening` and of the Mac app under large and hostile input: three more ways past the launcher's guard, History built and records compared on the main actor, and an overflow in the timeline's axis, each with a patch against that branch; Wave 3C's `ReceiptCut` fix checked on top of it (1–2 December 2026; the patches are not applied) |
-| [`2026-12-01-macos-security-and-apfs-live-probes/`](2026-12-01-macos-security-and-apfs-live-probes/) | | Four live probes on polarzero's Mac: who is calling the engine over its socket (`LOCAL_PEERTOKEN` follows `exec`), the loopback binds that keep a sign-in callback, a lock that survives `rm engine/lock`, and APFS barrier cost, `F_PUNCHHOLE` and writes on a full volume (1–2 December 2026) |
-| [`2026-12-01-plan-and-threat-model-audit/`](2026-12-01-plan-and-threat-model-audit/) | | The whole plan read against a hostile computer, a hostile extension and text written to steer a model; contradictions between entries; what the six checks with an `at` prove; and a new answer for `what-silo-cannot-see` (1 December 2026) |
-| [`2026-12-01-punchhole-thinning-and-wave3c-counter-tla/`](2026-12-01-punchhole-thinning-and-wave3c-counter-tla/) | | Dropping a checkpoint by punching holes, model-checked with power cuts and a full volume and measured on APFS, and the receipt models of 1 December counter-audited for progress, network facts, a running guest and operations at once (2 December 2026) |
-| [`2026-12-01-rules-precautions-extensions-tla-audit/`](2026-12-01-rules-precautions-extensions-tla-audit/) | | Rules that allow, hold or deny, your answer to a hold racing a rule edit, a crash and a retry with another body, a precaution's wait for a classifier, and an extension from import to removal, checked with TLC as protocols between the guest, the helper, the engine, the classifier and you, with each rule of the protocol switched off once (2 December 2026) |
-| [`2026-12-01-server-capi-export-wave2-audit/`](2026-12-01-server-capi-export-wave2-audit/) | | The engine's socket attacked by hostile local peers, the C interface and the exports, and the first wave's four fixes checked: 5 low bugs with reproducers, one of them a regression of the first wave's fix of `engine follow` (1 December 2026) |
-| [`2026-12-01-server-socket-oom-and-cross-stack-audit/`](2026-12-01-server-socket-oom-and-cross-stack-audit/) | | The server on its socket with every allocation failed in turn, two bugs where it takes a connection, and the unified engine and Mac app branches run together (1–2 December 2026) |
-| [`2026-12-01-ssh-channels-and-plan-audit/`](2026-12-01-ssh-channels-and-plan-audit/) | | What a computer reaches on your Mac through SSH and each tool, and the plan read against the Mac runs of 30 November (1 December 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and hardened the engine client's stack use and secret buffers) |
-| [`2026-12-01-storage-parsers-wave3-hardening/`](2026-12-01-storage-parsers-wave3-hardening/) | | Wave 2C's findings on the checkpoint prototype's `delta.rs` and the journal tap's ext4 and jbd2 parsers run as failing tests, fixed in tested patches and fuzzed, and its TLA+ model of checkpoints, restore and forks counter-audited (1 December 2026) |
-| [`2026-12-01-swift-ffi-bundle-wave3-audit/`](2026-12-01-swift-ffi-bundle-wave3-audit/) | | The Mac app's client library attacked live (a hostile engine, many threads, a secret searched for in memory), its bundle and build scripts, and a counter-audit of Wave 2A: 3 confirmed bugs with reproducers |
-| [`2026-12-01-sys-simsys-driver-wave4-audit/`](2026-12-01-sys-simsys-driver-wave4-audit/) | | The engine's system calls against its simulated machine, its program and its driver interface, line by line: the engine's messages written into its own log when it starts with standard output and error closed, a second engine once the lock file is removed, and a patch for W3-2 against Wave 2B (1–2 December 2026) |
-| [`2026-12-01-tools-ci-workshop-unified-hardening/`](2026-12-01-tools-ci-workshop-unified-hardening/) | | The fixes of the tooling, Workshop and counter-audits of 1 December, attacked again and merged as one branch: what got through, what was fixed on top, and every suite's result (2 December 2026) |
-| [`2026-12-01-tools-governance-ci-keychain-audit/`](2026-12-01-tools-governance-ci-keychain-audit/) | | Silo's own tooling attacked: the plan's governance and history checks, the merge gate, the TLC wrapper and the Workshop's credentials, with reproducers (1 December 2026) |
-| [`2026-12-01-unified-engine-torture-test/`](2026-12-01-unified-engine-torture-test/) | | The unified engine branch (`chore/unify-engine-hardening`, `d06b90227`) under 16 threads on the C interface, 156 hostile peers, fuzzers and simulators: a connection still owed answers closed to make room, and 21 more forms the source check let through, each with a patch (2 December 2026) |
-| [`2026-12-01-vm-kernel-patches-exploit-audit/`](2026-12-01-vm-kernel-patches-exploit-audit/) | | The libkrun, kernel ring, gvproxy `-sealed` and matcher code of 30 November, attacked as root in the computer: 27 findings and no way out onto the Mac, with tests for five of the six high ones (1 December 2026) |
-| [`2026-12-01-vm-kernel-wave2-counter-audit/`](2026-12-01-vm-kernel-wave2-counter-audit/) | | Track 7's libkrun, gvproxy and matcher fixes attacked again; a forged jbd2 commit and an in-place rename against the tap on a real kernel, `CONFIG_BLK_DEV_WRITE_MOUNTED` with a partitioned root, a fragmented SYN, `-sealed` and a split-tunnel VPN, and the matcher's UDP, serials and launches, each with a tested fix (1 December 2026) |
-| [`2026-12-01-wire-abi-codec-wave4-audit/`](2026-12-01-wire-abi-codec-wave4-audit/) | | The wire codec, the JSON encoder, the C header and the four readers of `mvp-api-v2` attacked and compared; two low drifts fixed, and a patch that makes Track 6's source check refuse all 97 planted files (1 December 2026) |
-| [`2026-12-01-workshop-web-security-audit/`](2026-12-01-workshop-web-security-audit/) | | The public Workshop (its API on Vercel and its page) attacked from outside: 3 confirmed bugs with reproducers, a visitor marking their own proposal Built, a comment that freezes the page and anonymous callers stopping sign-ins (1 December 2026) |
-| [`2026-12-02-boundary-and-storage-wave5-counter-audit/`](2026-12-02-boundary-and-storage-wave5-counter-audit/) | | The boundary's and the storage prototypes' fixes attacked again: a value read through two readers' escapes, HTML references or UTF-16 fixed; Wave 4H's punched-hole drop written in `delta.rs` and tested; the journal tap's `shadow.rs` and `proc.rs` fuzzed and four faults fixed (2 December 2026; the earlier waves' folders are on the branches `audit/boundary-wave3-hardening`, `fix/storage-parser-hardening` and `research/punchhole-tla-audit`) |
-| [`2026-12-02-docker-sandboxes-comparison/`](2026-12-02-docker-sandboxes-comparison/) | | Docker's November 2026 direction, Docker Sandboxes (`sbx`), Cloud Sandboxes, AI Governance and `docker/sandbox-kit-spec` v3 compared with Silo: structural differences, six mechanisms worth borrowing, why Silo does not sit on top of `sbx`, and what changes in `plan/` (2 December 2026) |
-| [`2026-12-02-engine-dir-flock-and-linux-ci/`](2026-12-02-engine-dir-flock-and-linux-ci/) | | The engine's lock taken on its data directory, an engine that stops when its data directory leaves its path, and the engine built and tested on Linux with Zig 0.17.1 (2 December 2026) |
-| [`2026-12-02-engine-hardening-v2/`](2026-12-02-engine-hardening-v2/) | | The engine fixes of the 1 and 2 December audits on one branch, and a secret's value that reached a follower's replay and `engine.snapshot` after a restart and a repeated `secrets.add`, shown and fixed (2 December 2026) |
-| [`2026-12-02-mac-app-hardening-v2/`](2026-12-02-mac-app-hardening-v2/) | | Every Mac app audit finding of 1 and 2 December checked against `feat/app-impossible-states-final`: the fixes still needed, each with a test that fails without it, and the three left to the engine or the owner (A, H, W3-2), with W3-2's test as a patch for the engine's fix (2 December 2026) |
-| [`2026-12-02-owner-ruling-sheet/`](2026-12-02-owner-ruling-sheet/) | | One list of the rulings the audits of 1 and 2 December 2026 ask of polarzero, by stage, with where each build rule went in the plan (2 December 2026) |
-| [`2026-12-02-ssh-transfer-and-apfs-punch-probes/`](2026-12-02-ssh-transfer-and-apfs-punch-probes/) | | What this Mac's `scp`, `sftp` and `rsync` write when the computer they copy from is hostile (146 cases), and a renewed, removed login scrubbed from a fork's disk on an APFS clone: bytes left, main's hash, time and space (2 December 2026) |
-| [`2026-12-02-traffic-denial-login-ssh-tla-audit/`](2026-12-02-traffic-denial-login-ssh-tla-audit/) | | Denied tool calls in streamed replies and logins in forks, as TLA+ models of the plan as written and hardened, and a hostile audit of SSH and of agents that make computers (2 December 2026) |
-| [`2026-12-02-wave4e-counter-and-recipes-security-audit/`](2026-12-02-wave4e-counter-and-recipes-security-audit/) | | Wave 4E's rule, precaution and extension models counter-checked with TLC (a yes spent twice across restore or fork, late yes and precaution at their seam, two extensions waking each other, progress witnesses), and `plan/recipes/` read as an attacker (2 December 2026) |
-| [`2026-12-02-wave4g-counter-and-website-server-audit/`](2026-12-02-wave4g-counter-and-website-server-audit/) | | The merged tools, CI, TLC and Workshop fixes attacked a third time, and the Workshop's server read line by line: a violated invariant passing TLC under `-continue`, expected failures passing the test verdict, and two plan challenges (2 December 2026) |
-| [`2026-12-02-wave5a-engine-index-counter-audit/`](2026-12-02-wave5a-engine-index-counter-audit/) | | Wave 5A's index of the record attacked again: a checkpoint's label that leaks a secret's value through the lists, Wave 5B's memory sweep run on the index, and Waves 4F, 5A and 5B merged and run together (2 December 2026) |
-| [`2026-12-03-agent-autonomy-pain-points/`](2026-12-03-agent-autonomy-pain-points/) | | Public incidents, evaluations, CVEs and developer pain points around hidden agent behavior, approval fatigue, auto-mode classifiers, host wipes, leaked tokens and container/VM limits (3 December 2026) |
-| [`2026-12-03-guillotine-transaction-guard/`](2026-12-03-guillotine-transaction-guard/) | | `evmts/guillotine` (`v0.1.1` Beta) evaluated for `transaction-guard` (native Zig `CallbackHostDb` + `CallTracer` + `layer2` vs C ABI and `@tevm/guillotine`, block-pinned RPC state reader, and x402 typed-data / uncertain-settlement edge cases) (3 December 2026) |
-| [`2026-12-06-zean-and-zig-code-proofs/`](2026-12-06-zean-and-zig-code-proofs/) | | Code-level proofs in Zig `0.17.1` compared against Rust's Verus: why KERN does not fit, why Zean (`okcontract/zean`, Zig AIR to Lean 4, also used by `evmts/guillotine` on `verified_ops.zig`) is skipped today, and which frozen Skerne functions warrant revisiting Zean later (6 December 2026) |
-| [`mac-test-kit/`](mac-test-kit/) | #359 | Silo's Mac test kit |
+| `LeaseRead`: a helper reads the lease under the lock and exits unless it names it | `NoSplitBrain`, 7 steps | A start is declared failed while the spawned helper has not yet taken the lock. The helper then boots a computer the engine records as stopped |
+| `SeqGuard`: commands and statuses carry the effect number; an older one changes nothing | `NoModeRegress`, 15 steps | A command sent before a mode change reaches a helper that already booted with the new mode, and puts the old mode back |
+| `ModeProof`: a mode change ends only on a status that shows it, or on proof the helper is gone | `NoModeRegress`, 12 steps | The engine has no status yet and counts that as nothing to change. "Closed" is acknowledged while the network is still open |
+| `RestoreMark`: the disk swap of a restore commits with the effect that asked for it | `NeverBad` (`lost`), 33 steps | The engine crashes after the swap and before its flush, restarts, and swaps again over a disk the restarted computer already wrote |
+| `GvCurrent`: a restarted gvproxy gets the mode the helper holds now | `NoModeRegress`, 16 steps | gvproxy crashes after a mode change and comes back with the mode the helper booted with |
+| `Lifeline`: gvproxy ends when its helper ends | Deadlock, 12 steps | A helper is killed; its gvproxy runs on, and the drop waits for it for ever |
+| `NetLock`: a drop ends only once no gvproxy is left | `DroppedIsDead`, 13 steps | The helper is gone, its gvproxy still runs, and the computer is removed |
+| `KillById`: the engine ends a helper by its launchd job label, never by a remembered pid | `NeverBad` (`stranger`), 13 steps | The helper dies, its pid goes to another program, the deadline fires, and the engine kills that program |
+| `TellAfterFlush`: a client is told only what is flushed | `ToldKept`, 6 steps | A client is told the mode changed before the change is flushed. A crash at that moment loses a change the client was told of |
+| `UseLock`: the lock is the proof a helper is gone; without it, the engine probes the pid it remembers | Safety holds (4,893,718 distinct states). With the temporal properties on: 11 states, then a loop of six steps | The helper is killed and its pid goes to another program. The engine takes that program for its helper for ever, and the start never ends |
+| `NonceGuard`: a status counts only on the connection that asked for it | No error, 5,422,636 distinct states | The effect number and the generation already reject a stale status. The nonce is not needed |
 
-### Inlined linked README: `app/`
+**Mapping to the Zig checks.** None of the helper-side rules has a Zig check yet: the engine has
+no helper. Each row says where it goes.
 
-Source: https://github.com/amontlabs/ravine/blob/main/app/README.md
-
-# The Mac app
-
-This folder holds `Ravine.app`, the Mac app, and the scripts that build it, run it with tracing on
-and let an agent drive it.
-
-## What is here
-
-| Where | Holds |
-|---|---|
-| `Sources/CRavineClient` | The C interface to the engine's client library, `libravine_client.a` |
-| `Sources/RavineClient` | The Swift client that talks to the engine through that library |
-| `Sources/RavineAppCore` | The store, the view models and `AppTracer` |
-| `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
-| `Sources/RavineApp` | The `@main` entry point, which only starts the app |
-| `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
-| `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` |
-| `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
-| `Tests/RavineClientTests` | Tests of the Swift client |
-| `Tests/RavineAppTests` | Tests of the store and the view models |
-| `Tests/RavineE2ETests` | Tests that run the app's client against a real engine program |
-| `Tests/RavineTestSupport` | Helpers the test targets share |
-
-## Build and test
-
-```sh
-app/Scripts/bundle-app.sh debug
-```
-
-This builds `app/.build/Ravine.app`. It is signed ad hoc, and its bundle identifier is
-`com.amontlabs.ravine`.
-
-On a fresh checkout, `swift test` needs the engine's library first:
-
-```sh
-app/Scripts/build-engine-lib.sh
-```
-
-`RavineE2ETests` also needs the mock engine, `ravine-e2e-engine`:
-
-```sh
-(cd engine && zig build e2e-engine --prefix ../app/.zig-out)
-```
-
-Then:
-
-```sh
-(cd app && swift test)
-(cd app && swift test --filter RavineAppTests)
-```
-
-The second command runs one test target.
-
-## Tracing
-
-`AppTracer` records what the app does with its input, focus, panels and store. It is off, and
-does no work, until `RAVINE_TRACE` turns it on. `RAVINE_TRACE` takes one of these values:
-
-| Value | What it does |
-|---|---|
-| `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
-| `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
-| `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
-| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `RAVINE_TRACE=focus,panel` |
-
-Any other value turns tracing off.
-
-These variables set where and how much it writes:
-
-| Variable | What it sets | Default |
+| TLA+ | Kind | Zig check that will enforce it |
 |---|---|---|
-| `RAVINE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
-| `RAVINE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
-| `RAVINE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
-| `RAVINE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+| `TypeOK` | safety | `core/invariants.zig` `checkState`: each new field (helper generation, mode wanted and applied, last restore effect) is classed, and fails to compile until it is |
+| `OneHelper`, `LockHeld` | safety | New law `one_helper_holds_a_computer` in `sim/laws.zig`, read in a world of helper processes, a lock and a lease file added to `sim/world.zig`, and run through every crash point by `sim/loop_sim.zig` |
+| `NoSplitBrain` | safety | Same world; new law `only_the_leased_helper_runs` in `sim/laws.zig` |
+| `DroppedIsDead` | safety | New law `dropped_computer_leaves_nothing_running` in `sim/laws.zig`; `moves.zig` keeps drop only from `stopped` |
+| `DiskCurrent` | safety | New law `no_helper_runs_a_replaced_disk` in `sim/laws.zig`; `sim/loop_sim.zig` crashes the engine between the swap and its flush |
+| `NoModeRegress` | safety | New law `applied_mode_never_goes_back` in `sim/laws.zig`; `core/invariants.zig`: the applied mode epoch of a computer never exceeds the wanted one |
+| `CkptKept` | safety | `sim/laws.zig` `checkpoints_keep_their_lineage`, extended to the catalog on the simulated disk of `sim/loop_sim.zig` |
+| `ToldKept` | safety | `sim/loop_sim.zig`'s "every input acknowledged is there", and `sim/laws.zig` `app_shows_only_real_states` |
+| `NeverBad.stranger` | safety | New law `engine_ends_only_its_own_helper` in `sim/laws.zig`, with a pid-reuse action in the world |
+| `NeverBad.lost` | safety | `sim/loop_sim.zig`: a crash at every call of a restore, then the check that no write after the restore is undone |
+| `NeverBad.leak` | safety | New law `one_network_stack_per_computer` in `sim/laws.zig` |
+| `NeverBad.fork` | safety | `sim/laws.zig` `checkpoints_keep_their_lineage`; the driver's catalog as `MockDriver.holds` does today |
+| `Converges` | liveness | New liveness law `wanted_and_seen_agree` in `sim/laws.zig` with its number (`liveness-has-a-number`), checked on `settle` in `sim/world.zig` |
+| `EveryOpEnds` | liveness | `sim/laws.zig` `operations_end_once_drivers_answer`, with the helper world answering |
+| `ECrash`, `ERestart` | fault | `sim/loop_sim.zig`, as today: a crash at every call the runtime makes |
+| `Disconnect`, `LoseH`, `LoseE`, `RepeatH`, `RepeatE`, reordering | fault | New transport between the world's engine and its helpers in `sim/world.zig`, driven by `sim/actions.zig` and searched by `sim/explore.zig` |
+| `HCrash`, `GuestExit` | fault | A new observation, a computer that stopped by itself, with its cells in `core/moves.zig` for every state, enumerated by `sim/explore.zig` |
+| `HHang`, `TimerFires`, `Heartbeat` | fault | The world's clock in `sim/world.zig`; law `a_passed_deadline_ends_the_helper` in `sim/laws.zig` |
+| `GvCrash`, `GvLifeline`, `HGvRestart` | fault | gvproxy as a child process in the world of `sim/world.zig`; law `one_network_stack_per_computer` |
+| `PidReuse` | fault | An action of `sim/actions.zig` that gives a dead helper's pid to another process |
 
-The app opens `RAVINE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
-mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
-file that the group or other users can read. A refused file is reported as `writeFailed` in the
-trace, and the app keeps running.
+## The spec, its configuration, and what it leaves out
 
-`kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
-while `RAVINE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
-signal ends the app as it does any macOS program. The state goes to `RAVINE_TRACE_FILE`, or to
-standard error when `RAVINE_TRACE_FILE` is not set, as with `RAVINE_TRACE=debug`. The app writes at
-most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
-its first responder, a summary of its view tree, the shell's panels and the frames of the top
-bar's controls, the store, and the ring buffer.
+The spec is `SiloHelper.tla`, below, with the configuration of the final run.
+The switches at the top name the protocol's rules; `TRUE` is the protocol above. To run it, copy
+both blocks into two files outside the repository and run `tools/tla/tlc -config SiloHelper.cfg
+SiloHelper.tla`.
 
-An invariant check that fails does not stop the app. It writes the failure to the trace, adds one
-to `failedChecks` and dumps the ring buffer. Each failure has one of these kinds:
+What the model leaves out, so that the reader knows what TLC did not check:
 
-| Kind | What failed |
-|---|---|
-| `assertion` | A condition the code states did not hold |
-| `staleOverlayHit` | A panel's backdrop is still in the window once the panel has closed and settled, or a click landed on one after it settled while no panel is open |
-| `orphanedFirstResponder` | Keyboard focus is on a view that is hidden (itself or by a view it is part of), detached from the window, in an unrelated window, or in a child window that is hidden or no longer attached |
-| `topBarClickIntercepted` | A click inside one of the five top bar controls (Overview, New computer, Secrets, Jump to, Connection) went to the window's drag area, to the title bar outside the content, or to a backdrop that has settled |
-| `panelLifecycleMismatch` | A short time after a change, the panels or the computer switcher on screen differ from the ones `ShellState` shows |
-| `keyWindowLost` | Right after Escape closed a panel, the visible window is no longer the key window while the app is active |
-| `secretRedactionViolation` | A secret's value was about to reach the trace |
+- One computer. Forks are other instances of the same protocol; the model only checks that a fork
+  reads a checkpoint that exists.
+- A guest that ignores the stop key. In the model an orderly stop always ends the helper. A real
+  helper keeps answering while its guest ignores the key, so the engine's deadline for an answer
+  never fires. The stop needs a deadline of its own, after which the helper ends the virtual
+  machine itself (F21 asks for deadlines per operation).
+- The engine knows when a spawned helper exists only through the lock. A real engine can also ask
+  launchd about the job, which removes the start failures the model allows when a helper is slow
+  to take the lock.
+- What the checkpoint files hold, and power cuts. Section 3.4 deals with those.
 
-The trace never holds a secret. While a `SecureSecretField` or an `NSSecureTextField` has the
-keyboard focus, `AppTracer` knows it through `setSecretFieldActive`. What is typed then is written
-as `<redacted>` in events, in failures and in state dumps. A value under a key that names a
-secret, such as `password` or `Secret-Value`, is always written as `<redacted>`, whatever its case
-or punctuation.
+<details>
+<summary><code>SiloHelper.tla</code>, the spec of the final run</summary>
 
-While a secret's field has the keyboard, the trace does not say how the secret is typed. It
-records Escape, Return and Tab, without their modifiers and without whether the key repeats. Any
-other key leaves at most one `input.secretInput` event for the whole time the field has the
-keyboard, with no count of keys. No change of a modifier key is recorded. A dump of the view tree
-lists an `NSSecureTextField` but nothing inside it, and never the width of its editor, which grows
-with what is typed.
+```tla
+----------------------------- MODULE SiloHelper -----------------------------
+(* Throwaway protocol trial for computers-linux-main-on-a-mac: one computer,  *)
+(* its engine (core + driver, one process), its helpers (one process per      *)
+(* generation), the gvproxy child of a helper, and the guest.                 *)
+EXTENDS Naturals, FiniteSets
 
-## Launching the app traced
+CONSTANTS MaxGen, MaxOps, MaxFaults, MaxEpoch, Cap,
+          \* Protocol rules. TRUE is the protocol handed off; FALSE gives the
+          \* first draft each counterexample was found on.
+          UseLock,      \* an exclusive lock on the computer's disk, held by its helper for life
+          LeaseRead,    \* a helper reads the lease under the lock and exits unless it names it
+          SeqGuard,     \* commands and statuses carry the effect number; older ones are ignored
+          NonceGuard,   \* a status counts only on the connection that asked for it
+          ModeProof,    \* a mode change ends only on a status that shows it, or on proof of death
+          RestoreMark,  \* the disk swap of a restore commits with the effect number that asked it
+          GvCurrent,    \* a restarted gvproxy gets the mode the helper holds now
+          Lifeline,     \* gvproxy ends when its helper ends
+          NetLock,      \* a helper starts gvproxy, and a drop ends, only once no gvproxy is left
+          KillById,     \* the engine ends a helper by its job label, never by a remembered pid
+          TellAfterFlush, \* clients are told only what is flushed
+          DeadlineFirst  \* a passed deadline is acted on before anything is sent again
 
-```sh
-app/Scripts/launch-traced.sh --build --engine mock --trace full
+VARIABLES eUp, inc, em, ed, seen, timer, vswap, told,   \* the engine
+          lease, diskEpoch, cat,                 \* durable files of the computer
+          lock, h, gv, spawns,                   \* processes
+          toH, toE,                              \* messages in flight
+          faults, pidReused, bad                 \* the environment, and what must never happen
+
+vars == <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat,
+          lock, h, gv, spawns, toH, toE, faults, pidReused, bad>>
+
+Gens == 1..MaxGen
+States == {"stopped","starting","running","stopping","pausing","paused",
+           "resuming","dropping","restoring","removed"}
+NoSeen == [ok |-> FALSE, seq |-> 0, vm |-> "none", e |-> 0, k |-> FALSE]
+NoGv == [st |-> "none", owner |-> 0, epoch |-> 0]
+NoHelper == [st |-> "none", seq |-> 0, epoch |-> 0, boot |-> 0, disk |-> 0]
+
+Live(g) == h[g].st \in {"boot","run","paused","hung"}
+Alive(g) == Live(g) \/ h[g].st = "wait"
+Ready == eUp /\ em = ed
+Fault == faults < MaxFaults
+
+\* What the engine can know of the helper it last started. With the lock, a free lock is the
+\* proof that no helper lives. Without it, the engine probes the pid it remembers.
+Free == IF UseLock THEN lock = 0
+        ELSE IF lease.gen = 0 THEN TRUE
+             ELSE h[lease.gen].st \in {"none","dead"} /\ ~pidReused
+Dead == ~lease.run \/ Free
+
+Swapped == IF RestoreMark THEN lease.rmark = em.opseq ELSE vswap = em.opseq
+
+WantVm == CASE em.st \in {"starting","running","resuming"} -> "run"
+            [] em.st \in {"pausing","paused"} -> "paused"
+            [] em.st = "restoring" -> IF Swapped /\ em.bef = "running" THEN "run" ELSE "stopped"
+            [] OTHER -> "stopped"
+
+Put(ch, m) == IF Cardinality(ch) < Cap THEN ch \cup {m} ELSE ch
+
+Init ==
+  /\ eUp = TRUE /\ inc = 0
+  /\ em = [st |-> "stopped", bef |-> "stopped", seq |-> 0, opseq |-> 0, hold |-> "none",
+           want |-> 0, acked |-> 0, ck |-> "no"]
+  /\ ed = em /\ seen = NoSeen /\ timer = "off" /\ vswap = 0
+  /\ told = [acked |-> 0, ck |-> FALSE]
+  /\ lease = [gen |-> 0, run |-> FALSE, eff |-> 0, epoch |-> 0, rmark |-> 0, dropped |-> FALSE]
+  /\ diskEpoch = 0 /\ cat = FALSE
+  /\ lock = 0 /\ h = [g \in Gens |-> NoHelper] /\ gv = NoGv /\ spawns = {}
+  /\ toH = {} /\ toE = {}
+  /\ faults = 0 /\ pidReused = FALSE
+  /\ bad = [stranger |-> FALSE, lost |-> FALSE, leak |-> FALSE, fork |-> FALSE, ran |-> FALSE]
+
+--------------------------------------------------------------------------------
+\* You: calls, applied by the core in memory and flushed before anything leaves.
+
+Call(during) ==
+  /\ Ready /\ em.seq < MaxOps /\ em.opseq = 0
+  /\ em' = [em EXCEPT !.seq = @ + 1, !.opseq = em.seq + 1, !.st = during, !.bef = em.st]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+UStart   == em.st = "stopped" /\ Call("starting")
+UStop    == em.st \in {"running","paused"} /\ Call("stopping")
+UPause   == em.st = "running" /\ Call("pausing")
+UResume  == em.st = "paused" /\ Call("resuming")
+UDrop    == em.st = "stopped" /\ Call("dropping")
+URestore == em.st \in {"stopped","running"} /\ em.ck = "have" /\ Call("restoring")
+
+UHold(what) ==
+  /\ Ready /\ em.seq < MaxOps /\ em.opseq = 0
+  /\ \/ what = "ckpt" /\ em.st = "running" /\ em.ck = "no"
+     \/ what = "fork" /\ em.st \in {"stopped","running","paused"} /\ em.ck = "have"
+  /\ em' = [em EXCEPT !.seq = @ + 1, !.opseq = em.seq + 1, !.hold = what,
+                      !.ck = IF what = "ckpt" THEN "want" ELSE @]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+UCkpt == em.ck = "no" /\ UHold("ckpt")
+UFork == em.ck = "have" /\ UHold("fork")
+
+\* A mode change holds no computer: it runs beside a control.
+UMode ==
+  /\ Ready /\ em.seq < MaxOps /\ em.st \notin {"dropping","removed"}
+  /\ em.want = em.acked /\ em.want < MaxEpoch
+  /\ em' = [em EXCEPT !.seq = @ + 1, !.want = @ + 1]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* The engine: its store, its restart, what it tells clients.
+
+Flush ==
+  /\ eUp /\ em # ed /\ ed' = em
+  /\ UNCHANGED <<eUp, inc, em, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+Tell ==
+  /\ eUp /\ (TellAfterFlush => em = ed)
+  /\ told # [acked |-> em.acked, ck |-> em.ck = "have"]
+  /\ told' = [acked |-> em.acked, ck |-> em.ck = "have"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+ECrash ==
+  /\ eUp /\ Fault
+  /\ eUp' = FALSE /\ em' = ed /\ seen' = NoSeen /\ timer' = "off" /\ vswap' = 0
+  /\ faults' = faults + 1
+  /\ UNCHANGED <<inc, ed, told, lease, diskEpoch, cat, lock, h, gv, spawns, toH, toE,
+                 pidReused, bad>>
+
+ERestart ==
+  /\ ~eUp /\ eUp' = TRUE /\ inc' = inc + 1
+  /\ UNCHANGED <<em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The socket to the helper breaks: what the engine had seen on it is gone.
+Disconnect ==
+  /\ eUp /\ seen.ok /\ Fault
+  /\ seen' = NoSeen /\ timer' = "off" /\ inc' = inc + 1 /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, em, ed, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* The driver, in the engine's process. It acts only on what is flushed.
+
+Cmd == [inc |-> inc, g |-> lease.gen, seq |-> em.seq, vm |-> WantVm, e |-> lease.epoch,
+        k |-> em.ck \in {"want","have"}]
+
+Told(c) == seen.ok /\ seen.seq = c.seq /\ seen.vm = c.vm /\ seen.e = c.e /\ seen.k = c.k
+
+\* The engine says what it wants while the helper has not shown it, and again at each heartbeat.
+\* A send arms the deadline of the oldest unanswered command and never moves it; once it has
+\* passed, nothing is sent until the helper is ended (DeadlineFirst).
+ESend ==
+  /\ Ready /\ lease.run /\ Cmd \notin toH /\ Cardinality(toH) < Cap
+  /\ DeadlineFirst => timer # "fired"
+  /\ ~Told(Cmd) \/ timer = "due"
+  /\ toH' = toH \cup {Cmd} /\ timer' = "armed"
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toE, faults, pidReused, bad>>
+
+Heartbeat ==
+  /\ Ready /\ lease.run /\ Told(Cmd) /\ timer = "off"
+  /\ timer' = "due"
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, toE, faults, pidReused, bad>>
+
+\* Time passes: the answer did not come. A timer that fires while the helper serves is early,
+\* and counts as a fault.
+Serving == lease.gen > 0 /\ h[lease.gen].st \in {"run","paused"}
+TimerFires ==
+  /\ eUp /\ timer = "armed" /\ timer' = "fired"
+  /\ IF Serving THEN Fault /\ faults' = faults + 1 ELSE faults' = faults
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, toE, pidReused, bad>>
+
+ERecv(m, dup) ==
+  /\ eUp /\ m \in toE
+  /\ LET fresh == /\ NonceGuard => m.inc = inc
+                  /\ m.g = lease.gen
+                  /\ SeqGuard => (~seen.ok \/ m.seq >= seen.seq)
+     IN /\ seen' = IF fresh THEN [ok |-> TRUE, seq |-> m.seq, vm |-> m.vm, e |-> m.e, k |-> m.k]
+                   ELSE seen
+        /\ timer' = IF fresh THEN "off" ELSE timer
+  /\ IF dup THEN Fault /\ toE' = toE /\ faults' = faults + 1
+            ELSE toE' = toE \ {m} /\ faults' = faults
+  /\ UNCHANGED <<eUp, inc, em, ed, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, pidReused, bad>>
+
+Fresh(n) == seen.ok /\ (SeqGuard => seen.seq >= n)
+
+Spawn ==
+  /\ lease' = [lease EXCEPT !.gen = @ + 1, !.run = TRUE, !.eff = em.opseq]
+  /\ spawns' = spawns \cup {lease.gen + 1}
+  /\ seen' = NoSeen /\ timer' = "off" /\ pidReused' = FALSE
+
+EStartSpawn ==
+  /\ Ready /\ em.st = "starting" /\ lease.eff # em.opseq /\ Free /\ lease.gen < MaxGen
+  /\ Spawn
+  /\ UNCHANGED <<eUp, inc, em, ed, vswap, told, diskEpoch, cat, lock, h, gv, toH, toE,
+                 faults, bad>>
+
+EStartDone ==
+  /\ Ready /\ em.st = "starting" /\ lease.eff = em.opseq /\ lease.run
+  /\ Fresh(em.opseq) /\ seen.vm = "run"
+  /\ em' = [em EXCEPT !.st = "running", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The helper never came, or died: fence it, and the start has failed.
+EStartFail ==
+  /\ Ready /\ em.st = "starting"
+  /\ \/ lease.eff = em.opseq /\ Dead
+     \/ lease.eff # em.opseq /\ lease.gen = MaxGen
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EStopDone ==
+  /\ Ready /\ em.st = "stopping" /\ Dead
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The timer fired: the helper did not answer. The engine ends it.
+EKill ==
+  /\ Ready /\ lease.run /\ lease.gen > 0 /\ timer = "fired"
+  /\ timer' = "off"
+  /\ IF Alive(lease.gen)
+     THEN /\ h' = [h EXCEPT ![lease.gen].st = "dead"]
+          /\ lock' = IF lock = lease.gen THEN 0 ELSE lock
+          /\ bad' = bad
+     ELSE /\ bad' = [bad EXCEPT !.stranger = @ \/ (~KillById /\ pidReused)]
+          /\ UNCHANGED <<h, lock>>
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, faults, pidReused>>
+
+EPauseDone ==
+  /\ Ready /\ em.st = "pausing" /\ lease.run /\ Fresh(em.opseq) /\ seen.vm = "paused"
+  /\ em' = [em EXCEPT !.st = "paused", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EResumeDone ==
+  /\ Ready /\ em.st = "resuming" /\ lease.run /\ Fresh(em.opseq) /\ seen.vm = "run"
+  /\ em' = [em EXCEPT !.st = "running", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The helper died under a pause or a resume: the driver fails, the computer is where it was.
+EControlFail ==
+  /\ Ready /\ em.st \in {"pausing","resuming"} /\ Dead
+  /\ em' = [em EXCEPT !.st = em.bef, !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The computer stopped by itself: an observation, a move the core's table does not have yet.
+EGone ==
+  /\ Ready /\ em.st \in {"running","paused"} /\ em.opseq = 0 /\ Dead
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EDropDone ==
+  /\ Ready /\ em.st = "dropping" /\ Dead /\ (NetLock => gv.st = "none")
+  /\ lease' = [lease EXCEPT !.run = FALSE, !.dropped = TRUE]
+  /\ cat' = FALSE
+  /\ em' = [em EXCEPT !.st = "removed", !.opseq = 0, !.ck = "no"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The swap is one rename: the disk and the number of the effect that asked for it.
+ERestoreSwap ==
+  /\ Ready /\ em.st = "restoring" /\ Dead /\ ~Swapped
+  /\ diskEpoch' = diskEpoch + 1
+  /\ lease' = [lease EXCEPT !.run = FALSE, !.rmark = em.opseq]
+  /\ vswap' = em.opseq
+  /\ bad' = [bad EXCEPT !.lost = @ \/ (lease.rmark = em.opseq /\ bad.ran), !.ran = FALSE]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, told, cat, lock, h, gv, spawns, toH, toE, faults,
+                 pidReused>>
+
+ERestoreSpawn ==
+  /\ Ready /\ em.st = "restoring" /\ Swapped /\ em.bef = "running"
+  /\ lease.eff # em.opseq /\ Free /\ lease.gen < MaxGen
+  /\ Spawn
+  /\ UNCHANGED <<eUp, inc, em, ed, vswap, told, diskEpoch, cat, lock, h, gv, toH, toE,
+                 faults, bad>>
+
+ERestoreDone ==
+  /\ Ready /\ em.st = "restoring" /\ Swapped
+  /\ \/ em.bef = "stopped"
+     \/ lease.eff = em.opseq /\ lease.run /\ Fresh(em.opseq) /\ seen.vm = "run"
+  /\ em' = [em EXCEPT !.st = em.bef, !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* Restored, and the computer could not be started again: it is stopped.
+ERestoreFail ==
+  /\ Ready /\ em.st = "restoring" /\ Swapped /\ em.bef = "running"
+  /\ \/ lease.eff = em.opseq /\ Dead
+     \/ lease.eff # em.opseq /\ lease.gen = MaxGen
+  /\ lease' = [lease EXCEPT !.run = FALSE]
+  /\ em' = [em EXCEPT !.st = "stopped", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+ECkDone ==
+  /\ Ready /\ em.hold = "ckpt" /\ lease.run /\ Fresh(em.opseq) /\ seen.k
+  /\ em' = [em EXCEPT !.hold = "none", !.opseq = 0, !.ck = "have"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* The helper died under a checkpoint: what the operation made is removed.
+ECkFail ==
+  /\ Ready /\ em.hold = "ckpt" /\ Dead
+  /\ cat' = FALSE
+  /\ em' = [em EXCEPT !.hold = "none", !.opseq = 0, !.ck = "no"]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+\* A fork reads a sealed checkpoint; its own computer is another instance of this protocol.
+EForkDone ==
+  /\ Ready /\ em.hold = "fork"
+  /\ bad' = [bad EXCEPT !.fork = @ \/ ~cat]
+  /\ em' = [em EXCEPT !.hold = "none", !.opseq = 0]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused>>
+
+EModeLease ==
+  /\ Ready /\ em.acked < em.want /\ lease.epoch < em.want
+  /\ lease' = [lease EXCEPT !.epoch = em.want]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+EModeDone ==
+  /\ Ready /\ em.acked < em.want /\ lease.epoch = em.want
+  /\ IF ModeProof THEN Dead \/ (lease.run /\ seen.ok /\ seen.e >= em.want)
+                  ELSE ~seen.ok \/ seen.e >= em.want
+  /\ em' = [em EXCEPT !.acked = em.want]
+  /\ UNCHANGED <<eUp, inc, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* A helper, one process per generation, and its gvproxy.
+
+SpawnExec(g) ==
+  /\ g \in spawns /\ spawns' = spawns \ {g}
+  /\ h' = [h EXCEPT ![g].st = "wait"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, gv,
+                 toH, toE, faults, pidReused, bad>>
+
+HStart(g) ==
+  /\ h[g].st = "wait" /\ (UseLock => lock = 0)
+  /\ IF LeaseRead => (lease.gen = g /\ lease.run /\ ~lease.dropped)
+     THEN /\ h' = [h EXCEPT ![g] = [st |-> "boot", seq |-> 0, epoch |-> lease.epoch,
+                                    boot |-> lease.epoch, disk |-> diskEpoch]]
+          /\ lock' = IF UseLock THEN g ELSE lock
+          /\ bad' = [bad EXCEPT !.ran = TRUE]
+     ELSE /\ h' = [h EXCEPT ![g].st = "dead"]
+          /\ UNCHANGED <<lock, bad>>
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, faults, pidReused>>
+
+\* A helper that waits for the lock reads the lease meanwhile, and ends once it no longer names it.
+HGiveUp(g) ==
+  /\ LeaseRead /\ h[g].st = "wait" /\ (lease.gen # g \/ ~lease.run \/ lease.dropped)
+  /\ h' = [h EXCEPT ![g].st = "dead"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, gv, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+HBoot(g) ==
+  /\ h[g].st = "boot" /\ (NetLock => gv.st = "none")
+  /\ gv' = [st |-> "up", owner |-> g, epoch |-> h[g].epoch]
+  /\ bad' = [bad EXCEPT !.leak = @ \/ gv.st = "up"]
+  /\ h' = [h EXCEPT ![g].st = "run"]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, spawns,
+                 toH, toE, faults, pidReused>>
+
+HGvRestart(g) ==
+  /\ h[g].st \in {"run","paused"} /\ gv.st = "none"
+  /\ gv' = [st |-> "up", owner |-> g, epoch |-> IF GvCurrent THEN h[g].epoch ELSE h[g].boot]
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+HRecv(g, m, dup) ==
+  /\ h[g].st \in {"run","paused"} /\ m \in toH /\ m.g = g
+  /\ IF dup THEN Fault /\ toH' = toH /\ faults' = faults + 1
+            ELSE toH' = toH \ {m} /\ faults' = faults
+  /\ IF SeqGuard /\ m.seq < h[g].seq
+     THEN \* an older command: nothing is done, the helper says where it is
+          /\ toE' = Put(toE, [inc |-> m.inc, g |-> g, seq |-> h[g].seq, vm |-> h[g].st,
+                              e |-> h[g].epoch, k |-> cat])
+          /\ UNCHANGED <<h, lock, gv, cat>>
+     ELSE IF m.vm = "stopped"
+     THEN \* an orderly stop: the helper ends its gvproxy and itself
+          /\ h' = [h EXCEPT ![g].st = "dead"]
+          /\ lock' = IF lock = g THEN 0 ELSE lock
+          /\ gv' = IF gv.owner = g THEN NoGv ELSE gv
+          /\ UNCHANGED <<toE, cat>>
+     ELSE LET e == IF SeqGuard /\ m.e < h[g].epoch THEN h[g].epoch ELSE m.e IN
+          /\ h' = [h EXCEPT ![g].st = m.vm, ![g].seq = m.seq, ![g].epoch = e]
+          /\ gv' = IF gv.st = "up" /\ gv.owner = g /\ gv.epoch # e THEN NoGv ELSE gv
+          /\ cat' = (cat \/ m.k)
+          /\ toE' = Put(toE, [inc |-> m.inc, g |-> g, seq |-> m.seq, vm |-> m.vm, e |-> e,
+                              k |-> cat \/ m.k])
+          /\ UNCHANGED lock
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, spawns, pidReused, bad>>
+
+\* A command for a helper that is gone, or that answers nothing: the connection fails.
+HMiss(m) ==
+  /\ m \in toH /\ h[m.g].st \in {"dead","hung"}
+  /\ toH' = toH \ {m}
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toE, faults, pidReused, bad>>
+
+GvLifeline ==
+  /\ Lifeline /\ gv.st = "up" /\ h[gv.owner].st = "dead"
+  /\ gv' = NoGv
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, spawns,
+                 toH, toE, faults, pidReused, bad>>
+
+--------------------------------------------------------------------------------
+\* Faults, each taken from one budget.
+
+Die(g) == /\ h' = [h EXCEPT ![g].st = "dead"]
+          /\ lock' = IF lock = g THEN 0 ELSE lock
+          /\ faults' = faults + 1
+
+HCrash(g) ==
+  /\ Fault /\ Alive(g) /\ Die(g)
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+\* The guest powers off or reboots: libkrun ends the helper's process, and nothing is cleaned.
+GuestExit(g) ==
+  /\ Fault /\ h[g].st = "run" /\ Die(g)
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+HHang(g) ==
+  /\ Fault /\ h[g].st \in {"run","paused"}
+  /\ h' = [h EXCEPT ![g].st = "hung"] /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, gv, spawns,
+                 toH, toE, pidReused, bad>>
+
+GvCrash ==
+  /\ Fault /\ gv.st = "up" /\ gv' = NoGv /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, spawns,
+                 toH, toE, pidReused, bad>>
+
+DropH(m) ==
+  /\ Fault /\ m \in toH /\ toH' = toH \ {m} /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toE, pidReused, bad>>
+
+DropE(m) ==
+  /\ Fault /\ m \in toE /\ toE' = toE \ {m} /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, pidReused, bad>>
+
+\* The pid of a dead helper the engine still remembers goes to a stranger.
+PidReuse ==
+  /\ Fault /\ lease.run /\ lease.gen > 0 /\ h[lease.gen].st = "dead" /\ ~pidReused
+  /\ pidReused' = TRUE /\ faults' = faults + 1
+  /\ UNCHANGED <<eUp, inc, em, ed, seen, timer, vswap, told, lease, diskEpoch, cat, lock, h, gv,
+                 spawns, toH, toE, bad>>
+
+--------------------------------------------------------------------------------
+
+Agree ==
+  /\ Ready /\ em.opseq = 0 /\ em.acked = em.want /\ spawns = {}
+  /\ CASE em.st \in {"running","paused"} ->
+            /\ lease.run /\ h[lease.gen].st = (IF em.st = "running" THEN "run" ELSE "paused")
+            /\ gv.st = "up" /\ gv.owner = lease.gen /\ gv.epoch = em.want
+       [] em.st \in {"stopped","removed"} ->
+            /\ ~lease.run /\ gv.st = "none" /\ \A g \in Gens : ~Alive(g)
+       [] OTHER -> FALSE
+
+\* Nothing is left to do: the one state the model may rest in.
+Rest == Agree /\ (em.seq = MaxOps \/ em.st = "removed") /\ toH = {} /\ toE = {} /\ UNCHANGED vars
+
+\* Deliveries, losses and repeats. Sets carry no order, so any two messages can swap.
+DeliverE   == eUp /\ \E m \in toE : ERecv(m, FALSE)
+RepeatE    == Fault /\ \E m \in toE : ERecv(m, TRUE)
+LoseE      == Fault /\ \E m \in toE : DropE(m)
+DeliverH(g) == h[g].st \in {"run","paused"} /\ \E m \in toH : HRecv(g, m, FALSE)
+RepeatH(g)  == Fault /\ \E m \in toH : HRecv(g, m, TRUE)
+LoseH      == Fault /\ \E m \in toH : DropH(m)
+MissH      == toH # {} /\ \E m \in toH : HMiss(m)
+
+Protocol ==
+  \/ Flush \/ Tell \/ ERestart \/ ESend \/ Heartbeat \/ TimerFires
+  \/ DeliverE
+  \/ EStartSpawn \/ EStartDone \/ EStartFail \/ EStopDone \/ EKill
+  \/ EPauseDone \/ EResumeDone \/ EControlFail \/ EGone \/ EDropDone
+  \/ ERestoreSwap \/ ERestoreSpawn \/ ERestoreDone \/ ERestoreFail
+  \/ ECkDone \/ ECkFail \/ EForkDone \/ EModeLease \/ EModeDone
+  \/ \E g \in Gens : SpawnExec(g) \/ HStart(g) \/ HGiveUp(g) \/ HBoot(g) \/ HGvRestart(g)
+  \/ \E g \in Gens : DeliverH(g)
+  \/ MissH
+  \/ GvLifeline
+
+User == UStart \/ UStop \/ UPause \/ UResume \/ UDrop \/ URestore \/ UCkpt \/ UFork \/ UMode
+
+Faults ==
+  \/ ECrash \/ Disconnect \/ GvCrash \/ PidReuse
+  \/ \E g \in Gens : HCrash(g) \/ GuestExit(g) \/ HHang(g)
+  \/ LoseH \/ LoseE \/ RepeatE
+  \/ \E g \in Gens : RepeatH(g)
+
+Next == Protocol \/ User \/ Faults \/ Rest
+
+Fairness ==
+  /\ WF_vars(Flush) /\ WF_vars(ERestart) /\ WF_vars(ESend)
+  /\ WF_vars(Heartbeat) /\ WF_vars(TimerFires)
+  /\ WF_vars(DeliverE)
+  /\ WF_vars(EStartSpawn) /\ WF_vars(EStartDone) /\ WF_vars(EStartFail)
+  /\ WF_vars(EStopDone) /\ WF_vars(EKill)
+  /\ WF_vars(EPauseDone) /\ WF_vars(EResumeDone) /\ WF_vars(EControlFail)
+  /\ WF_vars(EGone) /\ WF_vars(EDropDone)
+  /\ WF_vars(ERestoreSwap) /\ WF_vars(ERestoreSpawn) /\ WF_vars(ERestoreDone)
+  /\ WF_vars(ERestoreFail)
+  /\ WF_vars(ECkDone) /\ WF_vars(ECkFail) /\ WF_vars(EForkDone)
+  /\ WF_vars(EModeLease) /\ WF_vars(EModeDone)
+  /\ \A g \in Gens : WF_vars(SpawnExec(g)) /\ WF_vars(HStart(g)) /\ WF_vars(HGiveUp(g))
+                     /\ WF_vars(HBoot(g))
+                     /\ WF_vars(HGvRestart(g))
+                     /\ WF_vars(DeliverH(g))
+  /\ WF_vars(MissH)
+  /\ WF_vars(GvLifeline)
+
+Spec == Init /\ [][Next]_vars /\ Fairness
+
+--------------------------------------------------------------------------------
+\* Safety.
+
+TypeOK ==
+  /\ eUp \in BOOLEAN /\ inc \in 0..MaxFaults /\ timer \in {"off","due","armed","fired"}
+  /\ em.st \in States /\ ed.st \in States
+  /\ em.seq \in 0..MaxOps /\ em.acked <= em.want /\ em.want \in 0..MaxEpoch
+  /\ lease.gen \in 0..MaxGen /\ lock \in 0..MaxGen
+  /\ \A g \in Gens : h[g].st \in {"none","wait","boot","run","paused","hung","dead"}
+  /\ gv.st \in {"none","up"} /\ spawns \subseteq Gens
+  /\ Cardinality(toH) <= Cap /\ Cardinality(toE) <= Cap
+  /\ faults \in 0..MaxFaults /\ diskEpoch \in 0..(2 * MaxOps)
+
+\* At most one live helper holds a computer's disk and its network.
+OneHelper == Cardinality({g \in Gens : Live(g)}) <= 1
+LockHeld == UseLock => \A g \in Gens : Live(g) <=> lock = g
+\* No split brain: the helper that lives is the one the lease names, and no other.
+NoSplitBrain == \A g \in Gens : Live(g) => (g = lease.gen /\ lease.run /\ ~lease.dropped)
+\* A dropped computer leaves no live helper and no network stack.
+DroppedIsDead == (em.st = "removed" \/ lease.dropped) =>
+                   (gv.st = "none" /\ \A g \in Gens : ~Live(g))
+\* No virtual machine runs on a disk a restore has replaced.
+DiskCurrent == \A g \in Gens : Live(g) => h[g].disk = diskEpoch
+\* The mode in force never falls behind the one the engine recorded as applied.
+NoModeRegress == (gv.st = "up" /\ Live(gv.owner)) => gv.epoch >= ed.acked
+\* A checkpoint the engine recorded exists, until the drop of its computer has begun.
+CkptKept == (ed.ck = "have" /\ ed.st \notin {"dropping","removed"}) => cat
+\* Nothing a client was told is lost.
+ToldKept == told.acked <= ed.acked /\ (told.ck /\ ed.st # "removed" => ed.ck = "have")
+NeverBad == ~bad.stranger /\ ~bad.lost /\ ~bad.leak /\ ~bad.fork
+
+\* Liveness, under fairness.
+Converges == <>[]Agree
+EveryOpEnds == (em.opseq # 0) ~> (em.opseq = 0)
+=============================================================================
 ```
 
-This builds the app and `ravine-e2e-engine`, starts the engine with a mock driver, then starts the
-app with `RAVINE_TRACE=full`. Both use a new data folder, so the owner's computers are never
-touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
-outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
+</details>
 
-```text
-app_pid=28320
-engine_pid=28315
-bundle_id=com.amontlabs.ravine
-app_bundle=/path/to/repo/app/.build/Ravine.app
-run_dir=/private/tmp/ravine-traced-UDZWeN
-data_dir=/private/tmp/ravine-traced-UDZWeN/d
-trace_mode=full
-trace_file=/private/tmp/ravine-traced-UDZWeN/trace.jsonl
-app_log=/private/tmp/ravine-traced-UDZWeN/app.log
-engine_log=/private/tmp/ravine-traced-UDZWeN/engine.log
-dump_cmd=kill -USR1 28320
-stop_cmd=kill 28320 28315
-cleanup_cmd=rm -rf /private/tmp/ravine-traced-UDZWeN
+<details>
+<summary><code>SiloHelper.cfg</code>, its configuration</summary>
+
+```
+SPECIFICATION Spec
+CONSTANTS
+  MaxGen = 2
+  MaxOps = 3
+  MaxFaults = 1
+  MaxEpoch = 1
+  Cap = 2
+  UseLock = TRUE
+  LeaseRead = TRUE
+  SeqGuard = TRUE
+  NonceGuard = TRUE
+  ModeProof = TRUE
+  RestoreMark = TRUE
+  GvCurrent = TRUE
+  Lifeline = TRUE
+  NetLock = TRUE
+  KillById = TRUE
+  TellAfterFlush = TRUE
+  DeadlineFirst = TRUE
+INVARIANTS
+  TypeOK
+  OneHelper
+  LockHeld
+  NoSplitBrain
+  DroppedIsDead
+  DiskCurrent
+  NoModeRegress
+  CkptKept
+  ToldKept
+  NeverBad
+PROPERTIES
+  Converges
+  EveryOpEnds
 ```
 
-The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
-run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the script stays
-until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
-the trace can still be read.
+</details>
 
-The script starts `Ravine.app/Contents/MacOS/Ravine` itself, not through `open`, so the app keeps
-the environment and the pid the script gives it. Run it from a shell that may start desktop
-apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
-cannot start it.
+The wider run used the same file with `MaxFaults = 2` and without the `PROPERTIES` block.
 
-`--engine local` starts the real `ravine-engine` instead. With `--engine none`, the default, the
-app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
-names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
-fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
-data or a folder in it, with any engine, nor a symbolic link to a folder that does not exist,
-nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
-file in the owner's data, even with `--live-data`.
+## 3. Findings in the prototypes and patches
 
-`--live-data` uses the owner's own data: `$RAVINE_DATA` when it is set, else
-`~/Library/Application Support/Ravine`. It is the only way to the owner's data. Pass it only when
-the owner asks. The script refuses `--engine mock` with `--live-data`.
+Root inside the computer is treated as hostile, and so is any process that a bug in gvproxy or
+in the boundary would give the computer. Each finding names the file and line, the attack, and the
+fix. "Read" means found by reading; nothing in this section was run against a computer.
 
-The script finds the owner's data as the disk does, even before the folder exists: through a
-link, a name in another case or another Unicode form, or `/System/Volumes/Data`. It guards the
-folder under the home the system knows for the user as well as the one under `$HOME`, which may
-name another folder.
+### 3.1 libkrun patches, the Zig helper and the report ring
 
-`--trace` takes the values of `RAVINE_TRACE` above, and the script refuses any other word. With
-`--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
+**F1. A pause that times out lands later (High).** `pause_wait` queues `VmCtl::Pause`, then an
+`Ack`, and waits for the ack with a timeout (`libkrun-patches/0004`, lines 35 and 45-56). When the
+event loop is busy, the call returns an error while the pause is still in the queue. The engine's
+table then puts the computer back in `running` (`moves.zig:135-144`: a failed driver means the
+state before). When the loop frees, the virtual machine pauses, and nobody asked for it. The event
+loop is busy whenever one vsock client stops reading, because libkrun writes to the Mac's socket
+with a blocking `send()` on that thread (`2026-11-30-vsock-soak-and-patches/README.md:266-285`):
+`ssh computer 'cat big.log' | less`, left on its first page, is enough. Fix: the helper reports the
+vCPUs' state as it observes it, never the result of a call, and the engine reconciles that state
+as section 2 does. The blocking `send()` needs the non-blocking fix the vsock study started, or a
+proxy in the helper that always drains each connection.
 
-`app/Scripts/launch-traced.sh --help` lists every option.
+**F2. The helper hands gvproxy its descriptors (High).** `helper/src/silo.zig:156-163` starts
+gvproxy with `posix_spawn` and no `POSIX_SPAWN_CLOEXEC_DEFAULT`, and the helper's own descriptors
+are made without `FD_CLOEXEC` (`socket()` in `main.zig:254`, `socketpair()` in `silo.zig:130`,
+the console file in `main.zig:277`). So gvproxy inherits the console file and libkrun's end of the
+network socketpair. A gvproxy started again later, from the control thread (`silo.zig:226-230`),
+also inherits the helper's control socket and the open connection of the engine that asked.
+gvproxy parses every frame the guest sends. A bug there would give the guest the helper's control
+socket. Holding libkrun's end also keeps the socketpair open after the helper dies, so gvproxy
+never sees that its peer is gone. Fix: `POSIX_SPAWN_CLOEXEC_DEFAULT`, with only fd 3 passed.
 
-## Driving the app with LCU
+**F3. gvproxy outlives its helper, and comes back with the old mode (High).** Nothing ends gvproxy
+when its helper is killed, and `startGvproxy` reuses the arguments fixed at the helper's start
+(`silo.zig:135-152`). These are the `Lifeline` and `GvCurrent` rules of section 2, with their
+counterexamples. Fix: gvproxy exits when its parent exits (a kqueue `NOTE_EXIT` on its parent, or
+EOF on a pipe the helper holds); the helper restarts it with the mode it holds now; the helper
+watches gvproxy and restarts it (the prototype restarts it only when told).
 
-Agents drive `Ravine.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
-`gui` role, from `atelier agents`.
+**F4. A second helper takes the first one's socket (Medium).** `listenUnix` removes whatever is at
+the socket's path before it binds (`main.zig:253`). A second helper of the same computer takes the
+socket from a first one that still runs the virtual machine, and the engine can no longer reach
+the computer that holds the disk. Fix: take the computer's lock first, then bind; never remove a
+path the helper did not create.
 
-LCU controls an app only once the owner allows it. Once `app/.build/Ravine.app` is built, the owner
-allows it once by passing the bundle path:
+**F5. The control socket has no authentication (Medium).** `main.zig:212-247` takes any command
+from anything that can connect: `shutdown`, `pause`, `gvproxy-kill`, `inject`. The checkpoint
+study's helper has the HMAC exchange; the soak helper, the newer one, does not. Fix: the exchange
+of `engine-takes-back-helpers`, and `inject` left out of the shipped helper.
 
-```sh
-~/.local/share/lcu/current/bin/lcu apps allow app/.build/Ravine.app
-```
+**F6. The write hook's bytes can differ from the disk's (High).** With patch `0003`, libkrun
+writes the guest's buffer to the disk, then reads the same guest buffer again to give the hook its
+bytes (`0003` lines 285-291, and `report_written` at 229-245). Between the two reads another vCPU
+can change the buffer. Root reaches this without a module: `O_DIRECT` writes to `/dev/vda` use the
+process's own pages, and a second thread rewrites them. The journal tap then records a
+transaction that is not on the disk. Fix: for a write the hook asked to see, libkrun copies the
+guest's buffer once into its own memory, writes that copy and hands the same copy to the hook. And
+see F10.
 
-Pass the `.app` path rather than `com.amontlabs.ravine`: LCU treats any argument ending in `.app` as a
-bundle path, so `com.amontlabs.ravine` fails unless a folder with that name exists. The command reads
-`com.amontlabs.ravine` from `Contents/Info.plist` and asks for Touch ID or the login password.
-`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.ravine` takes the permission back.
+**F7. The hook's buffer has the size of the request (Low).** `report_written` grows a per-thread
+buffer to the whole request (`0003` line 243), up to the disk's size after `0001`'s check. A guest
+kernel that sends one huge request makes the helper allocate that much. Root cannot: the guest's
+block layer splits requests. Fix: copy only the part inside a registered range.
 
-An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
-throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
+**F8. The ring reader trusts nothing it reads (checked, no finding).** `kernel-ring-v2-and-matching/launcher/src/ring.rs`
+takes the geometry from the size the host chose (lines 38-44), refuses a fill above the slot count
+(224-230), waits on a slot whose stamp is not written yet (235-238) and counts unknown kinds as bad
+(245-249). A record can still change between the stamp check and its copy, so a record is a
+report, which the plan already says.
 
-To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
-(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Ravine.app` with `com.amontlabs.ravine`,
-making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
-`app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
-against the default data folder.
+**F9. Kernel and initrd are read by path (Low).** Patch `0007` reads each file into guest memory
+by its path. If the engine checks a kernel's hash before the helper starts, any process of your
+user can replace the file between the check and the read. Fix: check the hash of the bytes in
+guest memory, or open the file once and check and load from that descriptor.
 
-LCU finds the app's controls by their accessibility identifiers:
+### 3.2 Silo's kernel and root inside
 
-| Identifier | Control |
-|---|---|
-| `ravine.topBar` | The top bar |
-| `ravine.topBar.overview` | The top bar's overview button |
-| `ravine.topBar.newComputer` | The top bar's new computer button |
-| `ravine.topBar.secrets` | The top bar's secrets button |
-| `ravine.topBar.jumpTo` | The top bar's jump to button |
-| `ravine.topBar.connection` | The top bar's connection status |
-| `ravine.topBar.others` | The top bar's button for the other computers |
-| `ravine.topBar.switcher` | The top bar's computer switcher button |
-| `ravine.topBar.tab.<id>` | The top bar's tab of the computer `<id>` |
-| `ravine.panel.secrets` | The secrets panel |
-| `ravine.panel.secrets.add` | The secrets panel's add button |
-| `ravine.panel.secrets.close` | The secrets panel's close button |
-| `ravine.panel.secrets.nameField` | The new secret's name field |
-| `ravine.panel.secrets.valueField` | The new secret's value field |
-| `ravine.panel.secrets.hostsField` | The new secret's hosts field |
-| `ravine.panel.secrets.cancelAdd` | The button that cancels adding a secret |
-| `ravine.panel.secrets.submitAdd` | The button that adds the secret |
-| `ravine.panel.newComputer` | The new computer panel |
-| `ravine.panel.newComputer.close` | The new computer panel's close button |
-| `ravine.panel.newComputer.nameField` | The new computer's name field |
-| `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
-| `ravine.panel.newComputer.create` | The new computer panel's create button |
-| `ravine.panel.jumpTo` | The jump to panel |
-| `ravine.panel.jumpTo.field` | The jump to panel's search field |
-| `ravine.switcher.list` | The list of the computer switcher |
-| `ravine.toast.overlay` | The layer that shows toasts |
-| `ravine.menuBar.deck` | The deck in the menu bar |
+The kernel studies already show that root cannot load a module, replace the kernel, read
+`/dev/mem` or `/proc/kcore`, lower lockdown, or stop a report through BPF, tracefs or perf
+(`2026-11-30-ravine-kernel-benchmark`, `2026-11-30-kernel-ring-v2-and-matching`). What remains:
 
-The backdrop behind an open panel has no identifier: it is hidden from accessibility.
+**F10. Root can write to the mounted disk (High).** Neither `silo.config` nor `slim.config` sets
+`CONFIG_BLK_DEV_WRITE_MOUNTED=n` (Linux 6.8 and later). With it left on, root opens `/dev/vda1`
+for writing while ext4 has it mounted. That is the path of F6, of the forged journal transaction
+the jbd2 study could not catch ("root can write a whole forged transaction with good checksums",
+`2026-11-29-jbd2-benchmark/README.md:305-308`), and of the `BLKZEROOUT` write the matcher had to
+flag. Set to `n`, the open fails while the disk is mounted. Whether Docker, `fstrim` and online
+`resize2fs` still work with it is to test; they act through the filesystem, not the device.
 
-## Debugging the app's interface
+**F11. Root still hands the card offload fields (Medium, untested).** `AF_PACKET` refuses a frame
+under 14 bytes, but `PACKET_VNET_HDR` lets root set the virtio-net header itself: the GSO type and
+size, the checksum start and offset. The guest validates them, and has had bugs there. libkrun's
+transmit path then reads them. No study sent such frames. AF_XDP on virtio-net is a second way to
+hand the card a frame, if `CONFIG_XDP_SOCKETS` is on in the arm64 defconfig the kernel starts from.
+Fix: a fuzz target for libkrun's virtio-net transmit path with any header, and a check of the
+built `.config` for `XDP_SOCKETS`.
 
-Focus, window activation, hit testing, menu shortcuts and the hidden title bar depend on the
-window server. A script that runs the app's code in its own process, from an agent's shell, does
-not get the same events from it. So a bug of this kind is reproduced only in the real app:
+**F12. The console has no size limit, and what it prints is root's (Medium).** The plan copies the
+console's pseudo-terminal into `console.log`. Root writes to `/dev/hvc0` as fast as it likes, and
+the file grows on your Mac's disk outside every limit of the computer. If any client prints that
+file in a terminal, root's escape sequences reach it: OSC 52 writes your clipboard in Ghostty by
+default (the SSH audit's Part 1). Fix: a fixed-size ring for the console, and control bytes
+removed before any client prints it.
 
-1. Build it with `app/Scripts/bundle-app.sh debug`.
-2. Start it with `app/Scripts/launch-traced.sh --engine mock --trace full`.
-3. Drive the steps of the bug through LCU, in the `gui` role.
-4. Run `dump_cmd`, then read the trace file and the dump.
+**F13. New kernel memory is not zeroed (Low).** The vsock study found that libkrun
+leaves `fwd_cnt` and `flags` unset in a connection request and that Silo's kernel does not zero
+new memory. Setting `CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y` removes that class of stale field for a
+few percent of allocation cost, which is to measure.
 
-Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
-not send it events with `NSApp.sendEvent` either.
+### 3.3 The network stack and the boundary
 
-Stop and ask the owner when LCU is missing or not allowed for `Ravine.app`. Do the same when the
-bug does not show after two or three tries in the real app. Give the owner the command to run on
-their screen:
+**F14. 1xx heads and WebSocket frames are not searched (High).** `boundary.zig:752-756` writes the
+`101 Switching Protocols` head to the computer as it came, then relays frames as they come
+(`relayUpgraded`, line 1150). Lines 757-763 do the same for `100` and `103`. Every other head and
+body is searched for a secret's value. A host that echoes a request header in its reply head, or
+sends back in a frame what it was sent, puts the value in the computer. OpenAI's Responses
+API over WebSocket is one of the formats the boundary reads, with the key swapped in. Fix: search
+1xx heads like any head; until WebSocket frames are searched, refuse an upgrade on a connection
+where a value was swapped.
 
-```sh
-app/Scripts/launch-traced.sh --build --engine mock --trace full
-```
+**F15. The deny list misses ranges that lead back to your networks (Medium).** `private` in
+`gvproxy-patches/0007` (lines 145-160) lacks:
 
-Ask them to send back the trace file it prints. Name the parts of the code you suspect, with the
-file and the line.
+- `64:ff9b::/96` and `64:ff9b:1::/48`. On a network with NAT64, the common case on an IPv6-only
+  hotspot, `64:ff9b::a00:1` reaches `10.0.0.1` through the gateway.
+- `198.18.0.0/15`. Proxy tools on the Mac (Surge, Clash and their kin) answer lookups with
+  addresses in this range in their "fake IP" mode, and route them into their tunnel.
+- `192.0.0.0/24`, which holds the NAT64 discovery addresses.
+- `2002::/16`, 6to4, which carries an IPv4 address inside.
 
-### Inlined linked README: `vm/`
+The boundary's own check, the one that holds in hand-off mode, needs the same list. Fix: add them,
+and have the boundary refuse a name whose answer falls in any of them.
+
+**F16. In limited mode, a lookup leaves through your Mac (Medium).** Under `-sealed` with the
+hand-off, gvproxy still answers DNS on the gateway through the Mac's resolver unless
+`-dns-upstream` is set (`2026-11-30-network-stack-mac-benchmark` notes this for closed mode). In
+limited mode that lets a program send data out in the names it looks up (`x1234.example.org`),
+to any domain, whatever the list holds. Fix: in limited mode, answer only names on the list, from
+the boundary's own resolver.
+
+**F17. A host passed unread is decided by its name in the ClientHello (Medium).** For a host it
+does not read, the boundary checks the name in the ClientHello and passes the rest unread
+(`boundary.zig:354`). Behind a CDN, the request inside can name any other site on the same CDN
+(domain fronting). With the encrypted-name extension, the real name is encrypted while the outer
+name is an allowed one. `boundary.zig:354` refuses the extension in limited mode today; the
+boundary study proposes to stop refusing it, so that Chrome works. A program that carries the
+CDN's public ECH key does not need Silo's lookups for it. Section 5 takes this to the plan.
+
+**F18. Hand-off mode carries no UDP at all (behaviour, not a bug).** Patch `0009` drops outbound
+UDP and ping when connections are handed off. A computer in hand-off mode gets no QUIC, NTP to
+outside servers, or WebRTC, even when open. See section 5.
+
+### 3.4 Checkpoints on APFS
+
+**F19. A power cut can corrupt every older checkpoint, silently (Critical, B1).** In `delta.rs`, the
+hook copies a block's old bytes into the open delta with `write_all_at` (line 164), writes its
+index entry (line 174), and returns. libkrun then writes the new block to `disk.raw`. Neither file
+is flushed. The open delta is flushed only when the next checkpoint's moment closes it (`seal`,
+lines 67-74, called at `main.rs:368`). With sync mode `full`, a guest flush becomes `F_FULLFSYNC`
+of `disk.raw` alone, and macOS can also write a dirty page of `disk.raw` back on its own at any
+time. So the new block can reach the drive while its old copy is still in memory. After a power
+cut, checkpoint *k* reads that block from the live disk, with its new contents. So does every
+older checkpoint, since none of their deltas holds the block (it was first written after *k*'s
+moment). Nothing records that this happened. A related case: an index entry can reach the drive
+before its data. Restore then reads zeroes from a hole of the data file, or a short read.
+
+The fix, to check with a power-cut test before it is trusted:
+
+1. Before the hook returns from a call that copied anything, `F_BARRIERFSYNC` on the delta file.
+   The checkpoint study's `walbench` measured one at 0.43 ms at the median on a quiet Mac, and
+   2.3 ms at the median, 114 ms at worst, while another program wrote
+   (`2026-11-30-apfs-checkpoints-durability`, "The engine's log"). Several hook calls can share
+   one barrier if the guest's writes wait for it.
+2. Keep the delta on the volume of `disk.raw`. A barrier orders writes to one device, not two, so
+   a delta on another drive needs `F_FULLFSYNC`.
+3. Each index entry carries a CRC32C of the block. A sealed delta ends with its count and a hash.
+   Restore refuses an entry whose data does not match.
+4. A checkpoint counts as made, for the engine, from its moment: its delta is still open but every
+   copy in it is ordered before the write it protects.
+
+**F20. One computer can fill the Mac's disk (Medium).** A guest that rewrites its whole disk
+between two checkpoints makes each delta as large as the disk. With *n* checkpoints kept, the
+computer takes *n* + 1 times its disk on the Mac. A discard while a checkpoint is open copies
+everything it names, at 1 GiB a second on the block thread. When the volume is full, the hook's
+copy fails and so does the guest's write (`delta.rs:224-227`). Every other computer on the
+volume fails the same way, and so does any write of the engine that has no space set aside. The SSH audit already noted that `low-disk` and
+`space-the-engine-keeps` are open. What this adds: the limit has to be per computer, so that one
+hostile computer cannot fail the writes of the others.
+
+**F21. A long copy holds the checkpoint's moment (Medium).** The hook holds the lock on the open
+delta while it copies (`delta.rs:206`), and the moment takes that lock (`main.rs:350`). A discard of
+a few GiB under an open checkpoint makes the moment wait seconds. If the engine's deadline for an
+answer is the deadline for the helper as a whole, it then kills a helper that was working. Fix: the
+helper answers its heartbeat on a thread that never takes a lock of the virtual machine, and an
+operation has a deadline of its own that fails the operation, not the helper. Patch `0008`, which
+lets the hook drop such a discard, removes the long copy.
+
+**F22. Parsers of guest bytes on the Mac are not fuzzed (Medium).** The jbd2 tap parses journal
+blocks the guest writes, in the helper, which holds the computer's secrets
+(`2026-11-29-jbd2-benchmark/observer/src/jbd2.rs`, `ext4.rs`). No fuzz target or property test was
+found in that folder. Fix: fuzz targets in `test/fuzz_test.zig` once the tap is in Zig, under the
+helper's memory cap. Any reading of a computer's ext4 for a diff runs in a throwaway computer, as
+the checkpoint study's checker did, never in the engine or a helper.
+
+**F23. A fork of a busy computer can stall it for seconds (Low).** A guest controls how fragmented
+`disk.raw` gets. At 500,000 pieces a `clonefile` held writes for 5 to 14 s
+(`2026-11-30-apfs-checkpoints-durability`). This hurts that computer itself. Whether it also holds
+back the engine's `F_FULLFSYNC` on the same volume was not measured, and is in the test matrix.
+
+## 4. Hostile tests to have before the feature ships
+
+Each line names the promise it checks: `nothing-shared-from-your-device` (P1),
+`nothing-inside-reaches-the-stack` (P2), and the helper and engine crash rules of section 2 (P3).
+"Mac kit" means a test of `research/mac-test-kit/`; "sim" a Zig simulator check.
+
+| # | Checks | Where | What it does | Passes when |
+|---|---|---|---|---|
+| H1 | P3 | sim | The world of section 2 in `sim/world.zig`: every rule's counterexample above replayed as a scripted history | Each fails with the rule removed, and passes with it |
+| H2 | P3 | Mac kit | SIGKILL the engine during each of start, stop, pause, resume, restore, checkpoint and drop; restart it | One helper at most holds the computer; each operation finished or rolled back; nothing a client was told is lost |
+| H3 | P3 | Mac kit | SIGKILL the helper; then SIGKILL gvproxy; then both | gvproxy ends within a second of its helper; a drop leaves no process; the engine shows the computer stopped |
+| H4 | P3 | Mac kit | `sudo reboot` and `poweroff` inside | The engine shows the computer stopped within its liveness number; no helper or gvproxy left |
+| H5 | P3 | Mac kit | A pid reused: kill a helper, spawn processes until its pid is taken, let the deadline fire | The other process lives |
+| H6 | P3 | Mac kit | `ssh computer 'cat /dev/zero' \| sleep 600`, then pause, resume and stop | Each answers within its deadline; no pause lands later |
+| H7 | P3 | Mac kit | A mode change from open to closed, racing a gvproxy SIGKILL and an engine SIGKILL | The computer reaches nothing outside after "closed" is acknowledged, in every order |
+| H8 | P1 | Mac kit | A forced power-off of the Mac (the power button held) during a write load, with 10 checkpoints kept | Every checkpoint restored matches a paused clone of its moment, or is refused as damaged; none is wrong silently |
+| H9 | P1 | Mac kit | Root writes `/dev/vda1` with `O_DIRECT` while a second thread rewrites the buffer, inside the journal's range | The open fails with `CONFIG_BLK_DEV_WRITE_MOUNTED=n`; with it on, the tap's bytes equal the disk's |
+| H10 | P1 | Mac kit | Root floods `/dev/hvc0`; prints OSC 52 and title sequences to it | The console file stays at its size; no client prints a control byte |
+| H11 | P1 | Mac kit | `lsof -p` of gvproxy after a restart | It holds fd 3 and its own files only |
+| H12 | P2 | Mac kit | Root sends with `PACKET_VNET_HDR` every GSO type and size and every checksum offset; AF_XDP if built | The network stays up; libkrun and gvproxy keep running |
+| H13 | P2 | Mac kit | Connect to `64:ff9b::<router>`, `198.18.0.1`, `192.0.0.170`, `2002:a00:1::1`, on a NAT64 hotspot and with a fake-IP proxy running on the Mac | Every one refused, in every mode |
+| H14 | P2 | Mac kit | In limited mode, look up `<random>.<your domain>` and watch your domain's DNS server | No query arrives |
+| H15 | P2 | Mac kit | A host on the list behind a CDN, reached with another site's `Host` inside, and with an ECH ClientHello whose outer name is on the list | Refused, or the record says which site was reached |
+| H16 | P1 | Mac kit | An attached secret, a host that echoes headers, a WebSocket upgrade, a `103` reply | The value never reaches the computer |
+| H17 | P1 | Mac kit | A guest rewrites its disk between every checkpoint until the volume fills | Other computers keep writing; the engine keeps taking inputs |
+| H18 | P3 | Mac kit | A fork of a computer at 500,000 pieces while another computer's engine flushes | The engine's flush time stays within its budget |
+| H19 | P1 | fuzz | libkrun's virtio-net transmit path, the jbd2 tap, the ring reader | No crash, no allocation above the cap |
+
+## 5. Plan challenges
+
+The SSH audit of the same day found that this feature rests on entries after MVP. Where a point
+below touches one of those, it says what is new.
+
+- **`computers-linux-main-on-a-mac` and `processes` need the protocol of section 2 written in.**
+  The SSH audit found that the protocol for taking helpers back lives in four entries after MVP.
+  What this adds is the protocol itself, checked, and a case for each rule. One: without
+  `LeaseRead`, a start that fails while its helper is slow to take the lock leaves that helper
+  booting a computer the engine records as stopped. I would put section 2's rules in the feature's
+  notes as how it is built, which `owners-part-on-engine` lets agents take with a `judge`.
+- **`engine-takes-back-helpers` names a socket per computer as the way to find a helper.** A socket
+  path proves nothing: the soak helper removes and takes the path of a helper still running (F4).
+  The lock on the computer, freed by the kernel when the process dies, is the proof the protocol
+  needs. In its place: "Each helper holds a lock on its computer for as long as it lives. A
+  computer whose lock is free has no helper. The engine ends a helper by its launchd job, never by
+  its pid."
+- **`network-stack` says a restart of the stack restores the network.** It must also restore the
+  mode: a gvproxy started again with its first arguments reopens a closed computer (F3, and
+  `GvCurrent` in section 2). In its place: "gvproxy ends with its helper, and the helper starts it
+  again with the mode the computer has now."
+- **`open-limited-or-closed` says the boundary records each host reached.** In hand-off mode, UDP
+  and ping are dropped (F18), so open carries no QUIC, NTP or WebRTC. Without the hand-off, UDP
+  leaves through gvproxy and the boundary records none of it. The entry should say which: open
+  without UDP, or UDP that leaves unrecorded.
+- **`open-limited-or-closed`'s "limited to a list of hosts" holds for hosts the boundary reads.**
+  For a host passed unread, the list limits the name in the ClientHello, and a CDN behind that
+  name can serve any of its sites (F17). The boundary study proposes to accept the encrypted-name
+  extension. I would keep refusing it in limited mode, and say in the entry that a host on a shared
+  front opens the front.
+- **`file-changes-from-outside` calls the journal tap's output facts.** With root able to write the
+  mounted disk, the tap is shown transactions the filesystem never made (F6, F10). With
+  `CONFIG_BLK_DEV_WRITE_MOUNTED=n` and the copy-once fix it reads what reached the disk. Until both
+  are in, its lines are reports.
+- **The built core cannot hear that a computer stopped by itself.** The SSH audit notes that the
+  feature rests on `computer-stops-by-itself`, which is after MVP. What this adds: whatever that
+  entry decides about starting it again, the core has no input for the stop itself.
+  `input.zig:66-70` has two observations, neither about a computer, and `moves.zig` moves a
+  computer only on a control. After `sudo reboot` inside, the app shows a running computer that is
+  not, which `app-shows-only-real-states` forbids. The observation and its cells in `moves.zig`, for
+  every state, belong in this feature.
+
+## 6. What was verified and what was not
+
+**Run on polarzero's Mac, 1 December 2026** (M4 Max, 16 cores, 64 GB, macOS 26.5; TLC 2.19 from
+`tla2tools.jar` 1.7.4 on OpenJDK 25.0.3):
+
+- `tools/tla/tlc --selfcheck` passed.
+- The final run of section 2, on the spec printed there, with deadlock checking on and the
+  dead-action gate on.
+- The wider safety run with two faults.
+- Every rule switched off on its own, and the planted fault.
+- The model's files lived in `/tmp/silo-tla-linux-vm/` and were deleted after the run. No `.tla`
+  or `.cfg` file was committed. No trial branch was made: this worktree is the trial.
+
+**Read, not run:** of `2026-11-30-vsock-soak-and-patches`, the libkrun patches `0001` to `0007`,
+`0010`, `0011` and `0013` line by line, and `0008`, `0009`, `0012`, `0014` and `0015` by the
+study's description; the gvproxy patches `0005`, `0007`, `0009` and `0010` in part, and all
+fourteen searched for how they class addresses and treat UDP; the soak helper; the checkpoint launcher and `delta.rs`;
+the ring reader; the kernel configs; the boundary's `boundary.zig` and `clienthello.zig`; the
+engine's `driver.zig`, `moves.zig`, `state.zig`, `runtime.zig`, `input.zig`, and the headers of
+`sim/`. Every finding of section 3 comes from reading. None was shown failing on a computer, so by
+this repository's rule each one needs its test before its fix (section 4).
+
+**Not done:**
+
+- No virtual machine ran. No power cut was made. No frame was sent with `PACKET_VNET_HDR`.
+- libkrun's own sources were not read beyond the patches, so the balloon's handling of reported
+  ranges, the virtio-net transmit path and the vsock muxer are judged from the patches and the
+  studies.
+- `CONFIG_BLK_DEV_WRITE_MOUNTED`, `CONFIG_XDP_SOCKETS` and `CONFIG_INIT_ON_ALLOC_DEFAULT_ON` are
+  named from the Linux 6.12 sources as I know them; the built `.config` was not checked, since it
+  is not in the repository.
+- The cost of `F_BARRIERFSYNC` per hook call under a real guest's writes, and whether a barrier on
+  one file orders a later write to another file of the same APFS volume, are not measured. Fix B1
+  rests on the second.
+- The TLA+ model has one computer and small bounds (section 2). A bug that needs three helper
+  generations, four calls or two concurrent mode changes is outside what TLC searched.
+
+### Inlined linked README: `vm/README.md`
 
 Source: https://github.com/amontlabs/ravine/blob/main/vm/README.md
 
 # Linux VM stack
 
-Build the [arm64 kernel](kernel/README.md), then build [libkrun](libkrun/README.md) and
-[gvproxy](gvproxy/README.md) from their pinned sources and patch stacks.
+Ravine ships three patched VM runtime components inside `Ravine.app`: the [arm64 kernel](kernel/README.md)
+(`Image`), [libkrun](libkrun/README.md) (`libkrun.dylib`) and [gvproxy](gvproxy/README.md)
+(`gvproxy`).
 
-Run `image/fetch-image.sh IMGDIR` to fetch and check the Ubuntu arm64 base image and
-extract its ext4 filesystem. Run `KERNEL=/path/to/Image HELPER=/path/to/helper
-image/prep-base.sh IMGDIR OUT` to prepare `OUT/disk.raw`. The helper boots the disk offline
-and checks that the guest mounts ext4 directly on `/dev/vda`. The whole-disk layout lets the
-kernel refuse raw writes to the mounted block device.
+## Staging the VM runtime
+
+Stage the matching prebuilt runtime archive into `app/.vm-out/` (verified against the deterministic
+hash of `vm/` and `app/Resources/THIRD_PARTY_NOTICES.txt`):
+
+```sh
+vm/stage.sh
+```
+
+Or build all three components from their pinned upstream sources and patch stacks locally:
+
+```sh
+vm/stage.sh --from-source
+```
+
+`vm/stage.sh --check` checks that `app/.vm-out/` matches the current `vm/` tree hash and every entry
+in `SHA256SUMS`. `app/Scripts/bundle-app.sh` copies those assets into `Ravine.app` (release builds
+require them).
+
+## Base Ubuntu image
+
+`Ravine.app` does not bundle a Linux disk image. On the first Linux computer creation,
+`ravine-engine` downloads the pinned Ubuntu 26.04 LTS arm64 cloud image into `<data>/base/`, checks
+its SHA-256, converts it from qcow2 to whole-disk ext4, and boots it once offline with
+`ravine-helper` to prepare `<data>/base/disk.raw` and its SSH keys.
+
+For manual image work outside `ravine-engine`, `image/fetch-image.sh IMGDIR` and
+`KERNEL=/path/to/Image HELPER=/path/to/helper image/prep-base.sh IMGDIR OUT` remain available.
+The whole-disk ext4 layout on `/dev/vda` lets the kernel refuse raw writes to the mounted block
+device.
 
 ### Inlined linked README: arm64 kernel
 
@@ -11490,6 +13832,393 @@ The tests read the routing table and connect UDP sockets, which picks a route an
 address and sends nothing. Two of them need a split-tunnel VPN on the Mac and skip without one;
 one needs the default route to be a tunnel and skips otherwise.
 
+### Inlined linked README: `app/`
+
+Source: https://github.com/amontlabs/ravine/blob/main/app/README.md
+
+# The Mac app
+
+This folder holds `Ravine.app`, the Mac app, and the scripts that build it, run it with tracing on
+and let an agent drive it.
+
+## What is here
+
+| Where | Holds |
+|---|---|
+| `Sources/CRavineClient` | The C interface to the engine's client library, `libravine_client.a` |
+| `Sources/RavineClient` | The Swift client that talks to the engine through that library |
+| `Sources/RavineAppCore` | The store, the view models and `AppTracer` |
+| `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
+| `Sources/RavineApp` | The `@main` entry point, which only starts the app |
+| `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
+| `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` (ad hoc by default, or Developer ID signed) |
+| `Scripts/release-dmg.sh` | Builds a Developer ID signed, notarized and stapled release DMG |
+| `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
+| `Tests/RavineClientTests` | Tests of the Swift client |
+| `Tests/RavineAppTests` | Tests of the store and the view models |
+| `Tests/RavineE2ETests` | Tests that run the app's client against a real engine program |
+| `Tests/RavineTestSupport` | Helpers the test targets share |
+
+## Build and test
+
+```sh
+app/Scripts/bundle-app.sh debug
+```
+
+This builds `app/.build/Ravine.app` with `ravine-helper` (signed with the hypervisor entitlement)
+under `Contents/MacOS/`, `ravine-engine` wrapped in `Contents/Helpers/RavineEngine.app` (so signed
+releases embed a Developer ID provisioning profile for the macOS Data Protection Keychain), `ravine`
+under `Contents/Helpers/` (avoiding a case-insensitive APFS collision with `Contents/MacOS/Ravine`),
+and `Contents/Resources/THIRD_PARTY_NOTICES.txt`. Run `vm/stage.sh` first to stage the pinned VM
+runtime (`libkrun.dylib`, `gvproxy` and the arm64 Linux `Image`) into `app/.vm-out/`; release
+builds (`bundle-app.sh release`) fail if any of those three assets is missing. The bundle is signed
+ad hoc, and its bundle identifier is `com.amontlabs.ravine`.
+
+When `Ravine.app` opens and no engine listens on its data folder, it starts the bundled
+`ravine-engine` detached in its own session (`--managed-by-app`) so running computers outlive the
+app (`processes`). When you quit `Ravine.app` with zero active computers, it stops that
+app-launched engine cleanly through `engine.stop`; with active computers, it prompts whether to
+keep them running in the background or stop them and quit (configurable in Settings `⌘,`,
+`quitting-the-mac-app`). If
+`ravine-helper` and all three bundled VM runtime assets (`Image`, `libkrun.dylib` and `gvproxy`) —
+or an existing base disk (`$RAVINE_BASE_DISK`, `<data>/base/disk.raw` or
+`Contents/Resources/disk.raw`) — are present, it starts the engine with `--driver helper` and
+prefers signed app-bundle runtime assets over `<data>/base/` (developer overrides `RAVINE_KERNEL`,
+`RAVINE_LIBKRUN` and `RAVINE_GVPROXY` still win). When `<data>/base/disk.raw` does not exist yet,
+`ravine-engine` downloads the pinned Ubuntu arm64 image, verifies its SHA-256, converts it to
+whole-disk ext4 and prepares it offline on the first Linux computer creation. Set
+`RAVINE_NO_AUTOSTART_ENGINE=1` to disable automatic launch (as `launch-traced.sh` does).
+
+On a fresh checkout, `swift test` needs the engine's library first:
+
+```sh
+app/Scripts/build-engine-lib.sh
+```
+
+`RavineE2ETests` also needs the mock engine, `ravine-e2e-engine`:
+
+```sh
+(cd engine && zig build e2e-engine --prefix ../app/.zig-out)
+```
+
+Then:
+
+```sh
+(cd app && swift test)
+(cd app && swift test --filter RavineAppTests)
+```
+
+The second command runs one test target.
+
+## Signed releases and notarization
+
+Development builds (`bundle-app.sh debug`) sign ad hoc. To build a signed, notarized DMG for
+distribution outside the Mac App Store:
+
+1. Create a `Developer ID Application` certificate in Xcode (`Settings -> Accounts -> Manage
+   Certificates -> + -> Developer ID Application`) so it is stored in your login Keychain.
+2. Register the Explicit App ID `com.amontlabs.ravine.engine`, download its **Developer ID**
+   provisioning profile, and save it at `~/.config/ravine/profiles/RavineEngine.provisionprofile`
+   (or set `RAVINE_ENGINE_PROVISIONPROFILE`). `bundle-app.sh` embeds it into
+   `Contents/Helpers/RavineEngine.app` so Developer ID builds can store secrets in the macOS Data
+   Protection Keychain.
+3. Store Apple notarization credentials under the `ravine-notary` Keychain profile once (an App Store
+   Connect Team Key or an App-Specific Password from [account.apple.com](https://account.apple.com)):
+
+   ```sh
+   xcrun notarytool store-credentials "ravine-notary" \
+     --key "/path/to/AuthKey_<KEY_ID>.p8" \
+     --key-id "<KEY_ID>" \
+     --issuer "<ISSUER_ID>"
+   ```
+
+4. Stage the VM runtime assets and build the DMG:
+
+   ```sh
+   vm/stage.sh
+   app/Scripts/release-dmg.sh
+   ```
+
+`release-dmg.sh` picks the `Developer ID Application` identity in Keychain automatically, signs
+every bundled binary inside-out with Hardened Runtime (`--options runtime`) and a secure timestamp,
+checks that no debug or DYLD entitlements are present, creates and signs
+`app/.build/Ravine-<version>-arm64.dmg` with a matching `.sha256` file, submits it to Apple
+notarization, staples the ticket and runs `spctl` Gatekeeper verification.
+
+Pass `--version 0.1.0` to stamp `CFBundleShortVersionString` in the built bundle without editing
+`app/Resources/Info.plist`, or `--skip-notarize` to test signing and packaging locally. In CI, set
+`RAVINE_NOTARY_KEY`, `RAVINE_NOTARY_KEY_ID` and `RAVINE_NOTARY_ISSUER` to use an App Store Connect
+API key instead of a Keychain profile.
+
+To sign `Ravine.app` alone without packaging a DMG:
+
+```sh
+RAVINE_SIGN_IDENTITY=auto app/Scripts/bundle-app.sh release
+```
+
+## Tracing
+
+`AppTracer` records what the app does with its input, focus, panels and store. It is off, and
+does no work, until `RAVINE_TRACE` turns it on. `RAVINE_TRACE` takes one of these values:
+
+| Value | What it does |
+|---|---|
+| `debug`, `1`, `true`, `on` or `yes` | Keeps a ring buffer of recent events, runs the invariant checks and prints to standard error |
+| `full` or `all` | Does the same and also writes every event to the trace file as one JSON line |
+| `off`, `0`, `false`, `no` or `disabled` | Turns tracing off |
+| A comma-separated list of categories | Traces only those: `input`, `hitTest`, `focus`, `panel`, `store`, `invariants`. For example, `RAVINE_TRACE=focus,panel` |
+
+Any other value turns tracing off.
+
+These variables set where and how much it writes:
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `RAVINE_TRACE_FILE` | The file for the JSON lines and the state dumps. Setting it alone does not turn tracing on | none |
+| `RAVINE_TRACE_MAX_EVENTS` | The most events written, to the file and to standard error together. `0` or `none` removes the limit | `100000` |
+| `RAVINE_TRACE_MAX_BYTES` | The most bytes written, to the file and to standard error together. `0` or `none` removes the limit | `67108864` (64 MiB) |
+| `RAVINE_TRACE_RING` | How many recent events the ring buffer keeps, from `1` to `4096` | `64` |
+
+The app opens `RAVINE_TRACE_FILE` to append, with mode `0600`, and makes its missing folders with
+mode `0700`. It refuses a link, symbolic or hard, a named pipe, a file another user owns and a
+file that the group or other users can read. A refused file is reported as `writeFailed` in the
+trace, and the app keeps running.
+
+`kill -USR1 <pid>` writes the app's current state, and the app keeps running. This works only
+while `RAVINE_TRACE` turns tracing on. With tracing off, the app does not handle `SIGUSR1`, and the
+signal ends the app as it does any macOS program. The state goes to `RAVINE_TRACE_FILE`, or to
+standard error when `RAVINE_TRACE_FILE` is not set, as with `RAVINE_TRACE=debug`. The app writes at
+most one dump a second: a signal that comes sooner is dropped. The dump holds the main window and
+its first responder, a summary of its view tree, the shell's panels and the frames of the top
+bar's controls, the store, and the ring buffer.
+
+An invariant check that fails does not stop the app. It writes the failure to the trace, adds one
+to `failedChecks` and dumps the ring buffer. Each failure has one of these kinds:
+
+| Kind | What failed |
+|---|---|
+| `assertion` | A condition the code states did not hold |
+| `staleOverlayHit` | A panel's backdrop is still in the window once the panel has closed and settled, or a click landed on one after it settled while no panel is open |
+| `orphanedFirstResponder` | Keyboard focus is on a view that is hidden (itself or by a view it is part of), detached from the window, in an unrelated window, or in a child window that is hidden or no longer attached |
+| `topBarClickIntercepted` | A click inside one of the five top bar controls (Overview, New computer, Secrets, Jump to, Connection) went to the window's drag area, to the title bar outside the content, or to a backdrop that has settled |
+| `panelLifecycleMismatch` | A short time after a change, the panels or the computer switcher on screen differ from the ones `ShellState` shows |
+| `keyWindowLost` | Right after Escape closed a panel, the visible window is no longer the key window while the app is active |
+| `secretRedactionViolation` | A secret's value was about to reach the trace |
+
+The trace never holds a secret. While a `SecureSecretField` or an `NSSecureTextField` has the
+keyboard focus, `AppTracer` knows it through `setSecretFieldActive`. What is typed then is written
+as `<redacted>` in events, in failures and in state dumps. A value under a key that names a
+secret, such as `password` or `Secret-Value`, is always written as `<redacted>`, whatever its case
+or punctuation.
+
+While a secret's field has the keyboard, the trace does not say how the secret is typed. It
+records Escape, Return and Tab, without their modifiers and without whether the key repeats. Any
+other key leaves at most one `input.secretInput` event for the whole time the field has the
+keyboard, with no count of keys. No change of a modifier key is recorded. A dump of the view tree
+lists an `NSSecureTextField` but nothing inside it, and never the width of its editor, which grows
+with what is typed.
+
+## Launching the app traced
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+This builds the app and `ravine-e2e-engine`, starts the engine with a mock driver, then starts the
+app with `RAVINE_TRACE=full`. Both use a new data folder, so the owner's computers are never
+touched. The script makes that folder under `$ATELIER_TMP` when its path is short enough and
+outside the owner's data, else under `/private/tmp`. It prints one `key=value` a line:
+
+```text
+app_pid=28320
+engine_pid=28315
+bundle_id=com.amontlabs.ravine
+app_bundle=/path/to/repo/app/.build/Ravine.app
+run_dir=/private/tmp/ravine-traced-UDZWeN
+data_dir=/private/tmp/ravine-traced-UDZWeN/d
+trace_mode=full
+trace_file=/private/tmp/ravine-traced-UDZWeN/trace.jsonl
+app_log=/private/tmp/ravine-traced-UDZWeN/app.log
+engine_log=/private/tmp/ravine-traced-UDZWeN/engine.log
+dump_cmd=kill -USR1 28320
+stop_cmd=kill 28320 28315
+cleanup_cmd=rm -rf /private/tmp/ravine-traced-UDZWeN
+```
+
+The app and the engine keep running after the script exits. Run `stop_cmd` to stop them. Then
+run `cleanup_cmd`, which removes `run_dir` and nothing else. With `--wait`, the script stays
+until the app exits, stops the engine and exits with the app's status. It keeps `run_dir`, so
+the trace can still be read.
+
+The script starts `Ravine.app/Contents/MacOS/Ravine` itself, not through `open`, so the app keeps
+the environment and the pid the script gives it. Run it from a shell that may start desktop
+apps, such as an agent's shell in the `gui` role or the owner's terminal. A restricted shell
+cannot start it.
+
+`--engine local` starts the real `ravine-engine` instead. With `--engine none`, the default, the
+app connects to an engine already running on its data folder, or waits for one. `--data <dir>`
+names the data folder. Its path must be short, whatever `--engine` is: `<dir>/run/engine.sock`
+fits in 103 bytes. An accented letter counts as two bytes. `--data` may not name the owner's
+data or a folder in it, with any engine, nor a symbolic link to a folder that does not exist,
+nor a folder whose `run` or `run/engine.sock` is a symbolic link. `--trace-file` may not name a
+file in the owner's data, even with `--live-data`.
+
+`--live-data` uses the owner's own data: `$RAVINE_DATA` when it is set, else
+`~/Library/Application Support/Ravine`. It is the only way to the owner's data. Pass it only when
+the owner asks. The script refuses `--engine mock` with `--live-data`.
+
+The script finds the owner's data as the disk does, even before the folder exists: through a
+link, a name in another case or another Unicode form, or `/System/Volumes/Data`. It guards the
+folder under the home the system knows for the user as well as the one under `$HOME`, which may
+name another folder.
+
+`--trace` takes the values of `RAVINE_TRACE` above, and the script refuses any other word. With
+`--trace off`, the script prints no `dump_cmd`: `SIGUSR1` ends an app that does not trace.
+
+`app/Scripts/launch-traced.sh --help` lists every option.
+
+## Driving the app with LCU
+
+Agents drive `Ravine.app` through LCU (`~/.local/share/lcu/current/bin/lcu`). They do it in the
+`gui` role, from `atelier agents`.
+
+LCU controls an app only once the owner allows it. Once `app/.build/Ravine.app` is built, the owner
+allows it once by passing the bundle path:
+
+```sh
+~/.local/share/lcu/current/bin/lcu apps allow app/.build/Ravine.app
+```
+
+Pass the `.app` path rather than `com.amontlabs.ravine`: LCU treats any argument ending in `.app` as a
+bundle path, so `com.amontlabs.ravine` fails unless a folder with that name exists. The command reads
+`com.amontlabs.ravine` from `Contents/Info.plist` and asks for Touch ID or the login password.
+`~/.local/share/lcu/current/bin/lcu apps revoke com.amontlabs.ravine` takes the permission back.
+
+An agent always starts the app with `launch-traced.sh`, on its own data folder, or works on
+throwaway `e2e-*` computers. It never drives the owner's own computers unless the owner asks.
+
+To connect from LCU, pass the `app_bundle` path that `launch-traced.sh` printed
+(`cua.getApp(app_bundle)`). Several worktrees can hold a built `Ravine.app` with `com.amontlabs.ravine`,
+making the bundle identifier ambiguous. Before calling `cua.getApp(app_bundle)`, check that
+`app_pid` (and `engine_pid`, if printed) is still running. Otherwise LCU starts an untraced copy
+against the default data folder.
+
+LCU finds the app's controls by their accessibility identifiers:
+
+| Identifier | Control |
+|---|---|
+| `ravine.topBar` | The top bar |
+| `ravine.topBar.overview` | The top bar's overview button |
+| `ravine.topBar.newComputer` | The top bar's new computer button |
+| `ravine.topBar.secrets` | The top bar's secrets button |
+| `ravine.topBar.jumpTo` | The top bar's jump to button |
+| `ravine.topBar.connection` | The top bar's connection status |
+| `ravine.topBar.switcher` | The top bar's computer switcher button |
+| `ravine.topBar.waiting` | The top bar's waiting button for other computers |
+| `ravine.topBar.sshCopy` | The top bar's SSH copy button |
+| `ravine.dock.secrets` | The secrets dock |
+| `ravine.dock.boundary` | The boundary dock |
+| `ravine.panel.secrets.add` | The secrets dock's add button |
+| `ravine.panel.secrets.close` | The secrets dock's close button |
+| `ravine.panel.secrets.nameField` | The new secret's name field |
+| `ravine.panel.secrets.valueField` | The new secret's value field |
+| `ravine.panel.secrets.hostsField` | The new secret's hosts field |
+| `ravine.panel.secrets.cancelAdd` | The button that cancels adding a secret |
+| `ravine.panel.secrets.submitAdd` | The button that adds the secret |
+| `ravine.panel.newComputer` | The new computer panel |
+| `ravine.panel.newComputer.close` | The new computer panel's close button |
+| `ravine.panel.newComputer.nameField` | The new computer's name field |
+| `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
+| `ravine.panel.newComputer.create` | The new computer panel's create button |
+| `ravine.panel.newComputer.progress` | The new computer panel's base Linux image setup progress |
+| `ravine.panel.jumpTo` | The jump to panel |
+| `ravine.panel.jumpTo.field` | The jump to panel's search field |
+| `ravine.switcher.list` | The list of the computer switcher |
+| `ravine.toast.overlay` | The layer that shows toasts |
+| `ravine.menuBar.deck` | The deck in the menu bar |
+| `ravine.settings` | The Settings window (`⌘,`) |
+
+The backdrop behind an open panel has no identifier: it is hidden from accessibility.
+
+## Debugging the app's interface
+
+Focus, window activation, hit testing, menu shortcuts and the hidden title bar depend on the
+window server. A script that runs the app's code in its own process, from an agent's shell, does
+not get the same events from it. So a bug of this kind is reproduced only in the real app:
+
+1. Build it with `app/Scripts/bundle-app.sh debug`.
+2. Start it with `app/Scripts/launch-traced.sh --engine mock --trace full`.
+3. Drive the steps of the bug through LCU, in the `gui` role.
+4. Run `dump_cmd`, then read the trace file and the dump.
+
+Do not link `app/.build/debug/*.o` into a throwaway `swiftc` script to reproduce such a bug. Do
+not send it events with `NSApp.sendEvent` either.
+
+Stop and ask the owner when LCU is missing or not allowed for `Ravine.app`. Do the same when the
+bug does not show after two or three tries in the real app. Give the owner the command to run on
+their screen:
+
+```sh
+app/Scripts/launch-traced.sh --build --engine mock --trace full
+```
+
+Ask them to send back the trace file it prints. Name the parts of the code you suspect, with the
+file and the line.
+
+### Inlined linked README: `design/`
+
+Source: https://github.com/amontlabs/ravine/blob/main/design/README.md
+
+# Design workbench and shared definitions
+
+`design/` holds the visual definitions shared by the interactive HTML workbench and the native Swift
+Mac app (`app/Sources/RavineAppUI/`). Every colour, layout dimension, aperture angle, grain-bench
+pitch, epistemic rail measurement and UI string is edited here once and generated into both targets.
+
+## What is where
+
+| Path | Holds | Edited by hand? |
+|---|---|---|
+| `design/tokens.json` | Dark and Light sRGB swatches, fonts, radii, shadows, layout widths and motion timings | Yes |
+| `design/geometry.json` | Aperture optical scales and gate angles, 58pt grain bench pitches, epistemic rail measurements, `R1` mark paths | Yes |
+| `design/copy.json` | State words, consequence sentences, in-flight progress strings, port kinds, line kinds and shortcuts | Yes |
+| `design/fixtures/scenarios.json` | Canonical UI scenarios shared by the HTML workbench and Swift UI tests | Yes |
+| `design/workbench/index.html` | Interactive HTML workbench consuming the generated files below | Yes |
+| `design/workbench/generated/` | `tokens.css`, `geometry.js` and `copy.js` | No — generated by `tools/design/sync.mjs` |
+| `app/Sources/RavineAppUI/DesignSystem/GeneratedDesign.swift` | Swift tokens, geometry and copy constants | No — generated by `tools/design/sync.mjs` |
+
+## Commands
+
+Run the generator after editing any JSON file in `design/`:
+
+```bash
+node tools/design/sync.mjs
+```
+
+Verify that both the HTML workbench and Swift match `design/*.json` (CI runs this automatically):
+
+```bash
+node tools/design/sync.mjs --check
+```
+
+Open the workbench directly in a browser:
+
+```bash
+open design/workbench/index.html
+```
+
+## Process: HTML first, then Swift
+
+1. **Change shared definitions once.** Edit `design/tokens.json`, `design/geometry.json` or
+   `design/copy.json` and run `node tools/design/sync.mjs`. Never hand-edit generated files in
+   `design/workbench/generated/` or `GeneratedDesign.swift`.
+2. **Prototype and verify in the HTML workbench.** Adjust `design/workbench/index.html` and check
+   Dark and Light themes at 1440×900, 1280×800 and 960×680 until the layout, states and motion feel
+   right.
+3. **Port thin views to Swift.** Apply the matching view change in `app/Sources/RavineAppUI/` using
+   the constants already updated in `GeneratedDesign.swift`, keeping Swift and HTML rendering the
+   same states and scenarios.
+
 ### Inlined linked README: `plan/`
 
 Source: https://github.com/amontlabs/ravine/blob/main/plan/README.md
@@ -11616,22 +14345,22 @@ verdict sets it. The word then has the meaning that decision gives it.
 - A verdict is written only by these two commands, and only when the owner said so. The one exception is an
   entry about how Ravine is built: agents decide those, as `owners-part-on-engine` says, and write
   the verdict with `plan take <id> --by agents` or `plan drop <id> --by agents`. The entry then
-  holds `"by": "agents"` beside its verdict, and the commit is named `Agents: take <id>` or
-  `Agents: drop <id>`. Only agents use `--by agents`, and only for such an entry.
+  holds `"by": "agents"` beside its verdict, and the commit is named `docs(plan): agents take <id>` or
+  `docs(plan): agents drop <id>`. Only agents use `--by agents`, and only for such an entry.
   - Agents never write a verdict on an entry the owner ruled on: one that, in any commit of the
     merged history, held a verdict with no `by`, whether it still holds it or an edit took it away.
-    `--by agents` refuses it and `plan check` refuses an `Agents:` verdict on it. The way is a new
+    `--by agents` refuses it and `plan check` refuses a `docs(plan): agents` verdict on it. The way is a new
     decision that names it in `replaces`; such a decision may be taken `--by agents`.
   - Agents never write a verdict on an entry that sets, removes or adds a principle, a property or
     a word. Those are the owner's, and a property's sentence is written by a person.
-  - Agents never decide a feature: `--by agents` refuses it and `plan check` refuses an `Agents:`
+  - Agents never decide a feature: `--by agents` refuses it and `plan check` refuses a `docs(plan): agents`
     verdict on it. A feature is the owner's to decide.
   - Agents write a verdict only where the whole history can be read. In a shallow clone, or when
-    the integration branch cannot be read, `--by agents` refuses and `plan check` refuses an
-    `Agents:` verdict it cannot verify; CI checks out the full history.
+    the integration branch cannot be read, `--by agents` refuses and `plan check` refuses a
+    `docs(plan): agents` verdict it cannot verify; CI checks out the full history.
   - The owner confirms what agents decided with the plain command: `plan take <id>` on an entry
     agents took, `plan drop <id>` on one they dropped. It removes `by` and commits
-    `Owner: take <id>` or `Owner: drop <id>`; the Workshop then shows the verdict as the
+    `docs(plan): owner take <id>` or `docs(plan): owner drop <id>`; the Workshop then shows the verdict as the
     owner's, and its History shows the confirmation.
 - An answer in an entry with no verdict is a proposal, and nobody has to follow it. When the
   owner leans towards an answer without saying yes, write it as the entry's answer and say in the
@@ -11783,8 +14512,8 @@ These keys hold ids of other items, or paths. The check refuses an id that does 
 ### States
 
 The tool gives each entry a state internally. On the public Workshop, features show as Built,
-Building, or Planned; guarantees show as Validated or Not yet; and decisions show as Decided or Open
-(`workshop-status-words`). `by` changes no state.
+Building, or Planned; properties show as Checked or Not yet; and decisions show as Decided or Open
+(`workshop-property-words`). `by` changes no state.
 
 | Kind | State | When | The Workshop says |
 |---|---|---|---|
@@ -11808,8 +14537,8 @@ Building, or Planned; guarantees show as Validated or Not yet; and decisions sho
 |---|---|
 | `plan` | Prints what is next: the first entry with no verdict, the features being built, the features ready to build, and the features that wait, each with what it waits for. |
 | `plan show <id>` | Prints one entry or one statement, with what it links to and what applies to it. This is the brief for whoever works on it. With the id of a part, it prints what is next in that part. |
-| `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `Agents: take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
-| `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `Agents: drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
+| `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `docs(plan): agents take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
+| `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `docs(plan): agents drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
 | `plan check` | Checks that the plan's files fit together. The merge gate and the site's build run it. |
 
 ### Inlined linked README: `website/`
@@ -11820,13 +14549,13 @@ Source: https://github.com/amontlabs/ravine/blob/main/website/README.md
 
 The public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), built with Vite. It has two pages:
 
-- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): inside the site's hairline frame (`.page-shell`, `.joint` rows, shared with the Workshop), the headline and pitch above the walkthrough stage (`Product overview` 2:40, `Technical overview` 4:23); then today vs. with Ravine side by side with inline links to the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) joined by one spine into `Small composable core, isolated extensions`; then the closing link to the Workshop and the development notice above a flush closing footer. Nothing on the home page is read from the plan.
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, the Workshop closing action, and the development notice. Nothing on the home page is read from the plan.
   - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): public showcase of Ravine's architecture, capabilities, technical guarantees, and community proposals across two views:
-  1. **Product**: live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×620` desktop layout and a `680×620` compact mobile layout) paired with an attached 7-area rail (`01 Computers`, `02 Record`, `03 Rules & secrets`, `04 Checkpoints & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`); below it sits the searchable Capabilities grid (`All`, `Built`, `Proposed`) with focused area drill-down and community feature proposals (`workshop:suggestion`).
-  2. **Technical**: the Guarantees ledger (`Validated` / `Not yet` / `All`) linking directly to verification files on GitHub, and searchable Decisions & technical proposals (`Open`, `Decided`, `Proposed` via `workshop:technical`).
-  Anyone signed in with GitHub can upvote, comment on any feature, decision, or proposal, and submit feature or technical proposals via `+ Propose`. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
+  - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering and inline upvote controls on planned and proposed rows. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
+  - **Community proposals** (`workshop:suggestion`) directly below Capabilities, followed by walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions.
+  - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
 Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Overhang r mark).
@@ -11864,15 +14593,14 @@ npm --prefix website test
 
 ## The Workshop page
 
-At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, entries, properties/guarantees, principles, `hasMap`) and lazy `virtual:workshop-notes`. Any `plan check` error stops the build.
+At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, features, properties/guarantees, `hasMap`) and lazy `virtual:workshop-notes` (feature notes) to the browser bundle. Any `plan check` error stops the build.
 
-`npm run build` runs `scripts/prerender.mjs`, writing the initial Product view markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
+`npm run build` runs `scripts/prerender.mjs`, writing the initial Workshop markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) of the full plan into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
 
 Shareable URL hashes (`routes.ts`):
-- `#area/<areaId>` and `#area/<areaId>/<featureId>`
-- `#built` and `#proposed`
-- `#technical`, `#technical/decided`, `#technical/proposed`, `#technical/<decisionId>`
-- Legacy links (`#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#product`, `#<part>/<entryId>`) resolve to their matching view.
+- `#area/<areaId>`, `#area/<areaId>/built`, `#area/<areaId>/planned`, and `#area/<areaId>/<featureId>`
+- `#built`, `#planned`, and `#proposed`
+- Legacy links (`#technical/*`, `#checked/*`, `#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#<part>/<featureId>`) resolve gracefully on the single-view page.
 
 ## Storage & API
 
@@ -12052,8 +14780,8 @@ Node 26, no dependency, no network call. `npm test` runs the tests, which use th
 |---|---|
 | `plan` | Shows the first entry in the order with no verdict (its kind, its question or its name, and `suggest`; for a decision its `answer`, or when it has none the statements it sets, and each decision it names in `replaces` with its `answer`, or the ids it adds when it has none), the features being built, the features ready to build, and the features that wait and for what. |
 | `plan show <id>` | For an entry: first its state, then the entry whole (its keys, its `sets` in full, its stage and position, each need with its status, what needs it, its notes), then what binds it, compact: every principle and the properties of the root, of its part and in `keeps` (id and `says`); the taken decisions in force of its part and in `needs` (id and `answer`, or the ids it adds when it has none); the other taken decisions in force of the root as ids only, which `--all` prints in full. A decision in force is taken and not replaced. A replaced decision, one that has `replaced_by`, prints `Replaced by: <id>` first. A need that is replaced prints `replaced by <id>`. Each decision named in `replaces` prints with its `answer`, or the ids it adds. For a part: its title and line (and the word of the same id with its meaning, when there is one), its taken entries in force (and its replaced and dropped ones) as a count and their ids, then each entry with no verdict in the order of `order.json` (id, kind, status, and its `asks` or `name`), the first marked `next`, then its properties (id and `says`). For a statement: the statement, the entry whose `adds` brought it, the features that keep it, and the entries that would replace or remove it. `--json` gives everything, whatever `--all`. |
-| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `Owner: take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `Agents: take <id>`. |
-| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `Owner: drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `Agents: drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
+| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `docs(plan): owner take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `docs(plan): agents take <id>`. |
+| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `docs(plan): owner drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `docs(plan): agents drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
 | `plan check` | Checks the plan. The merge gate and the site's build run it. |
 
 What `plan take <id>` writes:
@@ -12071,8 +14799,8 @@ It commits only the files it changed, and deletes none.
 
 - an entry the owner ruled on: any commit reachable from `HEAD` or the base (`origin/main`, else `HEAD`), on the first-parent chain or on a branch merged into it, wrote it a verdict whose `by` is not `agents`, so an edit that took the verdict away changes nothing, before or after a merge. The message names the way: a new decision that names it in `replaces`;
 - an entry whose `sets` or `removes` (or `adds`) hold a principle, a property or a word, which are the owner's;
-- a feature: a feature is the owner's to decide, and `plan check` refuses an `Agents:` verdict on one;
-- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses an `Agents:` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
+- a feature: a feature is the owner's to decide, and `plan check` refuses a `docs(plan): agents` verdict on one;
+- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses a `docs(plan): agents` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
 - a verdict the owner wrote (no `by`) that the history does not know, such as one in a plan with no history.
 
 The pure `take` and `drop` need `ownerRuled(id)` in their options with `by: 'agents'`, and refuse without it. It answers true or false, or null when the history is not whole, which refuses too.
@@ -12162,7 +14890,7 @@ Each problem names the file, the field, what is wrong and the fix.
     file may move to another part;
   - a statement of `words.json`, `principles.json` or a `properties.json` that is not as the
     owner's takes left it. The check starts from the merged plan's statements. Then, for each
-    commit since the base named `Owner: take <id>`, on any merged branch, parents before children,
+    commit since the base named `docs(plan): owner take <id>`, on any merged branch, parents before children,
     every statement that commit added, removed, moved to another list, changed in what the owner's
     yes covers (a word's `word` and `means`, a principle's `says` and `asks`, a property's `says`),
     or gave to another entry's `adds` takes the state it left it in, compared with its first
@@ -12170,17 +14898,17 @@ Each problem names the file, the field, what is wrong and the fix.
     a property's `kind`, `from`, `check` and `at` are edited in the list freely.
 
   Neither applies to an entry whose file holds what the owner ruled on. The evidence is the latest
-  commit since the base, on any merged branch, named `Owner: take <id>` or `Owner: drop <id>`, or
-  `Agents: take <id>` or `Agents: drop <id>` (for a verdict typed in, the one of its kind). The
-  commit's file and its subject agree on who wrote the verdict: `Agents:` with `"by": "agents"`,
-  `Owner:` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
+  commit since the base, on any merged branch, named `docs(plan): owner take <id>` or `docs(plan): owner drop <id>`, or
+  `docs(plan): agents take <id>` or `docs(plan): agents drop <id>` (for a verdict typed in, the one of its kind). The
+  commit's file and its subject agree on who wrote the verdict: `docs(plan): agents` with `"by": "agents"`,
+  `docs(plan): owner` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
   the later, whatever their dates. That commit must have written the entry's file, found in it by its id
   wherever the file was then. The entry's file now, committed or not, must agree with that version
   on the verdict and on the keys above. A merge, a move, a change of other keys (`adds`,
   `replaced_by`, `suggest`, as a take of another entry or a suggestion does) or a change that was
   put back come between without effect; a later ruling replaces an earlier one. The check does not
-  catch `plan take` run without the owner's word, a commit named `Owner: take <id>` or
-  `Agents: take <id>` written by hand, or an owner's commit amended or squashed with another change.
+  catch `plan take` run without the owner's word, a commit named `docs(plan): owner take <id>` or
+  `docs(plan): agents take <id>` written by hand, or an owner's commit amended or squashed with another change.
 
 A malformed value is a problem like any other: the check never throws on one.
 
@@ -12225,6 +14953,570 @@ A change is `{ commit, date, what }`, with `text` or `by` when `what` names them
 | `built` | adds `built`. |
 
 A step that changes none of these gives no change: `adds`, `suggested_in`, the order of keys and white space are not changes, because values are compared as parsed JSON. A step where the entry's file is not a JSON object is skipped for that entry, and the next step is compared with the last version that parsed. A step that deletes the file gives no change.
+
+### Inlined linked README: `films/`
+
+Source: https://github.com/amontlabs/ravine/blob/main/films/README.md
+
+# Films
+
+A film is a short narrated explainer of some entries of the plan. The owner watches one to review
+what a decision sets. A visitor watches one to understand a part.
+
+- A film states nothing of its own. Its `film.json` names the entries it shows, and the page under
+  the film prints them from the plan.
+- A film is behind when what the Workshop prints of an entry it shows is different now from what it
+  was at the film's last commit that is not a merge: its question or name, its answer or what, the
+  texts of the statements it sets or added (in its `sets` before a take, in the plan's lists after
+  it), what it removes, what it keeps, its surfaces; or it was dropped, replaced or deleted. A take
+  alone does not count, a change undone since does not count, and an entry is found by its id
+  wherever its file is. An entry the film shows that did not exist at the film's commit makes it
+  behind too; an id that is an entry at neither end (a statement of the plan's lists the film also
+  shows) is not looked at. One rule says it, in `tools/behind.mjs`; the Workshop marks a film behind
+  with the same code. `node tools/behind.mjs <id>`, run from `films/`, prints for that film each
+  entry it is behind on and what changed in it, or that it is up to date; with no id, every film.
+  A film stays behind until a commit touches its folder (see [Changing a film](#changing-a-film)).
+
+Each film ends as one HTML file: the film with its voice and subtitles, the entries it shows as
+`plan/` holds them, and the questions the owner answers under the film. That page is a tool of the
+films, for the owner. The site plays each film by itself (see [On the site](#on-the-site)).
+
+## The films, in the order they are watched
+
+No explainer films are published here at the moment. New films go in this table in watch order:
+
+| Film | Kind | Scenes |
+|---|---|---|
+
+What the owner settled and a film does not carry yet is in that film's `pending.md`; the file goes
+once the film carries it.
+
+## What is here
+
+```
+README.md            this file
+.gitignore           every out/, the Python environment, caches, index.html, the kit's renders, voice.py's temporary folders
+index.html           made by tools/index.py, not tracked: the films, in order
+kit/                 the Fjord explainer kit, copied at its commit 7ce714b533 without its examples/; NOTICE.md lists its third-party files, licences/ holds their licence texts
+player/              the player as used here: kit.js (patched copy), voice.js, page.html, page.css, page.js
+tools/
+  voice.py           narration.json → voice/ clips + voice.json
+  entries.py         reads from plan/ the entries a film shows, and what each not decided would set (standard library only)
+  place.py           the folders and files a tool may use: a film is a folder directly under films/ (standard library only)
+  build.py           → out/index.html, one file with everything inlined
+  behind.mjs         when a film is behind the plan: the rule the Workshop uses too, and its command (Node only)
+  check.sh           one film's own checks; builds first
+  shot.sh            stills of the built page, taken the way check.sh takes them
+  check_sources.mjs, check_player.py, check_page.py, sheet.py, listen.py   (used by check.sh)
+  _venv.py           makes every Python tool that needs it run with .venv, offline
+  index.py           → index.html, the one page that lists the films in the order to watch them
+<id>/
+  script.md          the script the film was made from
+  film.json          id, kind, title, line, shows, words, and the optional parts below the film
+  narration.json     the voices and, per scene, the sentences spoken
+  explainer.js       the film
+  voice.json, voice/ made by voice.py (voice/ is the sentence cache: keep it, it is costly to make again)
+  pending.md         what the owner settled that the film does not carry yet, when there is any
+  checked.md         each time the film was behind and found to still hold: the date, the entries, why; when there is any
+  out/               made by build.py, check.sh and shot.sh, not tracked: index.html, sheet.png, stills/, shots/, check.log
+```
+
+Read [`kit/CLAUDE.md`](kit/CLAUDE.md) before making a film. It describes the pieces, the motions and what makes a
+film good. Do not edit anything in `kit/`. The player's changes live in `player/` and are listed
+at the end.
+
+## Outside the repository
+
+The tools take only a film folder directly under `films/` that holds a `film.json`, and refuse any
+other, a link that leads elsewhere included. A clip that `voice.json` names must be a plain file of
+that film's `voice/`. What they and the kit use outside this repository:
+
+- the browser shell of Playwright, in the user's cache:
+  `~/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell`
+  (`check.sh`, `shot.sh`). Each run exits by itself; never use the Chrome in `/Applications`, and
+  never kill a run.
+- ffmpeg, at `/opt/homebrew/bin/ffmpeg` (`voice.py`).
+- the Hugging Face cache, read offline: Kokoro's voice model (`voice.py`) and the Whisper
+  listening model (`listen.py`).
+- macOS `say`, for the stand-in voice only (`voice.py --stand-in`).
+- `/usr/bin/plutil`, called by the kit's guard (`kit/guard.sh`).
+- the Python at `/Library/Frameworks/Python.framework/Versions/3.12/bin/python3`, called by the
+  kit's screenshot tool (`kit/shot.sh`).
+
+The kit's third-party files and their licences are listed in [`kit/NOTICE.md`](kit/NOTICE.md).
+
+The kit's own scripts (`kit/render.sh`, `kit/shot.sh`) name other paths of the machine they were
+written on. The films' tools do not call them.
+
+## Python
+
+`entries.py` needs only the standard library and runs with any Python. `build.py` uses only the
+standard library too, but starts through `tools/_venv.py` like the other Python tools: they run
+with `films/.venv/bin/python` and with `HF_HUB_OFFLINE=1`, so nothing reaches the network.
+`tools/_venv.py` does this: each tool starts itself again with that Python, whichever Python you
+call it with, and stops if `.venv` is missing. `check.sh` uses the same Python.
+
+The environment lives at `films/.venv` in the checkout you work in. It is not tracked, and it weighs
+about 840 MB (it pulls in torch): delete it when you are done. Make it from the Python 3.12 of
+python.org, which already holds `mlx-audio`, `soundfile`, `pillow`, `faster-whisper` and `numpy`,
+from the checkout's root:
+
+```
+uv venv --python /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 --system-site-packages films/.venv
+uv pip install --python films/.venv/bin/python 'misaki[en]'
+```
+
+Kokoro's model (`mlx-community/Kokoro-82M-bf16`) is read from the Hugging Face cache.
+
+## Kinds of film
+
+Each film is one of two kinds, set by `kind` in `film.json`. The script says which.
+
+- **teaches**: how the engine works, established engineering practice the owner cannot judge. The
+  page asks whether each scene was clear, one question to test the picture, what the owner has seen
+  go wrong, and a choice only where a mechanism has a price the user pays. Its promises are the
+  plan's properties, shown under `shows` like any entry.
+- **decides**: what the product does.
+
+Under both kinds, the entries the film shows are printed from `plan/`. An entry not decided shows,
+under its text, every statement a yes would set (the list it goes to, its id or word, and its
+`says` or `means`) and every id it would remove, since a yes covers exactly that. Then it has Agree,
+Change and Leave open, and a note. An entry in force, replaced or dropped shows its text and no buttons.
+
+## Making a film from a script
+
+All commands run from `films/`.
+
+1. **Make the folder.** Create `<id>/` and put the script there as `script.md`.
+
+2. **Write `film.json`** from the script. Copy all text exactly from the script. Where a script's paragraph breaks across
+   lines, join the lines with single spaces.
+   - `id`: the folder's name. Answers are kept under it.
+   - `kind`: `"teaches"` or `"decides"`, from the script.
+   - `title`: the script's title.
+   - `line`: the script's answer line. The page shows it under the title.
+   - `shows`: the ids of the plan's entries and statements the film explains, in the order the page
+     lists them. Find them with `tools/plan/bin/plan show <id>` and in `plan/`. A statement that a
+     decision not yet taken puts forward under `sets` is shown by that decision's id. A thing the
+     film says that no entry holds, a promise included, goes into the plan first, as an entry; the
+     film never states it.
+   - `words`: `{ "word", "means" }`.
+
+   Optional parts. Leave out any part the script does not have, or marks "None":
+   - `clear`: `true` gives "Was it clear?": one line per scene (its caption), Clear or Lost me
+     here, and why.
+   - `test`: `{ "question", "answer" }` gives "Test the picture": the question, a field for the
+     answer, and a button that shows the given answer.
+   - `wrong`: the prompt gives "Seen this go wrong?" with one field.
+   - `choice`: `{ "question", "options": [{ "key", "text", "cost", "recommended" }] }` gives "A
+     choice". `key` is the option's letter. `cost` is the text after "What it costs you:". Set
+     `"recommended": true` on the one option the script recommends. The owner picks one option
+     and may add a note.
+
+   The page shows the parts in this order: Was it clear?, Test the picture, What the film shows,
+   Seen this go wrong?, A choice, Words, Copy my answers.
+
+3. **Write `narration.json`.** List the voices and give each scene its sentences, in order. A
+   numbered narration line in a script often holds several sentences. Split it: each sentence
+   goes in the list on its own, and each becomes one clip. Each clip gives you a moment to place
+   a motion, and one subtitle line. Keep the words exactly as the script gives them. Copy `voices`
+   and `speed` from the first film: Heart (`af_heart`) only, at speed 1.0, which the owner
+   approved. The tools can make several voices; the voice switch appears only when a film has more
+   than one.
+
+4. **Make the voice:** `tools/voice.py <id>`. It prints each scene's narration length per voice.
+   - Clips are cached by a hash of engine, voice, speed and text. Changing one sentence speaks
+     only that sentence again, and clips no longer used are deleted.
+   - Silences: 0.4 s before the first sentence of a scene, 0.35 s between sentences, 0.6 s after
+     the last.
+   - Kokoro speaks every voice listed (today only `af_heart`), from the model in the local cache.
+   - Fallback only: if Kokoro cannot run (misaki missing from `.venv`), the script stops and says
+     so. `--stand-in` then lets macOS `say` speak instead (Samantha for `af_heart`, Daniel for
+     `am_michael`), and the voice switch shows "(stand-in: …)". Do not send a film made that way.
+     Run `voice.py` again without the flag once Kokoro works, then `check.sh`: every timing
+     follows from `voice.json`.
+
+5. **Write `explainer.js`.** Write it the way `kit/CLAUDE.md` says, with these differences:
+   - These films are carried by a voice: usually 60 to 100 seconds and five to seven scenes, not
+     15 to 30 seconds. This is not a hard limit. The owner wants them short and clear, and longer
+     when a subject deserves it. Never cut an idea, and never rush a sentence,
+     to fit a length.
+   - Each scene's `caption` has ten words or fewer. It shows above the stage as the scene's title.
+     Its `source` is shown under the film by the Sources button.
+   - `build(K, tl, scene, V)` gets a fourth argument, `V`, the narration's timing for the current
+     voice:
+     - `V.at(s, j)`: seconds into scene `s` where sentence `j` starts. Both count from 0.
+     - `V.word(s, j, "phrase")`: where that phrase of the sentence is said. It is estimated from
+       the phrase's place in the text, so it can be off by a few tenths of a second.
+     - `V.end(s, j)`: where sentence `j` ends. `V.total(s)` is the scene's narration with its
+       silences.
+
+     Pass these as the kit's numeric `at`, for example `K.glow(row, { at: V.word(0, 2, "Each row") })`.
+     Tie each motion to the sentence that names it. A motion with no `at` follows the one before.
+   - A scene lasts at least as long as its narration. The player stretches it, so do not pad with
+     empty motions. If the motions run longer than the voice, the scene runs longer too.
+   - Code shown on stage keeps its spaces: write the indentation and aligned columns as they
+     should appear.
+   - Use `V` for every time tied to the voice. Never write a number taken from `voice.json`: it
+     changes when a sentence changes, and each voice has its own timings.
+
+6. **Check:** `tools/check.sh <id>`. This is one film's own check, not the repository's
+   `tools/ci/check.sh`. It prints a summary and exits 1 if any check fails.
+   1. **sources**: `film.json` has `shows`. Captions have ten words or fewer. The film has as many
+      scenes as the narration, and its title is the film's.
+   2. **player**: the page is loaded once per voice. It fails on any error, on any layout note
+      from the kit (overlap, a piece cut by the frame, something on an arrowhead, words cut short)
+      and on any scene shorter than its narration. It prints each scene's length.
+   3. **page parts**: the built page shows every part named in `film.json`, with the right number
+      of items, and no part that is not there. Every id in `shows` is listed, in order, with its
+      text and status from `plan/`. An entry not decided has its three buttons and a note, and
+      every statement it would set and id it would remove; one in force, replaced or dropped has none of
+      these. `film.json` has no `statements`, no `marks` and no `promises`. The build
+      itself stops on an id that `plan/` does not hold.
+   4. **stills**: the held frame at the end of every scene, in light and in dark, goes to
+      `out/stills/`, plus `out/sheet.png` (one row per scene, light left, dark right). It also
+      saves the whole page: `page-light.png` (opening, with the Play button) and `page-dark.png`
+      (a frame mid-scene, with a subtitle).
+   5. **listening**: would transcribe each clip with faster-whisper and list the words heard
+      differently. **It is skipped today.** faster_whisper imports, but the Whisper model in the
+      Hugging Face cache (`mobiuslabsgmbh/faster-whisper-large-v3-turbo`) is incomplete: its
+      weights and tokenizer are missing. The check downloads nothing, so it prints "skipped" with
+      that reason, and the last line of `check.sh` says the listening check was skipped. Until the
+      model is in the cache, listen to the clips yourself if a word matters. Nobody but the owner
+      has heard the films.
+
+7. **Look at the stills** (read the PNGs, `out/sheet.png` first, then single frames) and fix what
+   you see. Two or three rounds is usual. Look for:
+   - pieces that overlap, or text that is clipped or crowded;
+   - a link's label hidden behind a piece (the layout check does not catch this; place a `K.text`
+     instead);
+   - anything resting on an arrowhead;
+   - a piece cut by the frame;
+   - a held frame that does not show the scene's point (its hero moment should still be visible);
+   - a frame where half the stage is empty: frame it with the camera;
+   - the same frame in dark: colours that vanish on the dark ground.
+
+   To see a moment of motion or any other view, use `tools/shot.sh <id> "<query>" …`. It takes one
+   still per query, the way `check.sh` does, into `out/shots/`, and prints each file's path. A
+   query with `embed=1` gives the stage alone at 1280×720, for example `"t=21.5&embed=1"` or
+   `"scene=2&theme=dark&embed=1"`. Any other query gives the whole page, for example
+   `"theme=dark"`. Build first.
+
+   Also look at the whole page once (`out/stills/page-light.png`): every part present, in order,
+   nothing clipped.
+
+8. **List it:** add the id to `ORDER` in `tools/index.py`, then `python3 -I tools/index.py`.
+
+The page to send is `<id>/out/index.html`. It needs no network and no other file. Delete `out/`
+once nothing needs it.
+
+## Changing a film
+
+A film changes when it is behind (`node tools/behind.mjs <id>`), when its `pending.md` holds something, or
+when the owner asks. Change the script first, then go through the steps above from the one each
+change touches: `narration.json` and the voice for a sentence, `explainer.js` for the picture,
+then the check and the stills.
+
+A film that is behind is either changed, or checked and found to hold; both are recorded in its
+folder, and the commit that records either ends the film's being behind, by the same rule. When
+nothing the film says or shows is made untrue by what changed, run
+`node tools/behind.mjs <id> --holds "<why>"`: it appends to the film's `checked.md` the date, the
+entries the film is behind on now, and the reason, which says in one or two sentences why the film
+still holds, quoting what it says. It refuses a film that is not behind and an empty reason, and
+commits nothing: commit `checked.md`. The file says what was compared; it is not a mark.
+
+- A film is changed for a statement only once that statement is in force in `plan/`, or when the
+  owner asks for it.
+- `shows`, `words` and `test` in `film.json` follow what the film still says. An entry the film no
+  longer explains leaves `shows`; one it now explains enters it.
+- `pending.md` is deleted when the film carries it.
+
+## The page
+
+From top to bottom, the page shows the title and the line, then the film. Above the stage is the
+scene's caption, and under it the sentence being spoken. The controls are play, the scene bar, the
+time, Sources, Sound on/off, and the voice when there is more than one. Below the film come the
+parts listed in step 2, then a "Copy my answers" button. It puts every answer on the clipboard as
+plain text: each scene's clarity and why, the answer to the test, each entry not decided by its
+id, the story and the pick with its note. Answers are kept in the browser's
+localStorage under `ravine-walkthrough:<film id>`, the answers on entries under `entries` by id, and
+so are the voice and Sound on/off. `player/page.js` builds the parts.
+
+Query parameters, from the kit and the voice layer: `?scene=N` (the held frame of scene N,
+counting from 0), `?t=seconds`, `?theme=light|dark`, `?embed=1` (the stage alone, as the stills
+use it) and `?voice=<id>`.
+
+## On the site
+
+The site plays every film at `/films/<id>/`. That page is the film alone: the stage, its caption,
+its subtitles and its controls, opening paused on a picture of the film (the end of its last scene)
+with Play over it, with the film's title in the tab and the site's light or dark theme. The first
+press plays the film from its beginning. It holds nothing of the page above: no title and line, no
+entries, no questions.
+
+In the Workshop, every film stands on a line above the map. Pressing one opens it in a place of its
+own, as a part opens, and it plays there, in a frame of its page; an entry the film shows also has
+the film at the top of its opened row.
+
+The site's build makes it from the tracked files of `films/` each time, with Node only
+(`website/scripts/films.mjs`, described in [`website/README.md`](../website/README.md#films)). It
+takes `player/page.html` without its parts, `player/voice.js`, `player/kit.js`, `player/page.css`,
+the kit's `player.css`, vendor scripts and fonts, and the licence texts `kit/licences/geist.txt`
+and `kit/licences/lucide.txt`, and of each film `film.json`, `explainer.js`, `voice.json` and the
+clips it names, each `voice/<name>.mp3`. These are loaded as files, not inlined. The build stops on
+a film whose files are not complete, with the film, the file and the fix: a clip missing from
+`voice/` is fixed by `tools/voice.py <id>`. A folder that holds a `film.json`, an `explainer.js` or a
+`voice.json` is a film to the site, and must hold all three. It follows no link: a folder or a file of `films/` that
+is a link, on the way to a file it reads, stops it too, and so does `films/` as a link or any link
+directly under it (a name that starts with a dot excepted).
+
+So after a film changes, nothing in `films/` is to be built for the site: commit the film's files
+(the clips of `voice/` included), and the next build of the site plays it. To see it locally, run
+`npm --prefix website run dev` and open `/films/<id>/`. A change to `player/page.html` that moves
+its parts may need `website/scripts/films.mjs` to follow: the site's build says so.
+
+## How the sound follows the film
+
+The film's timeline is the clock. On every frame the player asks which sentence is being spoken.
+If one should be sounding, it starts that clip at the right offset through Web Audio. Whenever the
+sound and the timeline drift more than 0.1 s apart, it starts the clip again at the right offset.
+Each sentence starts from the timeline again, so nothing builds up over a film. Pausing,
+scrubbing, jumping to a scene, replaying, a theme change (which rebuilds the film) and a voice
+switch all go through the same path. Muted, nothing sounds, but the timing and the subtitles are
+the same. The browser allows no sound before a click, so with a voice the film opens paused
+behind a Play button. No clip is decoded before the first click, so stills and timing work
+headless without sound.
+
+## Changes to the player
+
+The kit's own files are unchanged. These are the differences, so they can be sent back.
+
+`player/kit.js`, a copy of `kit/kit/kit.js` with eight small changes (run
+`diff kit/kit/kit.js player/kit.js` to see them):
+1. `need(i)` reads the narration's length of scene `i` from `window.FILM_VOICE`, or 0 when there
+   is no voice.
+2. In `scene(i)`, the previous scene ends at `max(its motions, its start + need(i - 1) - HOLD)`,
+   so a scene lasts at least its narration.
+3. The last scene does the same with `END_HOLD`, in `mount()`.
+4. `spec.build(K, tl, scene, window.FILM_VOICE)`: build gets `V` as a fourth argument.
+5. `show()` calls `window.FILM_VOICE.frame(tl, starts, scene)` on every frame, for subtitles and
+   sound.
+6. With a voice, the film opens paused instead of playing. `window.__player` gains `rebuild()`
+   (builds the film again where it stands, used by the voice switch) and `starts` (each scene's
+   start).
+7. A window row's `meta` (the small words at its right, used for a record row's mark such as
+   `fact · disk`) is size 14 in the muted tone, not 13 in the faint tone: it has to be read in a
+   held frame.
+8. A soft shape (a shadow, a glow: `soft()`) is nine gradient tiles that meet along four lines, drawn
+   with `shape-rendering: crispEdges`. WebKit rounds a crisp tile's edges outwards, so where a line falls
+   inside a device pixel the neighbours overlap by a pixel and add their alpha: a dark hairline along
+   every line, running out from the corners of each card. While the film moves the tiles are drawn as the
+   kit draws them, so WebKit may still show those seams then. When the stage is at rest (`restSofts()`:
+   after a seek, on a paused film or its first picture, when a camera move or a piece's move ends, and
+   when the stage changes size or the screen its density) each line goes on a whole device pixel of the
+   stage's own grid, and nothing is left to overlap. The times of the film's motions are read once, from
+   its timeline, and nothing of this reads the layout while it moves; a shape that leaves the stage
+   leaves the list. `fit` moves the shape's width in an object, not the tiles' attributes, so that the
+   placing owns them. `website/scripts/film-seams.mjs` reads the seams in WebKit, Chromium and Firefox.
+
+New files:
+- `player/voice.js`: the voice layer. It provides `V`, the subtitles, the sound synced through
+  Web Audio, the Play button, Sound on/off and the voice switch.
+- `player/page.html`: the page's markup, which replaces `kit/kit/player.html`. It puts the caption
+  above the stage, adds a Play button over the stage and a subtitle line under it, and wraps the
+  film in the page. The kit's `.ask` and `.answer` elements are kept but hidden: the page shows
+  its own title and line.
+- `player/page.css`: the page's styles, loaded after the kit's `player.css`. It also sets
+  `#stage text { white-space: pre }` so code keeps its indentation, and extends the kit's
+  `?embed=1` to hide the page around the film.
+- `player/page.js`: the parts under the film, their answers, and the copy button. It runs after
+  `explainer.js` and reads the scenes' captions from the kit's `window.__spec`.
+
+## Writing a script
+
+- One idea per scene, caption or sentence.
+- Ground work only: no detail of one use case, no arrangement, no feature.
+- What the voice says, the picture shows, whole. Wrong: the voice names four cases and the picture
+  shows two.
+- What is, never what was. A film is a specification, not a changelog. Wrong: "In the older film
+  a plugin could pause a computer itself."
+- Every sentence establishes something. No line is carried over from older notes.
+- The title names what the film is about, and nothing else in the plan.
+
+### Inlined linked README: `research/`
+
+Source: https://github.com/amontlabs/ravine/blob/main/research/README.md
+
+# Research
+
+The reports and prototypes behind the plan's notes, written by agents from 24 to 26 November 2026
+while polarzero was away. Each folder is one subject, dated, with a README that says what was
+found, what it changes in the plan by entry id, and what was not verified. They are evidence, not
+product: nothing here is built into Ravine, and a report is not edited after its date.
+
+Read a report only when a note of the plan cites it. Three things to know before trusting one:
+
+- **Every number up to 26 November is a Linux prototype result.** No report of those days ran on
+  a Mac, and none ran on a real model's API key unless it says so. The Mac kit (`mac-test-kit/`)
+  is how a Mac checks them. The 29 November–1 December studies ran on polarzero's Mac.
+- **Reports written the same day sometimes disagree.** The plan says which reading holds: each
+  entry's answer, and its notes under "Settled in the consolidation". A report is never the
+  authority over the plan.
+- **`2026-11-25-integration` and `2026-11-25-integration-2`** record how the drafts were merged,
+  and the fix-up each needed.
+
+| Folder | Draft | Subject |
+|---|---|---|
+| [`2026-11-24-first-build.md`](2026-11-24-first-build.md), [`2026-11-24-first-build-milestones.md`](2026-11-24-first-build-milestones.md) | #348 | The smallest first build, and its milestones |
+| [`2026-11-24-agent-programs-follow-ups/`](2026-11-24-agent-programs-follow-ups/) | #369 | Agent programs: the follow-ups of the first survey (24 November 2026) |
+| [`2026-11-24-checkpoint-engine/`](2026-11-24-checkpoint-engine/) | #365 | The checkpoint engine, prototyped on Linux |
+| [`2026-11-24-destructive-calls/`](2026-11-24-destructive-calls/) | #353 | Destructive calls through allowed APIs |
+| [`2026-11-24-every-agent-program/`](2026-11-24-every-agent-program/) | #367 | Every agent program through the boundary (24 November 2026) |
+| [`2026-11-24-experience/`](2026-11-24-experience/) | #354 | The first run and the daily loop: what using Silo is like |
+| [`2026-11-24-first-build-and-the-record/`](2026-11-24-first-build-and-the-record/) | #373 | The first build, weighed against what sets Silo apart |
+| [`2026-11-24-first-build-decisions/`](2026-11-24-first-build-decisions/) | #375 | First-build decisions: second opinions, and what to rule |
+| [`2026-11-24-first-build-specs/`](2026-11-24-first-build-specs/) | #370 | Build specs for the first build |
+| [`2026-11-24-gap-fixes/`](2026-11-24-gap-fixes/) | #355 | Fixes for the gaps in the plan |
+| [`2026-11-24-linux-host/`](2026-11-24-linux-host/) | #366 | A Linux host for Silo |
+| [`2026-11-24-mac-and-ios-developers/`](2026-11-24-mac-and-ios-developers/) | #361 | Mac and iOS developers in a macOS computer |
+| [`2026-11-24-morning-review/`](2026-11-24-morning-review/) | #371 | The morning review, tried on a real night |
+| [`2026-11-24-real-pains/`](2026-11-24-real-pains/) | #350 | What people who give coding agents full access actually suffer |
+| [`2026-11-24-reconciling-the-drafts/`](2026-11-24-reconciling-the-drafts/) | #364 | Reconciling the drafts of 24 November 2026 |
+| [`2026-11-24-record-and-spend/`](2026-11-24-record-and-spend/) | #351 | The record and the budget: what to build so they hold |
+| [`2026-11-24-red-team/`](2026-11-24-red-team/) | #358 | How a hostile agent gets past Silo's precautions |
+| [`2026-11-24-red-team-fixes/`](2026-11-24-red-team-fixes/) | #363 | Fixes for the top attacks of the red team, built and measured |
+| [`2026-11-24-secrets-not-sent-as-is/`](2026-11-24-secrets-not-sent-as-is/) | #356 | Secrets that are not sent as they are |
+| [`2026-11-24-small-teams/`](2026-11-24-small-teams/) | #362 | What Silo needs for small teams |
+| [`2026-11-24-spend-budgets/`](2026-11-24-spend-budgets/) | #374 | Spend budgets at the boundary, built and measured |
+| [`2026-11-25-agent-program-contracts/`](2026-11-25-agent-program-contracts/) | #434 | Agent programs change under Silo: a contract test per release |
+| [`2026-11-25-ask-reaches-a-phone/`](2026-11-25-ask-reaches-a-phone/) | #420 | An ask that reaches a phone, end to end |
+| [`2026-11-25-attribution-without-processes/`](2026-11-25-attribution-without-processes/) | #391 (integrated) | Attribution without processes: what option A can say from model traffic alone |
+| [`2026-11-25-boundary-conflicts/`](2026-11-25-boundary-conflicts/) | #417 | The boundary's seven conflicts, settled |
+| [`2026-11-25-boundary-end-to-end/`](2026-11-25-boundary-end-to-end/) | #391 (integrated) | The boundary end to end, on Linux |
+| [`2026-11-25-cardend-hardened/`](2026-11-25-cardend-hardened/) | #438 | cardend against a hostile main (25 November 2026) |
+| [`2026-11-25-catch-rate/`](2026-11-25-catch-rate/) | #387 | Raising the morning review's catch rate |
+| [`2026-11-25-challenged-decisions/`](2026-11-25-challenged-decisions/) | #376 | The challenged decisions, each ready to rule |
+| [`2026-11-25-checkpoint-disk-use/`](2026-11-25-checkpoint-disk-use/) | #391 (integrated) | Stretching how far back checkpoints reach on a Mac |
+| [`2026-11-25-checkpoint-retention/`](2026-11-25-checkpoint-retention/) | #389 | Checkpoint retention under a disk limit, and simulators per agent in main |
+| [`2026-11-25-codex-read-in-full/`](2026-11-25-codex-read-in-full/) | #418 | Codex read in full: code mode, the ChatGPT sign-in, and its WebSocket under a budget |
+| [`2026-11-25-credential-brokering/`](2026-11-25-credential-brokering/) | #379 | SSH keys and cloud credentials through the boundary, measured |
+| [`2026-11-25-destructive-calls-clouds/`](2026-11-25-destructive-calls-clouds/) | #391 (integrated) | Destructive calls on AWS, Google Cloud, Azure, GitHub and Kubernetes |
+| [`2026-11-25-destructive-calls-platforms/`](2026-11-25-destructive-calls-platforms/) | #383 | Destructive calls on Railway, Fly.io, Vercel, Supabase and Cloudflare |
+| [`2026-11-25-disk-budget/`](2026-11-25-disk-budget/) | #431 | One disk budget for everything Silo keeps on a Mac |
+| [`2026-11-25-durability-on-a-mac/`](2026-11-25-durability-on-a-mac/) | #414 | Durability on a Mac's terms |
+| [`2026-11-25-first-build-ruling-sheet/`](2026-11-25-first-build-ruling-sheet/) | #416 | The first build: one sheet to rule from |
+| [`2026-11-25-first-morning-hosts/`](2026-11-25-first-morning-hosts/) | #391 (integrated) | The first morning's new hosts |
+| [`2026-11-25-first-run-option-a/`](2026-11-25-first-run-option-a/) | #382 | Option A's first run, written out from install to the first morning |
+| [`2026-11-25-forked-conversations/`](2026-11-25-forked-conversations/) | #426 | A conversation forked across computers |
+| [`2026-11-25-google-plan-count/`](2026-11-25-google-plan-count/) | #428 | Counting a Google plan without reading it |
+| [`2026-11-25-guest-clock-across-sleep/`](2026-11-25-guest-clock-across-sleep/) | #391 (integrated) | The guest's clock across a sleep of the Mac |
+| [`2026-11-25-gvproxy-component/`](2026-11-25-gvproxy-component/) | #380 | gvproxy as a part of Silo (25 November 2026) |
+| [`2026-11-25-gvproxy-upstream/`](2026-11-25-gvproxy-upstream/) | #430 | gvproxy's changes, ready for upstream (25 and 26 November 2026) |
+| [`2026-11-25-integration/`](2026-11-25-integration/) | #375 | All the drafts of 24 November, merged |
+| [`2026-11-25-integration-2/`](2026-11-25-integration-2/) | #391 (integrated) | The drafts of 25 November, merged on top of #375 |
+| [`2026-11-25-key-or-plan/`](2026-11-25-key-or-plan/) | #391 (integrated) | Claude with an API key or with a plan, per computer |
+| [`2026-11-25-lasting-access/`](2026-11-25-lasting-access/) | #423 | Revocations and "lasting access", rescored on #383's and #404's sets |
+| [`2026-11-25-ledger-live/`](2026-11-25-ledger-live/) | #440 | The team ledger, built and run for real |
+| [`2026-11-25-linux-main/`](2026-11-25-linux-main/) | #381 | Option B ready to decide: a Linux main on the Mac |
+| [`2026-11-25-local-models/`](2026-11-25-local-models/) | #384 | A model on your Mac, reached from main through the boundary |
+| [`2026-11-25-main-disk-from-outside/`](2026-11-25-main-disk-from-outside/) | #429 | Reading main's disk from outside, when main may be hostile |
+| [`2026-11-25-model-prices/`](2026-11-25-model-prices/) | #391 (integrated) | Keeping model prices current for budgets |
+| [`2026-11-25-morning-screen/`](2026-11-25-morning-screen/) | #421 | The morning screen, assembled |
+| [`2026-11-25-native-builds-through-the-proxy/`](2026-11-25-native-builds-through-the-proxy/) | #391 (integrated) | The native Claude Code build and Codex's WebSocket through the closed network |
+| [`2026-11-25-network-link-restart/`](2026-11-25-network-link-restart/) | #391 (integrated) | A computer's network across a restart of gvproxy |
+| [`2026-11-25-parser-fixes/`](2026-11-25-parser-fixes/) | #391 (integrated) | The disk, preview and closed-network findings of #401, fixed |
+| [`2026-11-25-persistence/`](2026-11-25-persistence/) | #433 | Persistence after a bad night |
+| [`2026-11-25-plan-windows/`](2026-11-25-plan-windows/) | #391 (integrated) | A plan's window across devices |
+| [`2026-11-25-port-previews/`](2026-11-25-port-previews/) | #384 | Port previews: the wrapper as one component, and the ways out #363 did not try |
+| [`2026-11-25-price-channel/`](2026-11-25-price-channel/) | #391 (integrated) | Where the price table comes from, against what Silo sends home |
+| [`2026-11-25-put-back-and-chain/`](2026-11-25-put-back-and-chain/) | #436 | Put back with a preview, and the chain without processes |
+| [`2026-11-25-reader-model/`](2026-11-25-reader-model/) | #413 | Whose model reads the summary |
+| [`2026-11-25-real-night/`](2026-11-25-real-night/) | #377 | A real night, not a scripted one |
+| [`2026-11-25-record-format/`](2026-11-25-record-format/) | #386 | One record format, its writer and `silo verify` |
+| [`2026-11-25-record-head-off-the-mac/`](2026-11-25-record-head-off-the-mac/) | #391 (integrated) | The record's head off the Mac, and the writer through a power cut |
+| [`2026-11-25-red-team-round-two/`](2026-11-25-red-team-round-two/) | #435 | Red team, round two: the components of 25 November |
+| [`2026-11-25-second-labeller/`](2026-11-25-second-labeller/) | #391 (integrated) | A second, blind labelling of #383's 1,085 writes |
+| [`2026-11-25-secret-redaction/`](2026-11-25-secret-redaction/) | #422 | What the record keeps of secrets |
+| [`2026-11-25-shared-host-leaks/`](2026-11-25-shared-host-leaks/) | #432 | The shared host's two leaks, closed and costed |
+| [`2026-11-25-shared-linux-host/`](2026-11-25-shared-linux-host/) | #391 (integrated) | One Linux host for a team of five |
+| [`2026-11-25-spend-budget-edges/`](2026-11-25-spend-budget-edges/) | #385 | Spend budgets at their edges |
+| [`2026-11-25-spend-report/`](2026-11-25-spend-report/) | #427 | The program's own spend report as a budget source |
+| [`2026-11-25-ssh-tunnel-tell/`](2026-11-25-ssh-tunnel-tell/) | #391 (integrated) | Telling who drives an SSH session through the boundary, measured |
+| [`2026-11-25-summary-injection/`](2026-11-25-summary-injection/) | #391 (integrated) | Keeping the summary reader from being talked round |
+| [`2026-11-25-team-budget-in-git/`](2026-11-25-team-budget-in-git/) | #419 | A team's budget kept in its Git repository, measured on GitHub |
+| [`2026-11-25-team-ledger/`](2026-11-25-team-ledger/) | #388 | One budget shared by several Macs |
+| [`2026-11-25-techniques-from-two-tools/`](2026-11-25-techniques-from-two-tools/) | #378 | Techniques from two open-source tools, and a closed network with no network stack |
+| [`2026-11-25-tls-refusals/`](2026-11-25-tls-refusals/) | #425 | TLS refusals, recorded and shown |
+| [`2026-11-25-untrusted-parsers/`](2026-11-25-untrusted-parsers/) | #391 (integrated) | The parsers of the drafts, fuzzed and compared |
+| [`2026-11-25-uploads-to-seen-hosts/`](2026-11-25-uploads-to-seen-hosts/) | #424 | Uploads to hosts already seen |
+| [`2026-11-25-way-in-before-the-relay/`](2026-11-25-way-in-before-the-relay/) | #391 (integrated) | The way into main before the relay (25 November 2026) |
+| [`2026-11-25-whole-policy-writes/`](2026-11-25-whole-policy-writes/) | #437 | Grants hidden in whole-policy writes |
+| [`2026-11-25-write-log/`](2026-11-25-write-log/) | #391 (integrated) | The write log: libkrun's hook, Silo's side of it, and the checkpoint reader |
+| [`2026-11-26-headline-numbers/`](2026-11-26-headline-numbers/) | #439 | The recap's headline numbers, re-run (26 November 2026) |
+| [`2026-11-29-jbd2-benchmark/`](2026-11-29-jbd2-benchmark/) | | The live jbd2 tap against compare-only marks, measured on polarzero's Mac (29 November 2026) |
+| [`2026-11-30-apfs-checkpoints-durability/`](2026-11-30-apfs-checkpoints-durability/) | | APFS checkpoints (`clonefile` vs write-hook `delta`), guest TRIM/discard, M4 Max WAL `F_FULLFSYNC` durability, and helper survival across engine kills (30 November 2026) |
+| [`2026-11-30-boundary-tls-parsers-secrets/`](2026-11-30-boundary-tls-parsers-secrets/) | | The boundary on a Mac in Zig 0.17.1: ending TLS, swapping secrets, removing them from replies and reading four formats, run against real and hostile clients, fuzzed and measured (30 November–1 December 2026) |
+| [`2026-11-30-engine-adversarial-audit/`](2026-11-30-engine-adversarial-audit/) | | The engine attacked: simulator sweeps, fuzzing and 13 confirmed bugs at the seams around the core, with reproducers (30 November 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and made every C call of the engine client fit a 512 KiB thread stack and wipe the caller's secret buffer) |
+| [`2026-11-30-kernel-ring-v2-and-matching/`](2026-11-30-kernel-ring-v2-and-matching/) | | Silo's report ring v2 and a slim kernel, attacked as root, and a matcher of the ring's reports to the facts seen from outside (30 November–1 December 2026) |
+| [`2026-11-30-kido-reference/`](2026-11-30-kido-reference/) | | Reference notes from kido: KidoDarwin limits, VZ Linux live forks and ARM64 KVM post-fork checks (30 November 2026) |
+| [`2026-11-30-libkrun-mac-benchmark/`](2026-11-30-libkrun-mac-benchmark/) | | libkrun 2.0 on M4 Max: Zig C-FFI helper, idle memory return vs Apple Virtualization.framework, disk vs APFS, dirty cold forks (30 November 2026) |
+| [`2026-11-30-mac-app-ui-reference/`](2026-11-30-mac-app-ui-reference/) | | Interactive SwiftUI + AppKit UI reference study for the MVP Mac app on macOS 26 (30 November 2026) |
+| [`2026-11-30-network-stack-mac-benchmark/`](2026-11-30-network-stack-mac-benchmark/) | | Network stack showdown and hostile seal on M4 Max: patched gvproxy (unixgram/unixstream/handoff/MTU), dead-end vsock proxy, TIME_WAIT, restart recovery (30 November 2026) |
+| [`2026-11-30-ravine-kernel-benchmark/`](2026-11-30-ravine-kernel-benchmark/) | | Silo's locked-down Linux 6.12.119 arm64 kernel (no initrd) and built-in shared-memory report ring on M4 Max (30 November 2026) |
+| [`2026-11-30-vsock-soak-and-patches/`](2026-11-30-vsock-soak-and-patches/) | | The 60 s SSH-over-vsock stall traced to libkrun's reaper, fixed and soaked, and Silo's libkrun and gvproxy patches as one ordered series each (30 November–1 December 2026) |
+| [`2026-12-01-apptracer-and-liquid-glass-audit/`](2026-12-01-apptracer-and-liquid-glass-audit/) | | `AppTracer`, `AppKitTracerBridge`, `launch-traced.sh` and the Liquid Glass app attacked for secrets in the trace, trace file safety, the launcher's guard on the owner's data and the store's dropped reads: six bugs, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-books-balance-receipts-tla-audit/`](2026-12-01-books-balance-receipts-tla-audit/) | | Receipts across restores and forks and reports matched to facts across checkpoints, ring overflow and crashes, model-checked with TLA+, and the built receipt code audited, with failing reproducers (1 December 2026) |
+| [`2026-12-01-boundary-oauth-tla-counter-audit/`](2026-12-01-boundary-oauth-tla-counter-audit/) | | Wave 2D's TLA+ models of the network policy, secrets and the sign-in callback attacked with two computers, a Keychain that locks and loses items, a lost and put-back `engine/`, both addresses of `localhost` and a restore during a sign-in, with hardened models checked by TLC (1 December 2026) |
+| [`2026-12-01-boundary-parsers-exploit-audit/`](2026-12-01-boundary-parsers-exploit-audit/) | | The boundary prototype of 30 November attacked: a secret's value reaching the program through zstd blocks, interim and 101 heads, WebSocket frames, compressed trailers and the swap's own percent-encoding; an open computer reaching the Mac through the boundary; reproducers, a fixed zstd guard, 423 million fuzz runs (1 December 2026) |
+| [`2026-12-01-boundary-secrets-links-tla-and-audit/`](2026-12-01-boundary-secrets-links-tla-and-audit/) | | The network policy, secrets across engine restarts and the sign-in callback port, checked with TLC as protocols between the engine, the helper, gvproxy and your browser, and the built engine read against them (1 December 2026) |
+| [`2026-12-01-boundary-wave3-hardening/`](2026-12-01-boundary-wave3-hardening/) | | The boundary prototype's fixes as one tested series of 16 patches, Track 5's eleven fixes attacked again, three new ways to a value (a zstd frame cut short, bytes a decoder skips, escaped forms), and bounded fuzzing (1–2 December 2026) |
+| [`2026-12-01-checkpoints-durability-tla-and-audit/`](2026-12-01-checkpoints-durability-tla-and-audit/) | | Checkpoints, restore and forks on deltas, checked with TLC through power cuts, crashes and a full volume, and the checkpoint prototype and the journal tap's parsers read as an attacker (1 December 2026) |
+| [`2026-12-01-cli-and-engine-hardening-audit/`](2026-12-01-cli-and-engine-hardening-audit/) | | The `silo` command, its read client and the fixes of 30 November attacked: 4 confirmed bugs with reproducers, the hardening items still open, and what needs the owner (1 December 2026) |
+| [`2026-12-01-engine-crypto-sim-sourcecheck-audit/`](2026-12-01-engine-crypto-sim-sourcecheck-audit/) | | The engine's record, vault, data directory, source check and simulators attacked: a secret's name that holds its value in base64, a percent-encoded value, a record lost while stopped, 18 source-check bypasses and three simulator blind spots, with reproducers and fixes (1 December 2026) |
+| [`2026-12-01-engine-dos-complexity-and-index-audit/`](2026-12-01-engine-dos-complexity-and-index-audit/) | | What a read costs the engine's one thread, measured at 20,000 and 80,000 lines with every other place a client can make it work or hold memory out of proportion, and an index of the record kept in memory only (1–2 December 2026) |
+| [`2026-12-01-engine-unified-hardening-and-counter-4a-4c/`](2026-12-01-engine-unified-hardening-and-counter-4a-4c/) | | The engine's six hardening branches of 1 December on one branch, Waves 4A and 4C checked again, and three forms the source check still let through (2 December 2026) |
+| [`2026-12-01-engine-wave3-counter-and-integration/`](2026-12-01-engine-wave3-counter-and-integration/) | | The persistence audit's fixes attacked, and the three engine branches of 1 December merged and checked together: three ways around its fixes, 13 source-check bypasses, and leftover copies of the seal key fixed on `main` (1 December 2026) |
+| [`2026-12-01-governance-workshop-wave3-counter-audit/`](2026-12-01-governance-workshop-wave3-counter-audit/) | | The fixes of the governance and Workshop audits attacked again, with patches for what still gets past them; the TLC gate made to see an action TLC never instantiated, Node suites that ran no test refused, and the notes' Markdown made linear (1 December 2026) |
+| [`2026-12-01-linux-vm-hostile-design-and-tla/`](2026-12-01-linux-vm-hostile-design-and-tla/) | | Linux computers on your Mac before the build: Engine–helper–gvproxy protocol checked with TLC (55 actions, 25.7M states) and the prototypes read as an attacker (1 December 2026) |
+| [`2026-12-01-linux-vm-tla-counter-audit/`](2026-12-01-linux-vm-tla-counter-audit/) | | The engine–helper protocol of the Linux computer feature, attacked with a second TLA+ model: steps a crash splits, names a new history reuses, launchd measured on the Mac, and deadlines that kill a running computer (1 December 2026) |
+| [`2026-12-01-mac-app-adversarial-audit/`](2026-12-01-mac-app-adversarial-audit/) | | The Swift Mac app attacked at the C interface, the secret field, the link rows and the store's races: 4 confirmed bugs with reproducers (1 December 2026) |
+| [`2026-12-01-mac-app-unified-hardening-and-counter-4b/`](2026-12-01-mac-app-unified-hardening-and-counter-4b/) | | The fixes of the four Mac app audits of 1 December put on one branch over `main`, and a counter-audit of the `AppTracer` and `launch-traced.sh` audit: seven more faults in the launcher's guard, the trace's redaction and two views' history pinning, fixed (1–2 December 2026; the four audit reports stay on their `audit/` branches) |
+| [`2026-12-01-mac-app-wave2-deep-audit/`](2026-12-01-mac-app-wave2-deep-audit/) | | The Swift Mac app read a second time, after the first audit's fixes: a counter-audit of them, 4 more confirmed bugs with reproducers, and the secret field read against AppKit (1 December 2026) |
+| [`2026-12-01-mac-app-wave5-counter-and-dos-audit/`](2026-12-01-mac-app-wave5-counter-and-dos-audit/) | | A counter-audit of `fix/mac-app-unified-hardening` and of the Mac app under large and hostile input: three more ways past the launcher's guard, History built and records compared on the main actor, and an overflow in the timeline's axis, each with a patch against that branch; Wave 3C's `ReceiptCut` fix checked on top of it (1–2 December 2026; the patches are not applied) |
+| [`2026-12-01-macos-security-and-apfs-live-probes/`](2026-12-01-macos-security-and-apfs-live-probes/) | | Four live probes on polarzero's Mac: who is calling the engine over its socket (`LOCAL_PEERTOKEN` follows `exec`), the loopback binds that keep a sign-in callback, a lock that survives `rm engine/lock`, and APFS barrier cost, `F_PUNCHHOLE` and writes on a full volume (1–2 December 2026) |
+| [`2026-12-01-plan-and-threat-model-audit/`](2026-12-01-plan-and-threat-model-audit/) | | The whole plan read against a hostile computer, a hostile extension and text written to steer a model; contradictions between entries; what the six checks with an `at` prove; and a new answer for `what-silo-cannot-see` (1 December 2026) |
+| [`2026-12-01-punchhole-thinning-and-wave3c-counter-tla/`](2026-12-01-punchhole-thinning-and-wave3c-counter-tla/) | | Dropping a checkpoint by punching holes, model-checked with power cuts and a full volume and measured on APFS, and the receipt models of 1 December counter-audited for progress, network facts, a running guest and operations at once (2 December 2026) |
+| [`2026-12-01-rules-precautions-extensions-tla-audit/`](2026-12-01-rules-precautions-extensions-tla-audit/) | | Rules that allow, hold or deny, your answer to a hold racing a rule edit, a crash and a retry with another body, a precaution's wait for a classifier, and an extension from import to removal, checked with TLC as protocols between the guest, the helper, the engine, the classifier and you, with each rule of the protocol switched off once (2 December 2026) |
+| [`2026-12-01-server-capi-export-wave2-audit/`](2026-12-01-server-capi-export-wave2-audit/) | | The engine's socket attacked by hostile local peers, the C interface and the exports, and the first wave's four fixes checked: 5 low bugs with reproducers, one of them a regression of the first wave's fix of `engine follow` (1 December 2026) |
+| [`2026-12-01-server-socket-oom-and-cross-stack-audit/`](2026-12-01-server-socket-oom-and-cross-stack-audit/) | | The server on its socket with every allocation failed in turn, two bugs where it takes a connection, and the unified engine and Mac app branches run together (1–2 December 2026) |
+| [`2026-12-01-ssh-channels-and-plan-audit/`](2026-12-01-ssh-channels-and-plan-audit/) | | What a computer reaches on your Mac through SSH and each tool, and the plan read against the Mac runs of 30 November (1 December 2026; `main` has since taken `mvp-api-v2`, with peer computers, no `agent_summary`, receipts across forks and history pinning, and hardened the engine client's stack use and secret buffers) |
+| [`2026-12-01-storage-parsers-wave3-hardening/`](2026-12-01-storage-parsers-wave3-hardening/) | | Wave 2C's findings on the checkpoint prototype's `delta.rs` and the journal tap's ext4 and jbd2 parsers run as failing tests, fixed in tested patches and fuzzed, and its TLA+ model of checkpoints, restore and forks counter-audited (1 December 2026) |
+| [`2026-12-01-swift-ffi-bundle-wave3-audit/`](2026-12-01-swift-ffi-bundle-wave3-audit/) | | The Mac app's client library attacked live (a hostile engine, many threads, a secret searched for in memory), its bundle and build scripts, and a counter-audit of Wave 2A: 3 confirmed bugs with reproducers |
+| [`2026-12-01-sys-simsys-driver-wave4-audit/`](2026-12-01-sys-simsys-driver-wave4-audit/) | | The engine's system calls against its simulated machine, its program and its driver interface, line by line: the engine's messages written into its own log when it starts with standard output and error closed, a second engine once the lock file is removed, and a patch for W3-2 against Wave 2B (1–2 December 2026) |
+| [`2026-12-01-tools-ci-workshop-unified-hardening/`](2026-12-01-tools-ci-workshop-unified-hardening/) | | The fixes of the tooling, Workshop and counter-audits of 1 December, attacked again and merged as one branch: what got through, what was fixed on top, and every suite's result (2 December 2026) |
+| [`2026-12-01-tools-governance-ci-keychain-audit/`](2026-12-01-tools-governance-ci-keychain-audit/) | | Silo's own tooling attacked: the plan's governance and history checks, the merge gate, the TLC wrapper and the Workshop's credentials, with reproducers (1 December 2026) |
+| [`2026-12-01-unified-engine-torture-test/`](2026-12-01-unified-engine-torture-test/) | | The unified engine branch (`chore/unify-engine-hardening`, `d06b90227`) under 16 threads on the C interface, 156 hostile peers, fuzzers and simulators: a connection still owed answers closed to make room, and 21 more forms the source check let through, each with a patch (2 December 2026) |
+| [`2026-12-01-vm-kernel-patches-exploit-audit/`](2026-12-01-vm-kernel-patches-exploit-audit/) | | The libkrun, kernel ring, gvproxy `-sealed` and matcher code of 30 November, attacked as root in the computer: 27 findings and no way out onto the Mac, with tests for five of the six high ones (1 December 2026) |
+| [`2026-12-01-vm-kernel-wave2-counter-audit/`](2026-12-01-vm-kernel-wave2-counter-audit/) | | Track 7's libkrun, gvproxy and matcher fixes attacked again; a forged jbd2 commit and an in-place rename against the tap on a real kernel, `CONFIG_BLK_DEV_WRITE_MOUNTED` with a partitioned root, a fragmented SYN, `-sealed` and a split-tunnel VPN, and the matcher's UDP, serials and launches, each with a tested fix (1 December 2026) |
+| [`2026-12-01-wire-abi-codec-wave4-audit/`](2026-12-01-wire-abi-codec-wave4-audit/) | | The wire codec, the JSON encoder, the C header and the four readers of `mvp-api-v2` attacked and compared; two low drifts fixed, and a patch that makes Track 6's source check refuse all 97 planted files (1 December 2026) |
+| [`2026-12-01-workshop-web-security-audit/`](2026-12-01-workshop-web-security-audit/) | | The public Workshop (its API on Vercel and its page) attacked from outside: 3 confirmed bugs with reproducers, a visitor marking their own proposal Built, a comment that freezes the page and anonymous callers stopping sign-ins (1 December 2026) |
+| [`2026-12-02-boundary-and-storage-wave5-counter-audit/`](2026-12-02-boundary-and-storage-wave5-counter-audit/) | | The boundary's and the storage prototypes' fixes attacked again: a value read through two readers' escapes, HTML references or UTF-16 fixed; Wave 4H's punched-hole drop written in `delta.rs` and tested; the journal tap's `shadow.rs` and `proc.rs` fuzzed and four faults fixed (2 December 2026; the earlier waves' folders are on the branches `audit/boundary-wave3-hardening`, `fix/storage-parser-hardening` and `research/punchhole-tla-audit`) |
+| [`2026-12-02-docker-sandboxes-comparison/`](2026-12-02-docker-sandboxes-comparison/) | | Docker's November 2026 direction, Docker Sandboxes (`sbx`), Cloud Sandboxes, AI Governance and `docker/sandbox-kit-spec` v3 compared with Silo: structural differences, six mechanisms worth borrowing, why Silo does not sit on top of `sbx`, and what changes in `plan/` (2 December 2026) |
+| [`2026-12-02-engine-dir-flock-and-linux-ci/`](2026-12-02-engine-dir-flock-and-linux-ci/) | | The engine's lock taken on its data directory, an engine that stops when its data directory leaves its path, and the engine built and tested on Linux with Zig 0.17.1 (2 December 2026) |
+| [`2026-12-02-engine-hardening-v2/`](2026-12-02-engine-hardening-v2/) | | The engine fixes of the 1 and 2 December audits on one branch, and a secret's value that reached a follower's replay and `engine.snapshot` after a restart and a repeated `secrets.add`, shown and fixed (2 December 2026) |
+| [`2026-12-02-mac-app-hardening-v2/`](2026-12-02-mac-app-hardening-v2/) | | Every Mac app audit finding of 1 and 2 December checked against `feat/app-impossible-states-final`: the fixes still needed, each with a test that fails without it, and the three left to the engine or the owner (A, H, W3-2), with W3-2's test as a patch for the engine's fix (2 December 2026) |
+| [`2026-12-02-owner-ruling-sheet/`](2026-12-02-owner-ruling-sheet/) | | One list of the rulings the audits of 1 and 2 December 2026 ask of polarzero, by stage, with where each build rule went in the plan (2 December 2026) |
+| [`2026-12-02-ssh-transfer-and-apfs-punch-probes/`](2026-12-02-ssh-transfer-and-apfs-punch-probes/) | | What this Mac's `scp`, `sftp` and `rsync` write when the computer they copy from is hostile (146 cases), and a renewed, removed login scrubbed from a fork's disk on an APFS clone: bytes left, main's hash, time and space (2 December 2026) |
+| [`2026-12-02-traffic-denial-login-ssh-tla-audit/`](2026-12-02-traffic-denial-login-ssh-tla-audit/) | | Denied tool calls in streamed replies and logins in forks, as TLA+ models of the plan as written and hardened, and a hostile audit of SSH and of agents that make computers (2 December 2026) |
+| [`2026-12-02-wave4e-counter-and-recipes-security-audit/`](2026-12-02-wave4e-counter-and-recipes-security-audit/) | | Wave 4E's rule, precaution and extension models counter-checked with TLC (a yes spent twice across restore or fork, late yes and precaution at their seam, two extensions waking each other, progress witnesses), and `plan/recipes/` read as an attacker (2 December 2026) |
+| [`2026-12-02-wave4g-counter-and-website-server-audit/`](2026-12-02-wave4g-counter-and-website-server-audit/) | | The merged tools, CI, TLC and Workshop fixes attacked a third time, and the Workshop's server read line by line: a violated invariant passing TLC under `-continue`, expected failures passing the test verdict, and two plan challenges (2 December 2026) |
+| [`2026-12-02-wave5a-engine-index-counter-audit/`](2026-12-02-wave5a-engine-index-counter-audit/) | | Wave 5A's index of the record attacked again: a checkpoint's label that leaks a secret's value through the lists, Wave 5B's memory sweep run on the index, and Waves 4F, 5A and 5B merged and run together (2 December 2026) |
+| [`2026-12-03-agent-autonomy-pain-points/`](2026-12-03-agent-autonomy-pain-points/) | | Public incidents, evaluations, CVEs and developer pain points around hidden agent behavior, approval fatigue, auto-mode classifiers, host wipes, leaked tokens and container/VM limits (3 December 2026) |
+| [`2026-12-03-guillotine-transaction-guard/`](2026-12-03-guillotine-transaction-guard/) | | `evmts/guillotine` (`v0.1.1` Beta) evaluated for `transaction-guard` (native Zig `CallbackHostDb` + `CallTracer` + `layer2` vs C ABI and `@tevm/guillotine`, block-pinned RPC state reader, and x402 typed-data / uncertain-settlement edge cases) (3 December 2026) |
+| [`2026-12-06-zean-and-zig-code-proofs/`](2026-12-06-zean-and-zig-code-proofs/) | | Code-level proofs in Zig `0.17.1` compared against Rust's Verus: why KERN does not fit, why Zean (`okcontract/zean`, Zig AIR to Lean 4, also used by `evmts/guillotine` on `verified_ops.zig`) is skipped today, and which frozen Skerne functions warrant revisiting Zean later (6 December 2026) |
+| [`2026-12-08-iron-proxy-audit/`](2026-12-08-iron-proxy-audit/) | | Line-by-line audit of `paradigmxyz/iron-proxy` (`v0.62.0`, `78b5833`) against Ravine's built boundary and plan: five immediate Zig boundary hardening items, mechanisms to borrow (synchronous response-retry for x402, OAuth/GCP endpoint stubbing, declarative `hmac_sign`/SigV4, MCP/SSH/PostgreSQL hardening, HTTP/2 trailers), what not to borrow, and verified `iron-proxy` defects to avoid (8 December 2026) |
+| [`2026-12-08-declarative-reading-maps/`](2026-12-08-declarative-reading-maps/) | | Independent Fable and Carbon design analyses for lightweight extensions in Zig 0.17.1: why zero-allocation declarative reading maps over core streaming wire grammars beat WebAssembly and per-extension VMs, full `anthropic` manifest and `messages.rvn` specs, 4-state fail-closed slot lattice, and lockstep differential-fuzz migration proof (8 December 2026) |
+| [`mac-test-kit/`](mac-test-kit/) | #359 | Silo's Mac test kit |
 
 ---
 

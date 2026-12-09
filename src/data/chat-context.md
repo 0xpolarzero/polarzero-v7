@@ -82,7 +82,7 @@ URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
 Stars: 2623
-Forks: 185
+Forks: 184
 
 ## evmstate
 
@@ -668,7 +668,7 @@ Give your agents full autonomy in isolated macOS and Linux computers you can rew
 
 https://github.com/user-attachments/assets/0bf6ae2b-795c-490a-8985-52c551e2cca6
 
-[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:19)](https://ravine.amontlabs.com/?watch=architecture)
+[Website](https://ravine.sh) · [Workshop](https://ravine.sh/workshop) · [Product overview (2:40)](https://ravine.sh/?watch=overview) · [Technical overview (4:19)](https://ravine.sh/?watch=architecture)
 
 ## Why Ravine
 
@@ -713,7 +713,7 @@ Verification runs alongside the code:
 Ravine is in **heavy development**. Expect rough edges, breaking changes, no security guarantees and no data migration between versions — do not keep anything in Ravine that is not backed up.
 
 - **Built (MVP, 18 features):** Linux VMs on Apple Silicon Macs (`libkrun` + arm64 Linux 6.12 + `gvproxy`), `ravine-engine`, `ravine-helper`, `ravine` CLI, native Swift `Ravine.app`, open/limited/closed network modes, off-computer secret placeholders, automatic copy-on-write checkpoints/restore/forks, outside disk & model-traffic recording, probe report matching, and JSON-lines receipts.
-- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.amontlabs.com/workshop#built).
+- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.sh/workshop#built).
 
 ```sh
 # Build the Zig engine, helper, CLI and C client library
@@ -739,13 +739,13 @@ To prepare the Linux VM kernel, `libkrun`, `gvproxy` and Ubuntu arm64 base image
 | [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel patches, patched `libkrun` & `gvproxy`, and base image scripts |
 | [`design/`](design/README.md) | Single-source UI tokens, optical geometry, copy fixtures and HTML workbench synced to Swift |
 | [`plan/`](plan/README.md) | Public design: [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, decisions and roadmap |
-| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), walkthroughs and [Workshop](https://ravine.amontlabs.com/workshop) |
+| [`website/`](website/README.md) | Public site at [ravine.sh](https://ravine.sh), walkthroughs and [Workshop](https://ravine.sh/workshop) |
 | [`films/`](films/README.md) | Narrated explainer recordings for entries of the plan |
 | [`guides/`](guides/) | Engineering, writing and interface guides |
 | [`tools/`](tools/) | `plan` CLI, Workshop GitHub tooling, design sync, TLC wrapper and CI checks |
 | [`research/`](research/README.md) | Dated engineering reports, TLA+ trial logs, audits and prototypes cited by the plan |
 
-Follow what is [built](https://ravine.amontlabs.com/workshop#built), [planned](https://ravine.amontlabs.com/workshop#planned), and [proposed by the community](https://ravine.amontlabs.com/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
+Follow what is [built](https://ravine.sh/workshop#built), [planned](https://ravine.sh/workshop#planned), and [proposed by the community](https://ravine.sh/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
 
 ## Contributing, security & license
 
@@ -2047,7 +2047,7 @@ computer's virtual network, its DNS server and the connections it opens on the M
 - `gvisor-tap-vsock` at `3711fba6d1383bfb3be5d600ae17ea9cd3ffd31b`,
 - merged with the head of PR 750, `4f8f102b33d7d18cdb713deee3e415e462b65dd7` (an observer of the
   DNS server's upstream answers),
-- then `patches/0001` to `0023` with `git am`, in order.
+- then `patches/0001` to `0025` with `git am`, in order.
 
 `./verify-patches.sh --test` does exactly that in a temporary clone, builds gvproxy for macOS and
 Linux, and runs the tests of every package the series touches and of `egress/`. `--keep DIR`
@@ -2080,11 +2080,14 @@ leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
 | 0021 | A dropped ping's packet goes back to the buffer pool |
 | 0022 | `-sealed` drops IPv4 fragments and takes its link only as `fd://N` |
 | 0023 | An `fd://N` link always has addresses: the switch no longer stops on a socketpair end with none |
+| 0024 | Denied UDP and ICMP attempts notify the `-outbound-handoff` socket with a header-only PROXY v2 notice (DGRAM/UNSPEC) so the boundary records them without opening any host socket |
+| 0025 | Denied TCP attempts (including private/LAN/host/link-local metadata refused by `-outbound-deny`) notify `-outbound-handoff` with a header-only PROXY v2 LOCAL notice (`0x20`) without opening any host socket |
 
 0001 to 0014 are the series of `research/2026-11-30-vsock-soak-and-patches`, unchanged. 0015
 to 0022 fix what `research/2026-12-01-vm-kernel-patches-exploit-audit` and
 `research/2026-12-01-vm-kernel-wave2-counter-audit` found. 0023 fixes a startup panic seen when
-running gvproxy on a real socketpair.
+running gvproxy on a real socketpair. 0024 and 0025 feed denied UDP/ICMP and denied TCP attempts
+to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end.
 
 ## What `-sealed` does
 
@@ -2500,7 +2503,7 @@ pitch, epistemic rail measurement and UI string is edited here once and generate
 | `design/copy.json` | State words, consequence sentences, in-flight progress strings, port kinds, line kinds and shortcuts | Yes |
 | `design/fixtures/scenarios.json` | Canonical UI scenarios shared by the HTML workbench and Swift UI tests | Yes |
 | `design/workbench/index.html` | Interactive HTML workbench consuming the generated files below | Yes |
-| `design/workbench/generated/` | `tokens.css`, `geometry.js` and `copy.js` | No — generated by `tools/design/sync.mjs` |
+| `design/workbench/generated/` | `tokens.css`, `geometry.js`, `copy.js` and `scenarios.js` | No — generated by `tools/design/sync.mjs` |
 | `app/Sources/RavineAppUI/DesignSystem/GeneratedDesign.swift` | Swift tokens, geometry and copy constants | No — generated by `tools/design/sync.mjs` |
 
 ## Commands
@@ -2557,6 +2560,7 @@ plan/
   words.json            the words
   principles.json       the principles
   properties.json       the properties of the whole product
+  scenarios.json        whole-stage end-to-end journeys (optional)
   decisions/            the decisions about the whole product
     <id>.json
     <id>.md             the notes of that decision, optional
@@ -2685,8 +2689,9 @@ verdict sets it. The word then has the meaning that decision gives it.
 - When the owner says yes to part of an entry, split the entry first. One entry holds the part the
   owner agreed to, and is taken. The other holds the rest, and keeps no verdict.
 - A verdict is for the text the owner saw. When you change the question, answer, name,
-  description, `replaces`, `sets` or `removes` of an entry that has a verdict, remove the verdict
-  in the same edit, so that the owner answers the new text.
+  description, `replaces`, `sets`, `removes` or ruled `scenarios` fields of an entry that has a
+  verdict, remove the verdict in the same edit, so that the owner answers the new text. Updating
+  only a scenario's `at` link after taking a feature keeps the verdict.
 
 ## Changing what was taken
 
@@ -2721,8 +2726,13 @@ and a feature when it is built. A replaced decision still counts as done.
   that only when the feature is taken, everything it needs is done, and the day is not later than
   `built`.
 - A feature is built when `built` holds the date. The check accepts that only when the feature is
-  taken, everything it needs is done, and each property it added has an `at` that names an
-  existing file. `built` does not need `started`.
+  taken, everything it needs is done, each property it added has an `at` that names an existing
+  file (or `<file>::<test-name>`), and when `scenarios` are present (or once
+  `feature-contracts-and-scenarios` is taken, or under `plan check --strict-contracts`), every
+  `keeps` property has an `at`, the feature has at least one `use` and one `failure` scenario
+  (each `failure` with a non-vacuous `contrast`), and every scenario names its check in `at` as
+  `<repo-file>::<test-name>`. Stage scenarios in `plan/scenarios.json` require `at` once every
+  feature in `covers` is `built`. `built` does not need `started`.
 - Whoever starts the build of a feature writes `started` by hand, and whoever finishes it writes
   `built` by hand. The one command that touches either is `plan drop`: only a taken feature holds
   `started`, so on a feature being built it removes `started` in the same write as the verdict, and
@@ -2789,7 +2799,9 @@ Keys are written in this order. A key in brackets is optional: when it has no va
 | Principle | `id`, `says`, `asks`, [`known_as`], [`why`] |
 | Property | `id`, `says`, `kind`, [`from`], `check`, [`at`] |
 | Decision | `asks`, [`answer`], [`needs`], [`replaces`], [`sets`], [`removes`], [`adds`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`replaced_by`] |
-| Feature | `name`, `what`, [`needs`], [`sets`], [`removes`], [`adds`], [`keeps`], [`surfaces`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`started`], [`built`] |
+| Feature | `name`, `what`, [`needs`], [`sets`], [`removes`], [`adds`], [`keeps`], [`surfaces`], [`scenarios`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`started`], [`built`] |
+| Scenario | `id`, `kind`, `surfaces`, `given`, `when`, [`contrast`], `then`, [`at`] |
+| Stage scenario (`plan/scenarios.json`) | `id`, `stage`, `kind`, `surfaces`, `covers`, `given`, `when`, [`contrast`], `then`, [`at`] |
 
 - `not`: the words not to write when you mean this word. A writer would naturally reach for them,
   and they would be wrong there. No check looks for them, so a listed word keeps its everyday
@@ -2802,7 +2814,14 @@ Keys are written in this order. A key in brackets is optional: when it has no va
   `live check`, `benchmark`, `test`, `assertion`. `bounded exhaustive test` is a test that runs the
   real code on every possible sequence of calls up to a length.
 - `surfaces`: where the feature shows, as `{ "app", "cli" }`: its place in the app and its
-  command.
+  command. On a scenario, a list of surfaces exercised (`app`, `cli`, `engine`, `helper`, `guest`,
+  `boundary`).
+- `scenarios`: concrete end-to-end journeys a feature must satisfy. Each scenario has a globally
+  unique `id`, `kind` (`use` or `failure`), `surfaces`, `given`, `when`, `contrast` (required for
+  `failure` to prove the check is not vacuous), `then` (a non-empty list of `{ "id", "check" }`
+  clauses with unique ids), and `at` (`<repo-file>::<test-name>`, populated by the builder and
+  verified by `tools/ci/verify-checks.mjs`). Stage scenarios in `plan/scenarios.json` add `stage`
+  and `covers` (feature ids).
 - `suggest`: what is recommended to the owner, as `{ "verdict", "why" }`. A recommended answer to
   a decision goes in `answer`.
 - `suggested_in`: the number of the visitor's suggestion the entry came from.
@@ -2823,7 +2842,7 @@ These keys hold ids of other items, or paths. The check refuses an id that does 
 | `adds` | a taken decision or feature | statements | The statements in force that its take wrote into the lists. |
 | `keeps` | a feature | properties | The properties it must not break. |
 | `from` | a property | one principle | The principle the property follows from. The check notes a property that has none. |
-| `at` | a property | paths of files | The files of its checks, once they exist. Ravine promises a property in public only when its checks pass. |
+| `at` | a property or scenario | repository paths or `<file>::<test-name>` | The files or named tests proving it (`<file>::<test-name>` is required on scenarios). `tools/ci/verify-checks.mjs` verifies that every named test exists uncommented and, with a manifest, that every clause ran and passed. Ravine promises a property in public only when its checks pass. |
 
 ### States
 
@@ -2855,7 +2874,7 @@ Building, or Planned; properties show as Checked or Not yet; and decisions show 
 | `plan show <id>` | Prints one entry or one statement, with what it links to and what applies to it. This is the brief for whoever works on it. With the id of a part, it prints what is next in that part. |
 | `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `docs(plan): agents take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
 | `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `docs(plan): agents drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
-| `plan check` | Checks that the plan's files fit together. The merge gate and the site's build run it. |
+| `plan check [--strict-contracts]` | Checks that the plan's files fit together. The merge gate and the site's build run it (`--strict-contracts` enforces feature scenarios and kept-property checks on every built feature). |
 
 ### Inlined linked README: `website/`
 
@@ -2863,12 +2882,12 @@ Source: https://github.com/amontlabs/silo/blob/main/website/README.md
 
 # Ravine website
 
-The public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), built with Vite. It has two pages:
+The public site at [ravine.sh](https://ravine.sh), built with Vite. It has two pages:
 
 - **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, the Workshop closing action, and the development notice. Nothing on the home page is read from the plan.
   - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.sh/workshop](https://ravine.sh/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
   - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering and inline upvote controls on planned and proposed rows. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
   - **Community proposals** (`workshop:suggestion`) directly below Capabilities, followed by walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions.
   - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
@@ -2972,7 +2991,7 @@ npm --prefix website run build:vercel   # static site + API function in .vercel/
 
 ## The GitHub App
 
-Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.amontlabs.com/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
+Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.sh/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
 - **Issues**: Read and write
 - **Metadata**: Read-only
 - Nothing else (`Contents` write is not needed).
@@ -2991,7 +3010,7 @@ Set in Vercel (**Production** only, marked Sensitive):
 | `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
 | `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
 | `WORKSHOP_REPO` | Optional, default `amontlabs/ravine`. |
-| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.amontlabs.com`. |
+| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.sh`. |
 
 ## Security properties
 
@@ -12352,7 +12371,7 @@ Give your agents full autonomy in isolated macOS and Linux computers you can rew
 
 https://github.com/user-attachments/assets/0bf6ae2b-795c-490a-8985-52c551e2cca6
 
-[Website](https://ravine.amontlabs.com) · [Workshop](https://ravine.amontlabs.com/workshop) · [Product overview (2:40)](https://ravine.amontlabs.com/?watch=overview) · [Technical overview (4:19)](https://ravine.amontlabs.com/?watch=architecture)
+[Website](https://ravine.sh) · [Workshop](https://ravine.sh/workshop) · [Product overview (2:40)](https://ravine.sh/?watch=overview) · [Technical overview (4:19)](https://ravine.sh/?watch=architecture)
 
 ## Why Ravine
 
@@ -12397,7 +12416,7 @@ Verification runs alongside the code:
 Ravine is in **heavy development**. Expect rough edges, breaking changes, no security guarantees and no data migration between versions — do not keep anything in Ravine that is not backed up.
 
 - **Built (MVP, 18 features):** Linux VMs on Apple Silicon Macs (`libkrun` + arm64 Linux 6.12 + `gvproxy`), `ravine-engine`, `ravine-helper`, `ravine` CLI, native Swift `Ravine.app`, open/limited/closed network modes, off-computer secret placeholders, automatic copy-on-write checkpoints/restore/forks, outside disk & model-traffic recording, probe report matching, and JSON-lines receipts.
-- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.amontlabs.com/workshop#built).
+- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.sh/workshop#built).
 
 ```sh
 # Build the Zig engine, helper, CLI and C client library
@@ -12423,13 +12442,13 @@ To prepare the Linux VM kernel, `libkrun`, `gvproxy` and Ubuntu arm64 base image
 | [`vm/`](vm/README.md) | Arm64 Linux 6.12 kernel patches, patched `libkrun` & `gvproxy`, and base image scripts |
 | [`design/`](design/README.md) | Single-source UI tokens, optical geometry, copy fixtures and HTML workbench synced to Swift |
 | [`plan/`](plan/README.md) | Public design: [product thesis](plan/PRODUCT.md), vocabulary, principles, properties, decisions and roadmap |
-| [`website/`](website/README.md) | Public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), walkthroughs and [Workshop](https://ravine.amontlabs.com/workshop) |
+| [`website/`](website/README.md) | Public site at [ravine.sh](https://ravine.sh), walkthroughs and [Workshop](https://ravine.sh/workshop) |
 | [`films/`](films/README.md) | Narrated explainer recordings for entries of the plan |
 | [`guides/`](guides/) | Engineering, writing and interface guides |
 | [`tools/`](tools/) | `plan` CLI, Workshop GitHub tooling, design sync, TLC wrapper and CI checks |
 | [`research/`](research/README.md) | Dated engineering reports, TLA+ trial logs, audits and prototypes cited by the plan |
 
-Follow what is [built](https://ravine.amontlabs.com/workshop#built), [planned](https://ravine.amontlabs.com/workshop#planned), and [proposed by the community](https://ravine.amontlabs.com/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
+Follow what is [built](https://ravine.sh/workshop#built), [planned](https://ravine.sh/workshop#planned), and [proposed by the community](https://ravine.sh/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
 
 ## Contributing, security & license
 
@@ -13731,7 +13750,7 @@ computer's virtual network, its DNS server and the connections it opens on the M
 - `gvisor-tap-vsock` at `3711fba6d1383bfb3be5d600ae17ea9cd3ffd31b`,
 - merged with the head of PR 750, `4f8f102b33d7d18cdb713deee3e415e462b65dd7` (an observer of the
   DNS server's upstream answers),
-- then `patches/0001` to `0023` with `git am`, in order.
+- then `patches/0001` to `0025` with `git am`, in order.
 
 `./verify-patches.sh --test` does exactly that in a temporary clone, builds gvproxy for macOS and
 Linux, and runs the tests of every package the series touches and of `egress/`. `--keep DIR`
@@ -13764,11 +13783,14 @@ leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
 | 0021 | A dropped ping's packet goes back to the buffer pool |
 | 0022 | `-sealed` drops IPv4 fragments and takes its link only as `fd://N` |
 | 0023 | An `fd://N` link always has addresses: the switch no longer stops on a socketpair end with none |
+| 0024 | Denied UDP and ICMP attempts notify the `-outbound-handoff` socket with a header-only PROXY v2 notice (DGRAM/UNSPEC) so the boundary records them without opening any host socket |
+| 0025 | Denied TCP attempts (including private/LAN/host/link-local metadata refused by `-outbound-deny`) notify `-outbound-handoff` with a header-only PROXY v2 LOCAL notice (`0x20`) without opening any host socket |
 
 0001 to 0014 are the series of `research/2026-11-30-vsock-soak-and-patches`, unchanged. 0015
 to 0022 fix what `research/2026-12-01-vm-kernel-patches-exploit-audit` and
 `research/2026-12-01-vm-kernel-wave2-counter-audit` found. 0023 fixes a startup panic seen when
-running gvproxy on a real socketpair.
+running gvproxy on a real socketpair. 0024 and 0025 feed denied UDP/ICMP and denied TCP attempts
+to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end.
 
 ## What `-sealed` does
 
@@ -14184,7 +14206,7 @@ pitch, epistemic rail measurement and UI string is edited here once and generate
 | `design/copy.json` | State words, consequence sentences, in-flight progress strings, port kinds, line kinds and shortcuts | Yes |
 | `design/fixtures/scenarios.json` | Canonical UI scenarios shared by the HTML workbench and Swift UI tests | Yes |
 | `design/workbench/index.html` | Interactive HTML workbench consuming the generated files below | Yes |
-| `design/workbench/generated/` | `tokens.css`, `geometry.js` and `copy.js` | No — generated by `tools/design/sync.mjs` |
+| `design/workbench/generated/` | `tokens.css`, `geometry.js`, `copy.js` and `scenarios.js` | No — generated by `tools/design/sync.mjs` |
 | `app/Sources/RavineAppUI/DesignSystem/GeneratedDesign.swift` | Swift tokens, geometry and copy constants | No — generated by `tools/design/sync.mjs` |
 
 ## Commands
@@ -14241,6 +14263,7 @@ plan/
   words.json            the words
   principles.json       the principles
   properties.json       the properties of the whole product
+  scenarios.json        whole-stage end-to-end journeys (optional)
   decisions/            the decisions about the whole product
     <id>.json
     <id>.md             the notes of that decision, optional
@@ -14369,8 +14392,9 @@ verdict sets it. The word then has the meaning that decision gives it.
 - When the owner says yes to part of an entry, split the entry first. One entry holds the part the
   owner agreed to, and is taken. The other holds the rest, and keeps no verdict.
 - A verdict is for the text the owner saw. When you change the question, answer, name,
-  description, `replaces`, `sets` or `removes` of an entry that has a verdict, remove the verdict
-  in the same edit, so that the owner answers the new text.
+  description, `replaces`, `sets`, `removes` or ruled `scenarios` fields of an entry that has a
+  verdict, remove the verdict in the same edit, so that the owner answers the new text. Updating
+  only a scenario's `at` link after taking a feature keeps the verdict.
 
 ## Changing what was taken
 
@@ -14405,8 +14429,13 @@ and a feature when it is built. A replaced decision still counts as done.
   that only when the feature is taken, everything it needs is done, and the day is not later than
   `built`.
 - A feature is built when `built` holds the date. The check accepts that only when the feature is
-  taken, everything it needs is done, and each property it added has an `at` that names an
-  existing file. `built` does not need `started`.
+  taken, everything it needs is done, each property it added has an `at` that names an existing
+  file (or `<file>::<test-name>`), and when `scenarios` are present (or once
+  `feature-contracts-and-scenarios` is taken, or under `plan check --strict-contracts`), every
+  `keeps` property has an `at`, the feature has at least one `use` and one `failure` scenario
+  (each `failure` with a non-vacuous `contrast`), and every scenario names its check in `at` as
+  `<repo-file>::<test-name>`. Stage scenarios in `plan/scenarios.json` require `at` once every
+  feature in `covers` is `built`. `built` does not need `started`.
 - Whoever starts the build of a feature writes `started` by hand, and whoever finishes it writes
   `built` by hand. The one command that touches either is `plan drop`: only a taken feature holds
   `started`, so on a feature being built it removes `started` in the same write as the verdict, and
@@ -14473,7 +14502,9 @@ Keys are written in this order. A key in brackets is optional: when it has no va
 | Principle | `id`, `says`, `asks`, [`known_as`], [`why`] |
 | Property | `id`, `says`, `kind`, [`from`], `check`, [`at`] |
 | Decision | `asks`, [`answer`], [`needs`], [`replaces`], [`sets`], [`removes`], [`adds`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`replaced_by`] |
-| Feature | `name`, `what`, [`needs`], [`sets`], [`removes`], [`adds`], [`keeps`], [`surfaces`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`started`], [`built`] |
+| Feature | `name`, `what`, [`needs`], [`sets`], [`removes`], [`adds`], [`keeps`], [`surfaces`], [`scenarios`], [`suggest`], [`suggested_in`], [`verdict`], [`by`], [`started`], [`built`] |
+| Scenario | `id`, `kind`, `surfaces`, `given`, `when`, [`contrast`], `then`, [`at`] |
+| Stage scenario (`plan/scenarios.json`) | `id`, `stage`, `kind`, `surfaces`, `covers`, `given`, `when`, [`contrast`], `then`, [`at`] |
 
 - `not`: the words not to write when you mean this word. A writer would naturally reach for them,
   and they would be wrong there. No check looks for them, so a listed word keeps its everyday
@@ -14486,7 +14517,14 @@ Keys are written in this order. A key in brackets is optional: when it has no va
   `live check`, `benchmark`, `test`, `assertion`. `bounded exhaustive test` is a test that runs the
   real code on every possible sequence of calls up to a length.
 - `surfaces`: where the feature shows, as `{ "app", "cli" }`: its place in the app and its
-  command.
+  command. On a scenario, a list of surfaces exercised (`app`, `cli`, `engine`, `helper`, `guest`,
+  `boundary`).
+- `scenarios`: concrete end-to-end journeys a feature must satisfy. Each scenario has a globally
+  unique `id`, `kind` (`use` or `failure`), `surfaces`, `given`, `when`, `contrast` (required for
+  `failure` to prove the check is not vacuous), `then` (a non-empty list of `{ "id", "check" }`
+  clauses with unique ids), and `at` (`<repo-file>::<test-name>`, populated by the builder and
+  verified by `tools/ci/verify-checks.mjs`). Stage scenarios in `plan/scenarios.json` add `stage`
+  and `covers` (feature ids).
 - `suggest`: what is recommended to the owner, as `{ "verdict", "why" }`. A recommended answer to
   a decision goes in `answer`.
 - `suggested_in`: the number of the visitor's suggestion the entry came from.
@@ -14507,7 +14545,7 @@ These keys hold ids of other items, or paths. The check refuses an id that does 
 | `adds` | a taken decision or feature | statements | The statements in force that its take wrote into the lists. |
 | `keeps` | a feature | properties | The properties it must not break. |
 | `from` | a property | one principle | The principle the property follows from. The check notes a property that has none. |
-| `at` | a property | paths of files | The files of its checks, once they exist. Ravine promises a property in public only when its checks pass. |
+| `at` | a property or scenario | repository paths or `<file>::<test-name>` | The files or named tests proving it (`<file>::<test-name>` is required on scenarios). `tools/ci/verify-checks.mjs` verifies that every named test exists uncommented and, with a manifest, that every clause ran and passed. Ravine promises a property in public only when its checks pass. |
 
 ### States
 
@@ -14539,7 +14577,7 @@ Building, or Planned; properties show as Checked or Not yet; and decisions show 
 | `plan show <id>` | Prints one entry or one statement, with what it links to and what applies to it. This is the brief for whoever works on it. With the id of a part, it prints what is next in that part. |
 | `plan take <id> [--by agents]` | Writes the owner's yes, which also confirms an entry the agents took; with `--by agents`, the agents' yes (commit `docs(plan): agents take <id>`), refused on an entry the owner ruled on and on one that sets statements. |
 | `plan drop <id> [--by agents]` | Writes the owner's no, which also confirms an entry the agents dropped; with `--by agents`, the agents' no (commit `docs(plan): agents drop <id>`), refused on an entry the owner ruled on and on one that sets, removes or adds statements. |
-| `plan check` | Checks that the plan's files fit together. The merge gate and the site's build run it. |
+| `plan check [--strict-contracts]` | Checks that the plan's files fit together. The merge gate and the site's build run it (`--strict-contracts` enforces feature scenarios and kept-property checks on every built feature). |
 
 ### Inlined linked README: `website/`
 
@@ -14547,12 +14585,12 @@ Source: https://github.com/amontlabs/ravine/blob/main/website/README.md
 
 # Ravine website
 
-The public site at [ravine.amontlabs.com](https://ravine.amontlabs.com), built with Vite. It has two pages:
+The public site at [ravine.sh](https://ravine.sh), built with Vite. It has two pages:
 
 - **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, the Workshop closing action, and the development notice. Nothing on the home page is read from the plan.
   - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.amontlabs.com/workshop](https://ravine.amontlabs.com/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.sh/workshop](https://ravine.sh/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
   - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering and inline upvote controls on planned and proposed rows. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
   - **Community proposals** (`workshop:suggestion`) directly below Capabilities, followed by walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions.
   - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
@@ -14656,7 +14694,7 @@ npm --prefix website run build:vercel   # static site + API function in .vercel/
 
 ## The GitHub App
 
-Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.amontlabs.com/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
+Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.sh/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
 - **Issues**: Read and write
 - **Metadata**: Read-only
 - Nothing else (`Contents` write is not needed).
@@ -14675,7 +14713,7 @@ Set in Vercel (**Production** only, marked Sensitive):
 | `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
 | `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
 | `WORKSHOP_REPO` | Optional, default `amontlabs/ravine`. |
-| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.amontlabs.com`. |
+| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.sh`. |
 
 ## Security properties
 

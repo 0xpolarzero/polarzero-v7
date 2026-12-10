@@ -81,8 +81,8 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2625
-Forks: 184
+Stars: 2634
+Forks: 185
 
 ## evmstate
 
@@ -763,7 +763,7 @@ Pull requests require a Developer Certificate of Origin sign-off (`git commit -s
 
 ### Inlined linked README: `research/`
 
-Source: https://github.com/amontlabs/silo/blob/main/research/2026-12-01-linux-vm-hostile-design-and-tla/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/research/2026-12-01-linux-vm-hostile-design-and-tla/README.md
 
 # Linux computers on your Mac, before the build: the helper protocol checked with TLC, and the prototypes read as an attacker
 
@@ -1873,7 +1873,7 @@ this repository's rule each one needs its test before its fix (section 4).
 
 ### Inlined linked README: `vm/README.md`
 
-Source: https://github.com/amontlabs/silo/blob/main/vm/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/vm/README.md
 
 # Linux VM stack
 
@@ -1914,7 +1914,7 @@ device.
 
 ### Inlined linked README: arm64 kernel
 
-Source: https://github.com/amontlabs/silo/blob/main/vm/kernel/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/vm/kernel/README.md
 
 # Ravine's arm64 Linux kernel
 
@@ -1934,7 +1934,7 @@ boundary between report streams.
 
 ### Inlined linked README: libkrun
 
-Source: https://github.com/amontlabs/silo/blob/main/vm/libkrun/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/vm/libkrun/README.md
 
 # libkrun
 
@@ -2044,7 +2044,7 @@ Each rule above has a test in the series:
 
 ### Inlined linked README: gvproxy
 
-Source: https://github.com/amontlabs/silo/blob/main/vm/gvproxy/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/vm/gvproxy/README.md
 
 # gvproxy
 
@@ -2163,7 +2163,7 @@ one needs the default route to be a tunnel and skips otherwise.
 
 ### Inlined linked README: `app/`
 
-Source: https://github.com/amontlabs/silo/blob/main/app/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/app/README.md
 
 # The Mac app
 
@@ -2496,7 +2496,7 @@ file and the line.
 
 ### Inlined linked README: `design/`
 
-Source: https://github.com/amontlabs/silo/blob/main/design/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/design/README.md
 
 # Design workbench and shared definitions
 
@@ -2550,7 +2550,7 @@ open design/workbench/index.html
 
 ### Inlined linked README: `plan/`
 
-Source: https://github.com/amontlabs/silo/blob/main/plan/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/plan/README.md
 
 # The plan
 
@@ -2782,7 +2782,7 @@ wider than its box or a wire that rests on a decision no longer in force.
 - Before you add an entry, search `plan/` for one that asks the same thing. When an entry with no
   verdict already covers your question, edit it or split it. Do not add a second entry.
 - Apart from a verdict, every change to the plan is an edit of its files. Check it with
-  `plan check`, and commit it with a subject that starts with `Plan:`.
+  `plan check`, and commit it with a Conventional Commits subject starting with `docs(plan):`.
 - Commit your edits before a verdict: `plan take` and `plan drop` refuse while `plan/` has
   uncommitted changes.
 - The owner's yes to a statement is for its text: a word's `means`, a principle's `says` and
@@ -2888,7 +2888,7 @@ Building, or Planned; properties show as Checked or Not yet; and decisions show 
 
 ### Inlined linked README: `website/`
 
-Source: https://github.com/amontlabs/silo/blob/main/website/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/website/README.md
 
 # Ravine website
 
@@ -3031,7 +3031,7 @@ Set in Vercel (**Production** only, marked Sensitive):
 
 ### Inlined linked README: `tools/workshop`
 
-Source: https://github.com/amontlabs/silo/blob/main/tools/workshop/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/tools/workshop/README.md
 
 # tools/workshop
 
@@ -3108,7 +3108,7 @@ opens an entry's thread labelled `workshop:entry` at the first comment or 👍 o
 
 ### Inlined linked README: `tools/plan`
 
-Source: https://github.com/amontlabs/silo/blob/main/tools/plan/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/tools/plan/README.md
 
 # tools/plan
 
@@ -3301,7 +3301,7 @@ A step that changes none of these gives no change: `adds`, `suggested_in`, the o
 
 ### Inlined linked README: `films/`
 
-Source: https://github.com/amontlabs/silo/blob/main/films/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/films/README.md
 
 # Films
 
@@ -3690,7 +3690,7 @@ New files:
 
 ### Inlined linked README: `research/`
 
-Source: https://github.com/amontlabs/silo/blob/main/research/README.md
+Source: https://github.com/amontlabs/silo/blob/HEAD/research/README.md
 
 # Research
 
@@ -14505,7 +14505,7 @@ wider than its box or a wire that rests on a decision no longer in force.
 - Before you add an entry, search `plan/` for one that asks the same thing. When an entry with no
   verdict already covers your question, edit it or split it. Do not add a second entry.
 - Apart from a verdict, every change to the plan is an edit of its files. Check it with
-  `plan check`, and commit it with a subject that starts with `Plan:`.
+  `plan check`, and commit it with a Conventional Commits subject starting with `docs(plan):`.
 - Commit your edits before a verdict: `plan take` and `plan drop` refuse while `plan/` has
   uncommitted changes.
 - The owner's yes to a statement is for its text: a word's `means`, a principle's `says` and

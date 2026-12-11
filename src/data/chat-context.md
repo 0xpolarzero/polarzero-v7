@@ -81,7 +81,7 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2634
+Stars: 2635
 Forks: 185
 
 ## evmstate
@@ -666,7 +666,7 @@ Source: https://github.com/amontlabs/silo
 
 Give your agents full autonomy in isolated macOS and Linux computers you can rewind and fork, while Ravine controls traffic and secrets, keeps untamperable logs and lets you build any workflow on top.
 
-https://github.com/user-attachments/assets/0bf6ae2b-795c-490a-8985-52c551e2cca6
+https://github.com/user-attachments/assets/80ca2159-e91f-4cd6-a1d2-61432219eb5d
 
 [Website](https://ravine.sh) · [Workshop](https://ravine.sh/workshop) · [Product overview (2:40)](https://ravine.sh/?watch=overview) · [Technical overview (4:19)](https://ravine.sh/?watch=architecture)
 
@@ -691,7 +691,7 @@ Ravine separates autonomy inside from deterministic control outside. Agents get 
 
 ## Architecture & verification
 
-https://github.com/user-attachments/assets/0d387720-795c-4daf-9f7f-a6de843104e2
+https://github.com/user-attachments/assets/c1b00adc-d882-4b40-99b6-4c6e6f4cbf4b
 
 Assume prompt injection or a hostile install script gets `root` inside a computer. Reading `.env` returns a placeholder; probing your host or local network fails; a held call waits at the boundary; a wiped workspace rewinds to a checkpoint.
 
@@ -763,7 +763,7 @@ Pull requests require a Developer Certificate of Origin sign-off (`git commit -s
 
 ### Inlined linked README: `research/`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/research/2026-12-01-linux-vm-hostile-design-and-tla/README.md
+Source: https://github.com/amontlabs/silo/blob/main/research/2026-12-01-linux-vm-hostile-design-and-tla/README.md
 
 # Linux computers on your Mac, before the build: the helper protocol checked with TLC, and the prototypes read as an attacker
 
@@ -1873,13 +1873,14 @@ this repository's rule each one needs its test before its fix (section 4).
 
 ### Inlined linked README: `vm/README.md`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/vm/README.md
+Source: https://github.com/amontlabs/silo/blob/main/vm/README.md
 
 # Linux VM stack
 
 Ravine ships three patched VM runtime components inside `Ravine.app`: the [arm64 kernel](kernel/README.md)
 (`Image`), [libkrun](libkrun/README.md) (`libkrun.dylib`) and [gvproxy](gvproxy/README.md)
-(`gvproxy`).
+(`gvproxy`). The same three are built for an x86_64 Linux host as `vmlinux`, `libkrun.so` and
+`gvproxy`.
 
 ## Staging the VM runtime
 
@@ -1900,57 +1901,127 @@ vm/stage.sh --from-source
 in `SHA256SUMS`. `app/Scripts/bundle-app.sh` copies those assets into `Ravine.app` (release builds
 require them).
 
+Each command takes `--target darwin-arm64` or `--target linux-x86_64`. Without it the target is
+linux-x86_64 on x86_64 Linux and darwin-arm64 on any other machine. The linux-x86_64 runtime is
+staged into `vm/.out/linux-x86_64/`, and its archive is named
+`ravine-vm-runtime-linux-x86_64-<hash>.tar.xz`. Both targets are published under the same
+`vm-runtime-<hash>` release, or can be built locally with `vm/stage.sh --from-source`.
+
 ## Base Ubuntu image
 
 `Ravine.app` does not bundle a Linux disk image. On the first Linux computer creation,
-`ravine-engine` downloads the pinned Ubuntu 26.04 LTS arm64 cloud image into `<data>/base/`, checks
-its SHA-256, converts it from qcow2 to whole-disk ext4, and boots it once offline with
-`ravine-helper` to prepare `<data>/base/disk.raw` and its SSH keys.
+`ravine-engine` downloads the pinned Ubuntu 26.04 LTS cloud image of the host's architecture
+(arm64 on a Mac, amd64 on x86_64 Linux) into `<data>/base/`, checks its SHA-256, converts it from
+qcow2 to whole-disk ext4, and boots it once offline with `ravine-helper` to prepare
+`<data>/base/disk.raw` and its SSH keys.
 
-For manual image work outside `ravine-engine`, `image/fetch-image.sh IMGDIR` and
+For manual image work outside `ravine-engine`, `image/fetch-image.sh [--arch arm64|amd64] IMGDIR` and
 `KERNEL=/path/to/Image HELPER=/path/to/helper image/prep-base.sh IMGDIR OUT` remain available.
 The whole-disk ext4 layout on `/dev/vda` lets the kernel refuse raw writes to the mounted block
 device.
 
 ### Inlined linked README: arm64 kernel
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/vm/kernel/README.md
+Source: https://github.com/amontlabs/silo/blob/main/vm/kernel/README.md
 
-# Ravine's arm64 Linux kernel
+# Ravine's Linux kernel
 
-Run `./build.sh WORKDIR` on arm64 Linux with a kernel build toolchain, curl, patch and xz.
-The script checks the Linux 6.12.119 archive by SHA-256, applies `patches/` in numeric
-order, and merges `ravine-arm64.config` over arm64 defconfig. It checks the resolved
-configuration before building `WORKDIR/Image` and saving `WORKDIR/config`.
+Run `./build.sh --arch arm64 WORKDIR` on arm64 Linux, or `./build.sh --arch x86_64 WORKDIR` on
+x86_64 Linux, with a kernel build toolchain, curl, patch and xz. Without `--arch` the script
+builds for the machine it runs on. It checks the Linux 6.12.119 archive by SHA-256, applies
+`patches/` in numeric order, and merges `ravine-arm64.config` over arm64 defconfig or
+`ravine-x86_64.config` over `x86_64_defconfig`. It checks the resolved configuration before
+building, and saves it as `WORKDIR/config`.
 
-Boot the image with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
+| `--arch` | Builds | For |
+|---|---|---|
+| `arm64` | `WORKDIR/Image`, a raw image | a Linux computer on a Mac |
+| `x86_64` | `WORKDIR/vmlinux`, an ELF file that libkrun enters over PVH | a Linux computer on x86_64 Linux |
+
+Boot either with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
 The disk holds one ext4 filesystem on the device itself. The kernel builds in the
 root disk driver and ext4 and disables initrd and writes to mounted block devices.
 
-The report ring is outside guest RAM. The host changes the ring's generation while
+The x86_64 kernel has ACPI and no PCI. Its ACPI tables describe its virtio-mmio devices and the
+power button the host presses to shut it down. Linux 6.12 does not load ACPI tables in a kernel
+built without PCI; `patches/0011` makes it load them.
+
+## KASLR on x86_64
+
+The x86_64 kernel is built with `CONFIG_RANDOMIZE_BASE` and `CONFIG_RANDOMIZE_MEMORY`, and it
+still runs at the same addresses on every boot. When it panics it prints
+`Kernel Offset: disabled`.
+
+On x86 the kernel does not randomize itself. The decompressor at the front of a `bzImage` does
+it before the kernel starts (`arch/x86/boot/compressed/`):
+
+- `choose_random_location()` picks a physical and a virtual address for the kernel and sets
+  `KASLR_FLAG` in `boot_params.hdr.loadflags`.
+- `handle_relocations()` then moves the kernel's addresses to the virtual one. It reads them
+  from a table, `vmlinux.relocs`, that the build takes out of `vmlinux` and packs into the
+  `bzImage` (`arch/x86/Makefile.postlink`).
+
+libkrun never runs the decompressor. It loads the segments of `vmlinux` at the physical
+addresses they were linked for and enters the kernel at `pvh_start_xen`
+(`arch/x86/platform/pvh/head.S`). That code fills `boot_params` itself
+(`init_pvh_bootparams()`) and jumps to the kernel's `startup_64`. Two things follow:
+
+- The kernel image stays where it was linked, at `0xffffffff81000000`. Nothing could move it:
+  `readelf` shows `vmlinux` as an `EXEC` file with no relocation section.
+- `KASLR_FLAG` stays clear, so `kaslr_enabled()` is false. `kernel_randomize_memory()`
+  (`arch/x86/mm/kaslr.c`) then leaves the direct map, vmalloc and vmemmap at their fixed
+  bases, and `init_cea_offsets()` gives each CPU's entry area a fixed place.
+
+A `bzImage` handed to libkrun as it is today changes nothing. For its three `bzImage` formats
+libkrun finds the compressed `vmlinux` inside the file, decompresses it itself and loads it as
+it loads any ELF file (`load_external_kernel`), so the decompressor's code still never runs. A
+`SETUP_RNG_SEED` in the boot parameters would not turn KASLR on either: the kernel adds it to
+its random pool (`parse_setup_data()`), and the decompressor takes its own randomness from
+RDRAND and the TSC (`kaslr_get_random_long()`).
+
+Each of the three changes below would randomize part of it. None of them is built.
+
+| Change | What a boot would randomize | What it costs |
+|---|---|---|
+| libkrun enters a `bzImage` at its 64-bit entry point, so that the decompressor runs | The kernel image's physical and virtual addresses, the direct map, vmalloc, vmemmap and the CPU entry areas | A new boot path in libkrun: it loads the `bzImage` whole and passes the boot protocol's zero page, as it does for a kernel without the PVH note. The guest no longer boots over PVH, and every boot decompresses the kernel. |
+| A kernel patch sets `KASLR_FLAG` in `init_pvh_bootparams()` | The direct map, vmalloc, vmemmap and the CPU entry areas | The kernel image stays at its linked address. Upstream sets the flag only in the decompressor. |
+| libkrun loads `vmlinux` at a random physical address, which its `XEN_ELFNOTE_PHYS32_RELOC` note allows | The kernel image's physical address | A libkrun patch. Every virtual address stays the same. |
+
+This was read in the Linux 6.12.119 source and in libkrun at the commit pinned in
+[`../libkrun/README.md`](../libkrun/README.md), and seen on x86_64 Ubuntu 26.04 with KVM: the
+staged `vmlinux` has `CONFIG_RANDOMIZE_BASE=y`, `CONFIG_RANDOMIZE_MEMORY=y`, the type `EXEC`
+and no relocation section, and a boot of it under libkrun printed `Kernel Offset: disabled`.
+The three changes in the table were not built or tried.
+
+## The report ring
+
+The report ring is outside guest RAM. An arm64 guest finds it in a `ravine,ring` device tree
+node. An x86_64 guest finds it in `ravine.ring=0x<address>,0x<bytes>` on its command line, which
+libkrun adds, and takes that range only when its memory map reserves all of it
+(`patches/0010`). The host changes the ring's generation while
 vCPUs are stopped during restore or fork. Readers must use the format in the patch
 stack, including the sequence and drop fields, and treat a generation change as a
 boundary between report streams.
 
-### Inlined linked README: libkrun
+### Inlined linked README: `../libkrun/README.md`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/vm/libkrun/README.md
+Source: https://github.com/amontlabs/silo/blob/main/vm/libkrun/README.md
 
 # libkrun
 
-libkrun is the virtual machine monitor of a Linux computer on a Mac: it runs the guest kernel on
-Hypervisor.framework and gives it its disk, its network link, its consoles and its vsock
-connections to the Mac. Ravine runs [libkrun](https://github.com/libkrun/libkrun) with the patches
-here.
+libkrun is the virtual machine monitor of a Linux computer: it runs the guest kernel on
+Hypervisor.framework on a Mac and on KVM on x86_64 Linux, and gives it its disk, its network link,
+its consoles and its vsock connections to the host. Ravine runs
+[libkrun](https://github.com/libkrun/libkrun) with the patches here.
 
 ## Base
 
 - `libkrun` at `715c1c9857576c7a1e2057abcaf4a782ba527f97` (main, 2026-11-23),
-- then `patches/0001` to `0024` with `git am`, in order.
+- then `patches/0001` to `0026` with `git am`, in order.
 
 `./verify-patches.sh --test` does exactly that in a temporary clone and runs the tests of
-`krun-utils`, `krun-devices` (features `blk,net`) and `libkrun` (features `blk,net`). `--keep DIR`
-leaves the patched tree in `DIR` for a build.
+`krun-utils`, `krun-arch`, `krun-devices` (features `blk,net`) and `libkrun` (features `blk,net`).
+`--keep DIR` leaves the patched tree in `DIR` for a build.
 
 ## The patches
 
@@ -1980,8 +2051,31 @@ leaves the patched tree in `DIR` for a build.
 | 0022 | A waited pause or resume that timed out is withdrawn and never happens later |
 | 0023 | On macOS each vCPU has 1 s to answer a pause or resume, as on Linux |
 | 0024 | virtio-blk: the write hook is told when each change ends, with whether it succeeded (`krun_block_device_set_done_hook`) |
+| 0025 | x86_64 Linux: the guest is told where the shared ring is on its kernel command line, and its memory map reserves the ring |
+| 0026 | x86_64 Linux: `krun_vmm_handle_shutdown` presses an ACPI power button |
 
-0001 to 0015 are the series as first built; 0016 to 0024 harden it.
+0001 to 0015 are the series as first built; 0016 to 0024 harden it; 0025 and 0026 are what an
+x86_64 Linux host needs.
+
+## On an x86_64 Linux host
+
+An x86_64 guest has no device tree. What an arm64 guest reads there reaches it another way.
+
+**The shared ring** (0025). The ring's region lies after RAM, as on arm64. libkrun adds
+`ravine.ring=0x<address>,0x<bytes>` to the kernel command line and lists that range as reserved in
+the memory map it gives the guest. A guest of 1 GiB with a 4 MiB ring boots with
+`ravine.ring=0x100000000,0x400000`. The guest kernel takes the range for its ring only when its
+memory map reserves all of it (`vm/kernel/patches/0010`). `krun_vmm_ravine_ring_address` and
+`krun_vmm_ravine_ring_size` return the region as on a Mac.
+
+**Shutdown** (0026). With ACPI tables (`krun_vmm_builder_acpi`) and
+`krun_vmm_builder_shutdown_support`, the guest's ACPI tables describe a power button (`PNP0C0C`)
+and a generic event device (`ACPI0013`) with an interrupt line of its own.
+`krun_vmm_handle_shutdown` raises that line once. The guest then runs the event device's `_EVT`
+method, which notifies the button of a press, and the guest's init system powers off. Powering
+off writes ACPI S5 to the sleep control register, which ends the VM. A press before the guest
+listens to the button is lost. The guest kernel needs `CONFIG_ACPI_BUTTON`. Without ACPI tables
+the guest has no button and `krun_vmm_handle_shutdown` reports that the feature is disabled.
 
 ## What the hardening holds
 
@@ -2041,10 +2135,16 @@ Each rule above has a test in the series:
 - `muxer::guest_warning_tests`: a guest connecting 1,000 times to a Mac port is refused each time,
   with at most 21 warnings logged.
 - `block::worker` and `fdt` tests for 0016, 0017 and 0024 (a change that lands, fails, is refused or is dropped ends with the right outcome, or not at all), `log_budget` and console tests for 0018.
+- `x86_64::tests` of `krun-arch` for 0025: in the zero page and in the PVH memory map, the ring is
+  the last entry and reserved, and the RAM entries are those of a guest without a ring.
+  `vmm::builder::tests`: the ring's kernel parameter is two hexadecimal numbers.
+- `x86_64::acpi::tests` of `krun-arch` for 0026: the DSDT holds the button, the event device with
+  its edge-triggered interrupt and the `_EVT` method that notifies the button; without the
+  button's interrupt it holds none of them.
 
 ### Inlined linked README: gvproxy
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/vm/gvproxy/README.md
+Source: https://github.com/amontlabs/silo/blob/main/vm/gvproxy/README.md
 
 # gvproxy
 
@@ -2163,7 +2263,7 @@ one needs the default route to be a tunnel and skips otherwise.
 
 ### Inlined linked README: `app/`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/app/README.md
+Source: https://github.com/amontlabs/silo/blob/main/app/README.md
 
 # The Mac app
 
@@ -2460,6 +2560,14 @@ LCU finds the app's controls by their accessibility identifiers:
 | `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
 | `ravine.panel.newComputer.create` | The new computer panel's create button |
 | `ravine.panel.newComputer.progress` | The new computer panel's base Linux image setup progress |
+| `ravine.panel.newComputer.hostPicker` | The new computer panel's host choice, shown once a remote host is added |
+| `ravine.panel.hosts` | The hosts panel (File, Hosts…): add and remove remote hosts |
+| `ravine.panel.hosts.nameField` | The new host's name field |
+| `ravine.panel.hosts.targetField` | The new host's SSH destination field |
+| `ravine.panel.hosts.add` | The button that adds the host |
+| `ravine.panel.hosts.growStore` | The button that copies `ssh -t <host> ravine store grow` |
+| `ravine.hosts.sidebar` | The list of hosts and their computers beside the stage, once a remote host is added |
+| `ravine.dock.secrets.rootDisclosure` | The line above a remote host's secrets saying its root can read them |
 | `ravine.panel.jumpTo` | The jump to panel |
 | `ravine.panel.jumpTo.field` | The jump to panel's search field |
 | `ravine.switcher.list` | The list of the computer switcher |
@@ -2496,7 +2604,7 @@ file and the line.
 
 ### Inlined linked README: `design/`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/design/README.md
+Source: https://github.com/amontlabs/silo/blob/main/design/README.md
 
 # Design workbench and shared definitions
 
@@ -2550,7 +2658,7 @@ open design/workbench/index.html
 
 ### Inlined linked README: `plan/`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/plan/README.md
+Source: https://github.com/amontlabs/silo/blob/main/plan/README.md
 
 # The plan
 
@@ -2888,7 +2996,7 @@ Building, or Planned; properties show as Checked or Not yet; and decisions show 
 
 ### Inlined linked README: `website/`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/website/README.md
+Source: https://github.com/amontlabs/silo/blob/main/website/README.md
 
 # Ravine website
 
@@ -2903,7 +3011,13 @@ The public site at [ravine.sh](https://ravine.sh), built with Vite. It has two p
   - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
-Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Overhang r mark).
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), `public/favicon.svg` (the Overhang r mark) and `404.html` (the page for a path with no file: the same header and footer, a heading and two links; `prepare-vercel.mjs` serves it with status 404 for every path but `/api/`, and `workshop:dev` does the same).
+
+`public/robots.txt` allows everything but `/api/` and names `https://ravine.sh/sitemap.xml`; `public/sitemap.xml` lists the home page and the Workshop (film pages are shown inside the Workshop, so they stay out). Both are written by hand; add a page to the sitemap when the site gets one.
+
+Icons: browsers take the SVG; `public/favicon.ico` (16 and 32 px) and `public/apple-touch-icon.png` (180 px on the light page background, opaque because iOS fills a transparent icon with black; also served as `apple-touch-icon-precomposed.png`) are for clients that cannot. They are generated once from `public/favicon.svg`'s light colours and committed, like `public/og.png`. After changing the mark, run `node scripts/make-icons.mjs` (needs Playwright's Chromium) and commit the three files.
+
+Share images: `public/og.png` (home) and `public/og-workshop.png` (Workshop, `?card=workshop`) are 1200 x 630 captures of `scripts/share-image.html` from the dev server.
 
 Colours carry one meaning each, in both themes: Clay (`--accent`) is Ravine and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
 
@@ -2988,7 +3102,7 @@ The API server uses Node's standard library only (`crypto`, `fetch`, `http`).
 
 ## Films
 
-A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`, and `voice/*.mp3`). The `films` plugin in `vite.config.ts` calls `scripts/films.mjs` during `vite build` to write standalone player pages under `dist/films/<id>/` and shared assets under `dist/films/player/`, refusing symlinks or incomplete film directories. `/films/` answers `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`; every other path refuses framing (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
+A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`, and `voice/*.mp3`). The `films` plugin in `vite.config.ts` calls `scripts/films.mjs` during `vite build` to write standalone player pages under `dist/films/<id>/` and shared assets under `dist/films/player/`, refusing symlinks or incomplete film directories. Each page's head carries what the other pages' do (description from the film's `line`, canonical and `og:` tags with the site's share image, theme colour and the icons), written by `filmHead` in `scripts/films.mjs` beside the film's title. `/films/` answers `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`; every other path refuses framing (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
 
 ## Build and deploy
 
@@ -3031,7 +3145,7 @@ Set in Vercel (**Production** only, marked Sensitive):
 
 ### Inlined linked README: `tools/workshop`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/tools/workshop/README.md
+Source: https://github.com/amontlabs/silo/blob/main/tools/workshop/README.md
 
 # tools/workshop
 
@@ -3108,7 +3222,7 @@ opens an entry's thread labelled `workshop:entry` at the first comment or 👍 o
 
 ### Inlined linked README: `tools/plan`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/tools/plan/README.md
+Source: https://github.com/amontlabs/silo/blob/main/tools/plan/README.md
 
 # tools/plan
 
@@ -3301,7 +3415,7 @@ A step that changes none of these gives no change: `adds`, `suggested_in`, the o
 
 ### Inlined linked README: `films/`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/films/README.md
+Source: https://github.com/amontlabs/silo/blob/main/films/README.md
 
 # Films
 
@@ -3690,7 +3804,7 @@ New files:
 
 ### Inlined linked README: `research/`
 
-Source: https://github.com/amontlabs/silo/blob/HEAD/research/README.md
+Source: https://github.com/amontlabs/silo/blob/main/research/README.md
 
 # Research
 
@@ -6177,7 +6291,7 @@ npm install @tevm/guillotine-mini
 ```
 
 ```ts
-import { createEvm, encodeCalldata } from "@tevm/guillotine-mini";
+import { createEvm } from "@tevm/guillotine-mini";
 
 // Works in browsers, Cloudflare Workers, Deno, Bun, and Node with zero dependencies
 using evm = await createEvm({
@@ -6185,15 +6299,14 @@ using evm = await createEvm({
   hardfork: "osaka",
 });
 
-// PUSH1 42, PUSH0, MSTORE, PUSH1 32, PUSH0, RETURN
-const result = evm.execute({
-  bytecode: "0x602a5f5260205ff3",
-  gas: 100_000n,
+// PUSH1 42, PUSH1 0, MSTORE, PUSH1 32, PUSH1 0, RETURN
+const result = await evm.call({
+  bytecode: "0x602a60005260206000f3",
 });
 console.log(result.outputHex, result.gasUsed); // 0x0000...002a, 18n
 
 // Capture an interactive SVG gas flamegraph + EIP-3155 trace
-const { svg } = evm.executeWithFlamegraph({ bytecode: "0x602a5f5260205ff3" });
+const { svg } = await evm.flamegraphSvg({ bytecode: "0x602a60005260206000f3" });
 ```
 
 See [ts/](ts/) for the zero-dependency SDK (`GuillotineEvm`, modular precompiles, async JSON-RPC state forking) and [cloudflare/evm-worker.ts](cloudflare/evm-worker.ts) for the edge `eth_call` / `eth_estimateGas` / `debug_traceCall` Worker.
@@ -6203,7 +6316,7 @@ See [ts/](ts/) for the zero-dependency SDK (`GuillotineEvm`, modular precompiles
 Guillotine Mini pins `evmts/voltaire` by URL and content hash in `build.zig.zon`, so any Zig `0.15.2` project can fetch it standalone with one command:
 
 ```bash
-zig fetch --save https://github.com/evmts/guillotine-mini/archive/refs/tags/v0.2.0.tar.gz
+zig fetch --save https://github.com/evmts/guillotine-mini/archive/refs/tags/v0.2.1.tar.gz
 ```
 
 ```zig
@@ -12389,7 +12502,7 @@ Source: https://github.com/amontlabs/ravine
 
 Give your agents full autonomy in isolated macOS and Linux computers you can rewind and fork, while Ravine controls traffic and secrets, keeps untamperable logs and lets you build any workflow on top.
 
-https://github.com/user-attachments/assets/0bf6ae2b-795c-490a-8985-52c551e2cca6
+https://github.com/user-attachments/assets/80ca2159-e91f-4cd6-a1d2-61432219eb5d
 
 [Website](https://ravine.sh) · [Workshop](https://ravine.sh/workshop) · [Product overview (2:40)](https://ravine.sh/?watch=overview) · [Technical overview (4:19)](https://ravine.sh/?watch=architecture)
 
@@ -12414,7 +12527,7 @@ Ravine separates autonomy inside from deterministic control outside. Agents get 
 
 ## Architecture & verification
 
-https://github.com/user-attachments/assets/0d387720-795c-4daf-9f7f-a6de843104e2
+https://github.com/user-attachments/assets/c1b00adc-d882-4b40-99b6-4c6e6f4cbf4b
 
 Assume prompt injection or a hostile install script gets `root` inside a computer. Reading `.env` returns a placeholder; probing your host or local network fails; a held call waits at the boundary; a wiped workspace rewinds to a checkpoint.
 
@@ -13602,7 +13715,8 @@ Source: https://github.com/amontlabs/ravine/blob/main/vm/README.md
 
 Ravine ships three patched VM runtime components inside `Ravine.app`: the [arm64 kernel](kernel/README.md)
 (`Image`), [libkrun](libkrun/README.md) (`libkrun.dylib`) and [gvproxy](gvproxy/README.md)
-(`gvproxy`).
+(`gvproxy`). The same three are built for an x86_64 Linux host as `vmlinux`, `libkrun.so` and
+`gvproxy`.
 
 ## Staging the VM runtime
 
@@ -13623,14 +13737,21 @@ vm/stage.sh --from-source
 in `SHA256SUMS`. `app/Scripts/bundle-app.sh` copies those assets into `Ravine.app` (release builds
 require them).
 
+Each command takes `--target darwin-arm64` or `--target linux-x86_64`. Without it the target is
+linux-x86_64 on x86_64 Linux and darwin-arm64 on any other machine. The linux-x86_64 runtime is
+staged into `vm/.out/linux-x86_64/`, and its archive is named
+`ravine-vm-runtime-linux-x86_64-<hash>.tar.xz`. Both targets are published under the same
+`vm-runtime-<hash>` release, or can be built locally with `vm/stage.sh --from-source`.
+
 ## Base Ubuntu image
 
 `Ravine.app` does not bundle a Linux disk image. On the first Linux computer creation,
-`ravine-engine` downloads the pinned Ubuntu 26.04 LTS arm64 cloud image into `<data>/base/`, checks
-its SHA-256, converts it from qcow2 to whole-disk ext4, and boots it once offline with
-`ravine-helper` to prepare `<data>/base/disk.raw` and its SSH keys.
+`ravine-engine` downloads the pinned Ubuntu 26.04 LTS cloud image of the host's architecture
+(arm64 on a Mac, amd64 on x86_64 Linux) into `<data>/base/`, checks its SHA-256, converts it from
+qcow2 to whole-disk ext4, and boots it once offline with `ravine-helper` to prepare
+`<data>/base/disk.raw` and its SSH keys.
 
-For manual image work outside `ravine-engine`, `image/fetch-image.sh IMGDIR` and
+For manual image work outside `ravine-engine`, `image/fetch-image.sh [--arch arm64|amd64] IMGDIR` and
 `KERNEL=/path/to/Image HELPER=/path/to/helper image/prep-base.sh IMGDIR OUT` remain available.
 The whole-disk ext4 layout on `/dev/vda` lets the kernel refuse raw writes to the mounted block
 device.
@@ -13639,41 +13760,104 @@ device.
 
 Source: https://github.com/amontlabs/ravine/blob/main/vm/kernel/README.md
 
-# Ravine's arm64 Linux kernel
+# Ravine's Linux kernel
 
-Run `./build.sh WORKDIR` on arm64 Linux with a kernel build toolchain, curl, patch and xz.
-The script checks the Linux 6.12.119 archive by SHA-256, applies `patches/` in numeric
-order, and merges `ravine-arm64.config` over arm64 defconfig. It checks the resolved
-configuration before building `WORKDIR/Image` and saving `WORKDIR/config`.
+Run `./build.sh --arch arm64 WORKDIR` on arm64 Linux, or `./build.sh --arch x86_64 WORKDIR` on
+x86_64 Linux, with a kernel build toolchain, curl, patch and xz. Without `--arch` the script
+builds for the machine it runs on. It checks the Linux 6.12.119 archive by SHA-256, applies
+`patches/` in numeric order, and merges `ravine-arm64.config` over arm64 defconfig or
+`ravine-x86_64.config` over `x86_64_defconfig`. It checks the resolved configuration before
+building, and saves it as `WORKDIR/config`.
 
-Boot the image with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
+| `--arch` | Builds | For |
+|---|---|---|
+| `arm64` | `WORKDIR/Image`, a raw image | a Linux computer on a Mac |
+| `x86_64` | `WORKDIR/vmlinux`, an ELF file that libkrun enters over PVH | a Linux computer on x86_64 Linux |
+
+Boot either with `root=/dev/vda rw rootfstype=ext4 rootwait console=hvc0`.
 The disk holds one ext4 filesystem on the device itself. The kernel builds in the
 root disk driver and ext4 and disables initrd and writes to mounted block devices.
 
-The report ring is outside guest RAM. The host changes the ring's generation while
+The x86_64 kernel has ACPI and no PCI. Its ACPI tables describe its virtio-mmio devices and the
+power button the host presses to shut it down. Linux 6.12 does not load ACPI tables in a kernel
+built without PCI; `patches/0011` makes it load them.
+
+## KASLR on x86_64
+
+The x86_64 kernel is built with `CONFIG_RANDOMIZE_BASE` and `CONFIG_RANDOMIZE_MEMORY`, and it
+still runs at the same addresses on every boot. When it panics it prints
+`Kernel Offset: disabled`.
+
+On x86 the kernel does not randomize itself. The decompressor at the front of a `bzImage` does
+it before the kernel starts (`arch/x86/boot/compressed/`):
+
+- `choose_random_location()` picks a physical and a virtual address for the kernel and sets
+  `KASLR_FLAG` in `boot_params.hdr.loadflags`.
+- `handle_relocations()` then moves the kernel's addresses to the virtual one. It reads them
+  from a table, `vmlinux.relocs`, that the build takes out of `vmlinux` and packs into the
+  `bzImage` (`arch/x86/Makefile.postlink`).
+
+libkrun never runs the decompressor. It loads the segments of `vmlinux` at the physical
+addresses they were linked for and enters the kernel at `pvh_start_xen`
+(`arch/x86/platform/pvh/head.S`). That code fills `boot_params` itself
+(`init_pvh_bootparams()`) and jumps to the kernel's `startup_64`. Two things follow:
+
+- The kernel image stays where it was linked, at `0xffffffff81000000`. Nothing could move it:
+  `readelf` shows `vmlinux` as an `EXEC` file with no relocation section.
+- `KASLR_FLAG` stays clear, so `kaslr_enabled()` is false. `kernel_randomize_memory()`
+  (`arch/x86/mm/kaslr.c`) then leaves the direct map, vmalloc and vmemmap at their fixed
+  bases, and `init_cea_offsets()` gives each CPU's entry area a fixed place.
+
+A `bzImage` handed to libkrun as it is today changes nothing. For its three `bzImage` formats
+libkrun finds the compressed `vmlinux` inside the file, decompresses it itself and loads it as
+it loads any ELF file (`load_external_kernel`), so the decompressor's code still never runs. A
+`SETUP_RNG_SEED` in the boot parameters would not turn KASLR on either: the kernel adds it to
+its random pool (`parse_setup_data()`), and the decompressor takes its own randomness from
+RDRAND and the TSC (`kaslr_get_random_long()`).
+
+Each of the three changes below would randomize part of it. None of them is built.
+
+| Change | What a boot would randomize | What it costs |
+|---|---|---|
+| libkrun enters a `bzImage` at its 64-bit entry point, so that the decompressor runs | The kernel image's physical and virtual addresses, the direct map, vmalloc, vmemmap and the CPU entry areas | A new boot path in libkrun: it loads the `bzImage` whole and passes the boot protocol's zero page, as it does for a kernel without the PVH note. The guest no longer boots over PVH, and every boot decompresses the kernel. |
+| A kernel patch sets `KASLR_FLAG` in `init_pvh_bootparams()` | The direct map, vmalloc, vmemmap and the CPU entry areas | The kernel image stays at its linked address. Upstream sets the flag only in the decompressor. |
+| libkrun loads `vmlinux` at a random physical address, which its `XEN_ELFNOTE_PHYS32_RELOC` note allows | The kernel image's physical address | A libkrun patch. Every virtual address stays the same. |
+
+This was read in the Linux 6.12.119 source and in libkrun at the commit pinned in
+[`../libkrun/README.md`](../libkrun/README.md), and seen on x86_64 Ubuntu 26.04 with KVM: the
+staged `vmlinux` has `CONFIG_RANDOMIZE_BASE=y`, `CONFIG_RANDOMIZE_MEMORY=y`, the type `EXEC`
+and no relocation section, and a boot of it under libkrun printed `Kernel Offset: disabled`.
+The three changes in the table were not built or tried.
+
+## The report ring
+
+The report ring is outside guest RAM. An arm64 guest finds it in a `ravine,ring` device tree
+node. An x86_64 guest finds it in `ravine.ring=0x<address>,0x<bytes>` on its command line, which
+libkrun adds, and takes that range only when its memory map reserves all of it
+(`patches/0010`). The host changes the ring's generation while
 vCPUs are stopped during restore or fork. Readers must use the format in the patch
 stack, including the sequence and drop fields, and treat a generation change as a
 boundary between report streams.
 
-### Inlined linked README: libkrun
+### Inlined linked README: `../libkrun/README.md`
 
 Source: https://github.com/amontlabs/ravine/blob/main/vm/libkrun/README.md
 
 # libkrun
 
-libkrun is the virtual machine monitor of a Linux computer on a Mac: it runs the guest kernel on
-Hypervisor.framework and gives it its disk, its network link, its consoles and its vsock
-connections to the Mac. Ravine runs [libkrun](https://github.com/libkrun/libkrun) with the patches
-here.
+libkrun is the virtual machine monitor of a Linux computer: it runs the guest kernel on
+Hypervisor.framework on a Mac and on KVM on x86_64 Linux, and gives it its disk, its network link,
+its consoles and its vsock connections to the host. Ravine runs
+[libkrun](https://github.com/libkrun/libkrun) with the patches here.
 
 ## Base
 
 - `libkrun` at `715c1c9857576c7a1e2057abcaf4a782ba527f97` (main, 2026-11-23),
-- then `patches/0001` to `0024` with `git am`, in order.
+- then `patches/0001` to `0026` with `git am`, in order.
 
 `./verify-patches.sh --test` does exactly that in a temporary clone and runs the tests of
-`krun-utils`, `krun-devices` (features `blk,net`) and `libkrun` (features `blk,net`). `--keep DIR`
-leaves the patched tree in `DIR` for a build.
+`krun-utils`, `krun-arch`, `krun-devices` (features `blk,net`) and `libkrun` (features `blk,net`).
+`--keep DIR` leaves the patched tree in `DIR` for a build.
 
 ## The patches
 
@@ -13703,8 +13887,31 @@ leaves the patched tree in `DIR` for a build.
 | 0022 | A waited pause or resume that timed out is withdrawn and never happens later |
 | 0023 | On macOS each vCPU has 1 s to answer a pause or resume, as on Linux |
 | 0024 | virtio-blk: the write hook is told when each change ends, with whether it succeeded (`krun_block_device_set_done_hook`) |
+| 0025 | x86_64 Linux: the guest is told where the shared ring is on its kernel command line, and its memory map reserves the ring |
+| 0026 | x86_64 Linux: `krun_vmm_handle_shutdown` presses an ACPI power button |
 
-0001 to 0015 are the series as first built; 0016 to 0024 harden it.
+0001 to 0015 are the series as first built; 0016 to 0024 harden it; 0025 and 0026 are what an
+x86_64 Linux host needs.
+
+## On an x86_64 Linux host
+
+An x86_64 guest has no device tree. What an arm64 guest reads there reaches it another way.
+
+**The shared ring** (0025). The ring's region lies after RAM, as on arm64. libkrun adds
+`ravine.ring=0x<address>,0x<bytes>` to the kernel command line and lists that range as reserved in
+the memory map it gives the guest. A guest of 1 GiB with a 4 MiB ring boots with
+`ravine.ring=0x100000000,0x400000`. The guest kernel takes the range for its ring only when its
+memory map reserves all of it (`vm/kernel/patches/0010`). `krun_vmm_ravine_ring_address` and
+`krun_vmm_ravine_ring_size` return the region as on a Mac.
+
+**Shutdown** (0026). With ACPI tables (`krun_vmm_builder_acpi`) and
+`krun_vmm_builder_shutdown_support`, the guest's ACPI tables describe a power button (`PNP0C0C`)
+and a generic event device (`ACPI0013`) with an interrupt line of its own.
+`krun_vmm_handle_shutdown` raises that line once. The guest then runs the event device's `_EVT`
+method, which notifies the button of a press, and the guest's init system powers off. Powering
+off writes ACPI S5 to the sleep control register, which ends the VM. A press before the guest
+listens to the button is lost. The guest kernel needs `CONFIG_ACPI_BUTTON`. Without ACPI tables
+the guest has no button and `krun_vmm_handle_shutdown` reports that the feature is disabled.
 
 ## What the hardening holds
 
@@ -13764,6 +13971,12 @@ Each rule above has a test in the series:
 - `muxer::guest_warning_tests`: a guest connecting 1,000 times to a Mac port is refused each time,
   with at most 21 warnings logged.
 - `block::worker` and `fdt` tests for 0016, 0017 and 0024 (a change that lands, fails, is refused or is dropped ends with the right outcome, or not at all), `log_budget` and console tests for 0018.
+- `x86_64::tests` of `krun-arch` for 0025: in the zero page and in the PVH memory map, the ring is
+  the last entry and reserved, and the RAM entries are those of a guest without a ring.
+  `vmm::builder::tests`: the ring's kernel parameter is two hexadecimal numbers.
+- `x86_64::acpi::tests` of `krun-arch` for 0026: the DSDT holds the button, the event device with
+  its edge-triggered interrupt and the `_EVT` method that notifies the button; without the
+  button's interrupt it holds none of them.
 
 ### Inlined linked README: gvproxy
 
@@ -14183,6 +14396,14 @@ LCU finds the app's controls by their accessibility identifiers:
 | `ravine.panel.newComputer.cancel` | The new computer panel's cancel button |
 | `ravine.panel.newComputer.create` | The new computer panel's create button |
 | `ravine.panel.newComputer.progress` | The new computer panel's base Linux image setup progress |
+| `ravine.panel.newComputer.hostPicker` | The new computer panel's host choice, shown once a remote host is added |
+| `ravine.panel.hosts` | The hosts panel (File, Hosts…): add and remove remote hosts |
+| `ravine.panel.hosts.nameField` | The new host's name field |
+| `ravine.panel.hosts.targetField` | The new host's SSH destination field |
+| `ravine.panel.hosts.add` | The button that adds the host |
+| `ravine.panel.hosts.growStore` | The button that copies `ssh -t <host> ravine store grow` |
+| `ravine.hosts.sidebar` | The list of hosts and their computers beside the stage, once a remote host is added |
+| `ravine.dock.secrets.rootDisclosure` | The line above a remote host's secrets saying its root can read them |
 | `ravine.panel.jumpTo` | The jump to panel |
 | `ravine.panel.jumpTo.field` | The jump to panel's search field |
 | `ravine.switcher.list` | The list of the computer switcher |
@@ -14626,7 +14847,13 @@ The public site at [ravine.sh](https://ravine.sh), built with Vite. It has two p
   - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
-Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), and `public/favicon.svg` (the Overhang r mark).
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), `public/favicon.svg` (the Overhang r mark) and `404.html` (the page for a path with no file: the same header and footer, a heading and two links; `prepare-vercel.mjs` serves it with status 404 for every path but `/api/`, and `workshop:dev` does the same).
+
+`public/robots.txt` allows everything but `/api/` and names `https://ravine.sh/sitemap.xml`; `public/sitemap.xml` lists the home page and the Workshop (film pages are shown inside the Workshop, so they stay out). Both are written by hand; add a page to the sitemap when the site gets one.
+
+Icons: browsers take the SVG; `public/favicon.ico` (16 and 32 px) and `public/apple-touch-icon.png` (180 px on the light page background, opaque because iOS fills a transparent icon with black; also served as `apple-touch-icon-precomposed.png`) are for clients that cannot. They are generated once from `public/favicon.svg`'s light colours and committed, like `public/og.png`. After changing the mark, run `node scripts/make-icons.mjs` (needs Playwright's Chromium) and commit the three files.
+
+Share images: `public/og.png` (home) and `public/og-workshop.png` (Workshop, `?card=workshop`) are 1200 x 630 captures of `scripts/share-image.html` from the dev server.
 
 Colours carry one meaning each, in both themes: Clay (`--accent`) is Ravine and its outside control (the mark's lower slab, the playhead, the selection edge, the control's bead) and is never drawn thinner than 1.9 px; amber (`--warn`) waits for you (a hold, a gap, a host seen for the first time); carmine (`--bad`) is wrong or denied; emerald (`--ok`) is running, passed or validated; indigo (`--opinion`) is an opinion or an extension. Primary buttons are ink.
 
@@ -14711,7 +14938,7 @@ The API server uses Node's standard library only (`crypto`, `fetch`, `http`).
 
 ## Films
 
-A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`, and `voice/*.mp3`). The `films` plugin in `vite.config.ts` calls `scripts/films.mjs` during `vite build` to write standalone player pages under `dist/films/<id>/` and shared assets under `dist/films/player/`, refusing symlinks or incomplete film directories. `/films/` answers `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`; every other path refuses framing (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
+A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`, and `voice/*.mp3`). The `films` plugin in `vite.config.ts` calls `scripts/films.mjs` during `vite build` to write standalone player pages under `dist/films/<id>/` and shared assets under `dist/films/player/`, refusing symlinks or incomplete film directories. Each page's head carries what the other pages' do (description from the film's `line`, canonical and `og:` tags with the site's share image, theme colour and the icons), written by `filmHead` in `scripts/films.mjs` beside the film's title. `/films/` answers `Content-Security-Policy: frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`; every other path refuses framing (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
 
 ## Build and deploy
 

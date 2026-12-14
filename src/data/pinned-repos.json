@@ -17,7 +17,7 @@
       "description": "Codex computer use, decoupled from the app, for usage inside any harness.",
       "language": "JavaScript",
       "languageColor": "#f1e05a",
-      "stars": 2634,
+      "stars": 2636,
       "forks": 185
     },
     {
@@ -27,7 +27,7 @@
       "description": "A TypeScript library for tracing, and visualizing EVM state changes with detailed human-readable labeling.",
       "language": "TypeScript",
       "languageColor": "#3178c6",
-      "stars": 34,
+      "stars": 33,
       "forks": 5
     },
     {

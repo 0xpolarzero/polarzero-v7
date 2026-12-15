@@ -81,7 +81,7 @@ Repository: amontlabs/lcu
 URL: https://github.com/amontlabs/lcu
 Description: Codex computer use, decoupled from the app, for usage inside any harness.
 Primary language: JavaScript
-Stars: 2636
+Stars: 2638
 Forks: 185
 
 ## evmstate
@@ -666,13 +666,13 @@ Source: https://github.com/amontlabs/silo
 
 Give your agents full autonomy in isolated macOS and Linux computers you can rewind and fork, while Ravine controls traffic and secrets, keeps untamperable logs and lets you build any workflow on top.
 
-https://github.com/user-attachments/assets/80ca2159-e91f-4cd6-a1d2-61432219eb5d
+https://github.com/user-attachments/assets/956afdd9-d73b-4d36-b254-5399af09c780
 
 [Website](https://ravine.sh) · [Workshop](https://ravine.sh/workshop) · [Product overview (2:40)](https://ravine.sh/?watch=overview) · [Technical overview (4:19)](https://ravine.sh/?watch=architecture)
 
 ## Why Ravine
 
-In Anthropic's [Claude Code study](https://claude.com/blog/auto-mode-default-in-claude-code), users approved **97%** of permission prompts, and human review caught **13.6%** of dangerous commands. Prompt instructions rely on self-policing; auto-mode classifiers guess what to allow and can be tricked; same-machine hooks, logs and keys live in the system the agent controls, where it can read, tamper with or bypass them.
+In Anthropic's [Claude Code study](https://claude.com/blog/auto-mode-default-in-claude-code) of 1,053 testers, human review caught only **13.6%** of planted dangerous commands. Prompt instructions rely on self-policing; auto-mode classifiers guess what to allow and can be tricked; same-machine hooks, logs and keys live in the system the agent controls, where it can read, tamper with or bypass them.
 
 | | Probabilistic (guesses) | Deterministic (rules and facts) |
 |---|---|---|
@@ -708,12 +708,13 @@ Verification runs alongside the code:
 - **Fuzzing & hostile tests** — Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile suites ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
 - **Upfront TLA+ checks (`tools/tla/tlc`)** — Multi-process recovery protocols are model-checked before implementation, with specs and counterexample reports archived in [`research/`](research/2026-12-01-linux-vm-hostile-design-and-tla/README.md) while permanent checks run in Zig.
 
-## What works today
+## Status
 
-Ravine is in **heavy development**. Expect rough edges, breaking changes, no security guarantees and no data migration between versions — do not keep anything in Ravine that is not backed up.
+Ravine is an **early preview** and has not had an outside security audit yet. Expect breaking changes without migrations between versions, and back up anything you keep in it.
 
-- **Built (MVP, 18 features):** Linux VMs on Apple Silicon Macs (`libkrun` + arm64 Linux 6.12 + `gvproxy`), `ravine-engine`, `ravine-helper`, `ravine` CLI, native Swift `Ravine.app`, open/limited/closed network modes, off-computer secret placeholders, automatic copy-on-write checkpoints/restore/forks, outside disk & model-traffic recording, probe report matching, and JSON-lines receipts.
-- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.sh/workshop#built).
+See what is built and planned in the [Workshop](https://ravine.sh/workshop#built), or download the latest preview from [Releases](https://github.com/amontlabs/ravine/releases).
+
+## Build from source
 
 ```sh
 # Build the Zig engine, helper, CLI and C client library
@@ -745,7 +746,7 @@ To prepare the Linux VM kernel, `libkrun`, `gvproxy` and Ubuntu arm64 base image
 | [`tools/`](tools/) | `plan` CLI, Workshop GitHub tooling, design sync, TLC wrapper and CI checks |
 | [`research/`](research/README.md) | Dated engineering reports, TLA+ trial logs, audits and prototypes cited by the plan |
 
-Follow what is [built](https://ravine.sh/workshop#built), [planned](https://ravine.sh/workshop#planned), and [proposed by the community](https://ravine.sh/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
+Follow what is [built](https://ravine.sh/workshop#built) and [planned](https://ravine.sh/workshop#planned) in the Workshop. Feature proposals are [GitHub issues](https://github.com/amontlabs/ravine/issues?q=is%3Aissue+is%3Aopen+label%3Aworkshop%3Asuggestion) labelled `workshop:suggestion`, where anyone can propose, discuss and upvote. Full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
 
 ## Sponsors
 
@@ -2157,7 +2158,7 @@ computer's virtual network, its DNS server and the connections it opens on the M
 - `gvisor-tap-vsock` at `3711fba6d1383bfb3be5d600ae17ea9cd3ffd31b`,
 - merged with the head of PR 750, `4f8f102b33d7d18cdb713deee3e415e462b65dd7` (an observer of the
   DNS server's upstream answers),
-- then `patches/0001` to `0025` with `git am`, in order.
+- then `patches/0001` to `0026` with `git am`, in order.
 
 `./verify-patches.sh --test` does exactly that in a temporary clone, builds gvproxy for macOS and
 Linux, and runs the tests of every package the series touches and of `egress/`. `--keep DIR`
@@ -2192,12 +2193,14 @@ leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
 | 0023 | An `fd://N` link always has addresses: the switch no longer stops on a socketpair end with none |
 | 0024 | Denied UDP and ICMP attempts notify the `-outbound-handoff` socket with a header-only PROXY v2 notice (DGRAM/UNSPEC) so the boundary records them without opening any host socket |
 | 0025 | Denied TCP attempts (including private/LAN/host/link-local metadata refused by `-outbound-deny`) notify `-outbound-handoff` with a header-only PROXY v2 LOCAL notice (`0x20`) without opening any host socket |
+| 0026 | Azure's WireServer, `168.63.129.16`, is refused in every mode |
 
 0001 to 0014 are the series of `research/2026-11-30-vsock-soak-and-patches`, unchanged. 0015
 to 0022 fix what `research/2026-12-01-vm-kernel-patches-exploit-audit` and
 `research/2026-12-01-vm-kernel-wave2-counter-audit` found. 0023 fixes a startup panic seen when
 running gvproxy on a real socketpair. 0024 and 0025 feed denied UDP/ICMP and denied TCP attempts
-to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end.
+to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end. 0026 refuses Azure's
+WireServer, which answers for the host from an address in public space.
 
 ## What `-sealed` does
 
@@ -2224,7 +2227,8 @@ to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end.
 
 In every mode, these are refused before and after NAT: `64:ff9b::/96` and `64:ff9b:1::/48`
 (NAT64), `2002::/16` (6to4), `198.18.0.0/15` (proxy apps' fake-IP answers, benchmark networks),
-`192.0.0.0/24` (NAT64 discovery at `192.0.0.170` and `.171`, other special uses).
+`192.0.0.0/24` (NAT64 discovery at `192.0.0.170` and `.171`, other special uses),
+`168.63.129.16/32` (Azure's WireServer, which answers for the host on an Azure machine).
 
 Connection facts belong where packets are whole: the hand-off receives every TCP connection
 after reassembly, with the computer's source address and port.
@@ -2280,6 +2284,7 @@ and let an agent drive it.
 | `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
 | `Sources/RavineApp` | The `@main` entry point, which only starts the app |
 | `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
+| `Scripts/stage-linux-server.sh` | Cross-compiles the Linux x86_64 server binaries and stages the 6-file Linux payload into `app/.linux-x86_64-out` |
 | `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` (ad hoc by default, or Developer ID signed) |
 | `Scripts/release-dmg.sh` | Builds a Developer ID signed, notarized and stapled release DMG |
 | `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
@@ -2298,9 +2303,12 @@ This builds `app/.build/Ravine.app` with `ravine-helper` (signed with the hyperv
 under `Contents/MacOS/`, `ravine-engine` wrapped in `Contents/Helpers/RavineEngine.app` (so signed
 releases embed a Developer ID provisioning profile for the macOS Data Protection Keychain), `ravine`
 under `Contents/Helpers/` (avoiding a case-insensitive APFS collision with `Contents/MacOS/Ravine`),
-and `Contents/Resources/THIRD_PARTY_NOTICES.txt`. Run `vm/stage.sh` first to stage the pinned VM
-runtime (`libkrun.dylib`, `gvproxy` and the arm64 Linux `Image`) into `app/.vm-out/`; release
-builds (`bundle-app.sh release`) fail if any of those three assets is missing. The bundle is signed
+and `Contents/Resources/THIRD_PARTY_NOTICES.txt`. Run `vm/stage.sh` first to stage the pinned Mac
+VM runtime (`libkrun.dylib`, `gvproxy` and the arm64 Linux `Image`) into `app/.vm-out/`, and run
+`app/Scripts/stage-linux-server.sh` to stage the pinned Linux x86_64 server payload (`ravine`,
+`ravine-engine`, `ravine-helper`, `libkrun.so`, `gvproxy` and `vmlinux`) into
+`app/.linux-x86_64-out/`; release builds (`bundle-app.sh release`) fail if any asset in either
+directory is missing. The bundle is signed
 ad hoc, and its bundle identifier is `com.amontlabs.ravine`.
 
 When `Ravine.app` opens and no engine listens on its data folder, it starts the bundled
@@ -2361,10 +2369,11 @@ distribution outside the Mac App Store:
      --issuer "<ISSUER_ID>"
    ```
 
-4. Stage the VM runtime assets and build the DMG:
+4. Stage the Mac VM runtime and Linux x86_64 server payload, then build the DMG:
 
    ```sh
    vm/stage.sh
+   app/Scripts/stage-linux-server.sh
    app/Scripts/release-dmg.sh
    ```
 
@@ -3019,18 +3028,18 @@ Source: https://github.com/amontlabs/silo/blob/main/website/README.md
 
 The public site at [ravine.sh](https://ravine.sh), built with Vite. It has two pages:
 
-- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, the Workshop closing action, and the development notice. Nothing on the home page is read from the plan.
-  - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, and the closing `Early preview` status band, which links to what is built in the Workshop. Nothing on the home page is read from the plan.
+  - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:09 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.sh/workshop](https://ravine.sh/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
-  - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering and inline upvote controls on planned and proposed rows. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
-  - **Community proposals** (`workshop:suggestion`) directly below Capabilities, followed by walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions.
-  - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.sh/workshop](https://ravine.sh/workshop): a static single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence. It is drawn from the plan as it was when the site was built: no sign-in, no cookie and no server API (`workshop-static-direct-to-github`).
+  - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering. An open row shows the feature's text, its design notes on demand and a link to its file in `plan/`. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
+  - **Community proposals** directly below Capabilities: two links to GitHub (`src/workshop/links.ts`). `+ Propose` opens a new issue labelled `workshop:suggestion`; `Open proposals on GitHub` lists the open ones, where they are discussed and upvoted. Walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions follow.
+  - Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop reads and writes nothing on GitHub.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
-Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), `public/favicon.svg` (the Overhang r mark) and `404.html` (the page for a path with no file: the same header and footer, a heading and two links; `prepare-vercel.mjs` serves it with status 404 for every path but `/api/`, and `workshop:dev` does the same).
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), `public/favicon.svg` (the Overhang r mark) and `404.html` (the page for a path with no file: the same header and footer, a heading and two links; `prepare-vercel.mjs` serves it with status 404 for every path with no file).
 
-`public/robots.txt` allows everything but `/api/` and names `https://ravine.sh/sitemap.xml`; `public/sitemap.xml` lists the home page and the Workshop (film pages are shown inside the Workshop, so they stay out). Both are written by hand; add a page to the sitemap when the site gets one.
+`public/robots.txt` allows every path and names `https://ravine.sh/sitemap.xml`; `public/sitemap.xml` lists the home page and the Workshop (film pages are shown inside the Workshop, so they stay out). Both are written by hand; add a page to the sitemap when the site gets one.
 
 Icons: browsers take the SVG; `public/favicon.ico` (16 and 32 px) and `public/apple-touch-icon.png` (180 px on the light page background, opaque because iOS fills a transparent icon with black; also served as `apple-touch-icon-precomposed.png`) are for clients that cannot. They are generated once from `public/favicon.svg`'s light colours and committed, like `public/og.png`. After changing the mark, run `node scripts/make-icons.mjs` (needs Playwright's Chromium) and commit the three files.
 
@@ -3047,16 +3056,7 @@ npm --prefix website ci
 npm --prefix website run dev
 ```
 
-Preview is at `http://127.0.0.1:4173`. To preview the Workshop with sample live GitHub counts without the API server, open `http://127.0.0.1:4173/workshop/?fixture=today` (add `&as=in` to sign in, `&delay=1200` to delay API responses). `devFixture.ts` is loaded only in development builds.
-
-To run the built site with its API against a local fake GitHub:
-
-```sh
-npm --prefix website run build
-npm --prefix website run workshop:dev -- --fake
-```
-
-This serves `website/dist` and `/api/workshop/*` at `http://127.0.0.1:4174` (`--port` to change it). To build against a fixture plan instead of `plan/`, set `WORKSHOP_PLAN=$PWD/tools/plan/test/fixtures/sample`.
+The dev server is at `http://127.0.0.1:4173`. To see the built site instead, run `npm --prefix website run build` and then `npm --prefix website run preview`, at the same address; there the Workshop is at `/workshop/`, with the closing slash. To build against a fixture plan instead of `plan/`, set `WORKSHOP_PLAN=$PWD/tools/plan/test/fixtures/sample`.
 
 ## Test
 
@@ -3065,57 +3065,31 @@ npm --prefix website run typecheck
 npm --prefix website test
 ```
 
-`npm test` runs the Node test suites in `scripts/*.test.mjs` (theme, films, Workshop server/snapshot/limits/refresh/abuse/threads against the fake GitHub, prerender and build-id checks) followed by the Vitest suites in `src/workshop/`.
+`npm test` runs the Node test suites in `scripts/*.test.mjs` (theme, films, the tools typecheck, the Workshop's prerender and build id, and `prepare-vercel`) followed by the Vitest suites in `src/`.
 
 ## The Workshop page
 
 At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, features, properties/guarantees, `hasMap`) and lazy `virtual:workshop-notes` (feature notes) to the browser bundle. Any `plan check` error stops the build.
 
-`npm run build` runs `scripts/prerender.mjs`, writing the initial Workshop markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) of the full plan into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
+`npm run build` runs `scripts/prerender.mjs`, writing the initial Workshop markup into `#workshop-root` and a plain fallback list (`NoScript.tsx`) of the full plan into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
 
 Shareable URL hashes (`routes.ts`):
 - `#area/<areaId>`, `#area/<areaId>/built`, `#area/<areaId>/planned`, and `#area/<areaId>/<featureId>`
-- `#built`, `#planned`, and `#proposed`
+- `#built` and `#planned`, and `#proposed`, which scrolls to the links to the proposals on GitHub
 - Legacy links (`#technical/*`, `#checked/*`, `#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#<part>/<featureId>`) resolve gracefully on the single-view page.
-
-## Storage & API
-
-GitHub issues of `amontlabs/ravine` are the Workshop's only storage:
-- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- ravine-entry: <id> -->`.
-- `workshop:suggestion` — feature proposal opened by a signed-in visitor.
-- `workshop:technical` — technical proposal opened by a signed-in visitor.
-
-Endpoints under `/api/workshop/`:
-- `GET state` (`?fresh=1`) — cached in-memory snapshot of Workshop issues and entry threads.
-- `GET issue?n=<id>` — issue body and comments.
-- `GET me` — signed-in user (`{ login, avatar }` or `null`), read from the sealed cookie without calling GitHub.
-- `GET login`, `GET callback`, `POST logout` — GitHub App OAuth with PKCE and sealed `AES-256-GCM` cookies.
-- `GET vote?n=<id>` — viewer's 👍 state on an issue and its comments.
-- `POST comment`, `POST vote`, `POST comment-vote` — writes under the visitor's user token (opening an entry thread as the bot when needed).
-- `POST suggest` — opens a GitHub issue with `{ title, text, kind: 'suggestion' | 'technical' }` under the visitor's user token and labels it as the bot.
 
 ## Code
 
 | Path | What |
 | --- | --- |
-| `website/server/config.mjs` | Environment settings (`WORKSHOP_*`). |
-| `website/server/github.mjs` | GitHub REST/GraphQL client with 8-second per-call timeout. |
-| `website/server/app-auth.mjs` | App JWT (`RS256`) and cached installation token (Issues + Metadata only). |
-| `website/server/session.mjs` | Sealed cookies (`AES-256-GCM`). |
-| `website/server/issues.mjs` | Issue kinds, markers (`tools/workshop/model/`), and response shaping. |
-| `website/server/entries.mjs` | Reads build-generated `plan-entries.json`. |
-| `website/server/snapshot.mjs` | In-memory snapshot with conditional ETag refreshes and write patches. |
-| `website/server/workshop.mjs` | All `/api/workshop/` handlers. |
-| `website/server/node.mjs` | Node `req`/`res` adapter for Vercel and `workshop-dev.mjs`. |
-| `website/api/workshop.cjs` | Vercel serverless entry point. |
-| `website/scripts/prepare-vercel.mjs` | Writes `.vercel/output` (Build Output API v3) and verifies function imports. |
+| `website/src/workshop/data.ts` | Reads and checks `plan/` at build time. |
+| `website/src/workshop/plan.ts` | The page's model of the plan: rows, statuses, the seven capability areas. |
+| `website/src/workshop/links.ts` | Every address on GitHub the page links to. |
+| `website/src/workshop/App.tsx`, `ProductView.tsx`, `SculptureMap.tsx` | The page: header, Capabilities, the sculpture, the proposals links. |
+| `website/src/workshop/prerender.tsx`, `takeover.ts` | The markup the build writes into the page, and the script's takeover of it. |
 | `website/scripts/prerender.mjs` | Prerenders `dist/workshop/index.html` after `vite build`. |
-| `website/scripts/plan-entries.mjs` | Generates `plan-entries.json` from `plan/`. |
 | `website/scripts/films.mjs` | Builds standalone film pages into `dist/films/`. |
-| `website/scripts/workshop-dev.mjs` | Local server for `dist/` + API (`--fake` for in-memory fake GitHub). |
-| `website/scripts/fake-github.mjs` | In-memory fake GitHub used by tests and `--fake`. |
-
-The API server uses Node's standard library only (`crypto`, `fetch`, `http`).
+| `website/scripts/prepare-vercel.mjs` | Writes `.vercel/output` (Build Output API v3): static files and routes. |
 
 ## Films
 
@@ -3125,310 +3099,16 @@ A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`,
 
 ```sh
 npm --prefix website run build          # static site in website/dist
-npm --prefix website run build:vercel   # static site + API function in .vercel/output
+npm --prefix website run build:vercel   # the same site, packaged in .vercel/output
 ```
 
-`prepare-vercel.mjs` writes `.vercel/output` with `static/`, a single Node.js function (`functions/api/workshop/state.func/`, symlinked to every other endpoint), `website/server/plan-entries.json`, and `config.json` routes. It traces module loads in a subprocess and refuses any import outside `website/api/`, `website/server/`, `website/package.json`, `tools/workshop/model/`, and `tools/workshop/package.json`.
+The site is static: `prepare-vercel.mjs` writes `.vercel/output` with the built files in `static/` and the routes in `config.json`, and no function. The deployment needs no environment variable and no credential. The routes:
 
-## The GitHub App
-
-Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.sh/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
-- **Issues**: Read and write
-- **Metadata**: Read-only
-- Nothing else (`Contents` write is not needed).
-
-Install it only on `amontlabs/ravine`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
-
-## Environment variables
-
-Set in Vercel (**Production** only, marked Sensitive):
-
-| Variable | Value |
-| --- | --- |
-| `WORKSHOP_APP_ID` | App numeric ID. |
-| `WORKSHOP_CLIENT_ID` | App client ID. |
-| `WORKSHOP_CLIENT_SECRET` | App client secret. |
-| `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
-| `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
-| `WORKSHOP_REPO` | Optional, default `amontlabs/ravine`. |
-| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.sh`. |
-
-## Security properties
-
-- **Session & sign-in**: `__Host-workshop-session` (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 days) sealed with `AES-256-GCM` via HKDF-SHA256. Sign-in uses PKCE (`S256`), single-use `state`, `repository_id` scoping, and validated `/workshop` return paths. Sign-out revokes the App grant and clears cookies.
-- **Cross-site writes**: Every `POST` requires `Origin === WORKSHOP_SITE_ORIGIN` and `X-Workshop: 1`.
-- **Least privilege**: The App holds Issues and Metadata permissions only (never repository Contents). Visitor comments, votes, and proposals run under the visitor's own GitHub token.
-- **Rate & output hygiene**: Per-user write/read ceilings, per-installation refresh/label/open ceilings, 12-second handler deadline, fixed browser error sentences, and zero secrets or tokens in responses or logs.
-
-### Inlined linked README: `tools/workshop`
-
-Source: https://github.com/amontlabs/silo/blob/main/tools/workshop/README.md
-
-# tools/workshop
-
-The Workshop's GitHub side: the GitHub App that signs people in and holds the conversation as
-issues of `amontlabs/ravine`, its credentials, and the model of the labels and markers on those
-issues. Node 26, no dependency. `npm test` runs the tests, which use a fake
-GitHub (`test/fake-github.js`) and a fake Keychain, never the real GitHub or the real Keychain.
-
-The plan tool ([`tools/plan`](../plan/README.md)) reads and writes no GitHub. Verdicts live in
-the plan's files only and are written via `plan take` and `plan drop`.
-
-## Commands
-
-`bin/workshop`. Every command takes `--json`, before or after the command name. Exit codes: 0
-done, 1 refused or a problem found, 2 wrong use, 3 GitHub or the credentials to reach it could not
-be used.
-
-| Command | What |
-|---|---|
-| `workshop` | The commands, one line each. |
-| `workshop setup [--org <org>] [--site <url>] [--replace]` | Creates the App (below). |
-| `workshop store [--replace]` | Finishes a setup whose Keychain step failed, from `vercel.env`. |
-| `workshop doctor` | Where each credential comes from (never a value), whether the App is public and installed, its permissions (Issues write, and nothing beyond Metadata read: Contents write or any other is a problem), whether the three labels the site sets exist, and any entries that several issues name. Exit 1 on a problem. |
-| `workshop decline <issue> --why "…"` | Declines an open proposal (`workshop:suggestion` or `workshop:technical`): closes it with GitHub's own reason for closing, "not planned", and the reason as the bot's comment. Refuses an issue that is not an open proposal. A run stopped after the comment and run again posts no second comment. |
-
-`doctor` checks all three labels: `workshop:suggestion` (feature proposals), `workshop:technical`
-(technical proposals), and `workshop:entry` (entry discussion threads opened by the bot). When the
-site opens a thread or labels a proposal and GitHub drops a missing label, the App creates it.
-
-`doctor` also reads every issue labelled `workshop:entry` and reports each entry that several of
-them name, with their numbers. The lowest number is the entry's thread and the site ignores the
-others.
-
-## The App
-
-`workshop setup` opens a page on `127.0.0.1` (it answers no other Host) that posts the manifest to
-GitHub: "Ravine Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
-`<site>/api/workshop/callback`. The owner clicks "Create GitHub App", then "Install" on
-`amontlabs/ravine` only. The command writes the environment variables Vercel needs to
-`~/.local/state/ravine-workshop/vercel.env` (0600) first, then the App id, client id, client secret
-and private key to the Keychain (service `ravine-workshop`, through `security -i` on stdin). It never
-registers a second App by accident; `--replace` registers a new one. The App never requests
-`Contents: write` and never commits to the repository.
-
-Credentials are looked up in the environment, then the Keychain (a locked one stops the command),
-then `~/.config/ravine-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
-`WORKSHOP_REPO` override the API and the repository. No credential, token or key is ever printed
-or logged.
-
-## The issues already on GitHub
-
-Three labels: `workshop:suggestion` on a person's feature proposal, `workshop:technical` on a
-person's technical proposal, and `workshop:entry` on an entry's thread, the issue the bot opens at
-the first comment or 👍 on one entry of the plan. Label names read from GitHub are compared
-ignoring capitalisation. An entry's issue ends with `<!-- ravine-entry: <id> -->`. When several
-issues name one entry, the lowest number is its thread (`issuesByEntry` in `model/markers.js`).
-
-## Modules
-
-- `model/`: the names and labels, the entry marker with its reader, and the issues of each entry. Plain ESM; it imports nothing outside its folder and no `node:`
-  module (a test enforces it). The site's server imports it, and the site's function ships this
-  folder with `package.json` and nothing else of `tools/`.
-- `github/`: the REST client, the App's JWT and installation token, credentials, the Keychain,
-  `setup` and `store`, `doctor`, `decline`.
-- `cli/`: the commands.
-
-## What the site does with GitHub
-
-No push acts on GitHub. The site reads issues, comments, votes and proposals. As the person
-signed in, it writes comments, votes, votes on comments, feature proposals and technical proposals.
-As the bot, it applies `workshop:suggestion` or `workshop:technical` on a new proposal, and it
-opens an entry's thread labelled `workshop:entry` at the first comment or 👍 on that entry. See
-[`website/README.md`](../../website/README.md).
-
-### Inlined linked README: `tools/plan`
-
-Source: https://github.com/amontlabs/silo/blob/main/tools/plan/README.md
-
-# tools/plan
-
-`bin/plan` reads the plan of Ravine in [`plan/`](../../plan/), checks it, and records the owner's
-verdicts. The plan itself, its files, its keys and its statuses, is described in
-[`plan/README.md`](../../plan/README.md); this page does not repeat it.
-
-Node 26, no dependency, no network call. `npm test` runs the tests, which use their own fixtures
-(`test/fixtures/sample`, written to a temporary directory) and never `plan/`.
-
-## The commands
-
-| Command | What it does |
-|---|---|
-| `plan` | Shows the first entry in the order with no verdict (its kind, its question or its name, and `suggest`; for a decision its `answer`, or when it has none the statements it sets, and each decision it names in `replaces` with its `answer`, or the ids it adds when it has none), the features being built, the features ready to build, and the features that wait and for what. |
-| `plan show <id>` | For an entry: first its state, then the entry whole (its keys, its `sets` in full, its stage and position, each need with its status, what needs it, its notes), then what binds it, compact: every principle and the properties of the root, of its part and in `keeps` (id and `says`); the taken decisions in force of its part and in `needs` (id and `answer`, or the ids it adds when it has none); the other taken decisions in force of the root as ids only, which `--all` prints in full. A decision in force is taken and not replaced. A replaced decision, one that has `replaced_by`, prints `Replaced by: <id>` first. A need that is replaced prints `replaced by <id>`. Each decision named in `replaces` prints with its `answer`, or the ids it adds. For a part: its title and line (and the word of the same id with its meaning, when there is one), its taken entries in force (and its replaced and dropped ones) as a count and their ids, then each entry with no verdict in the order of `order.json` (id, kind, status, and its `asks` or `name`), the first marked `next`, then its properties (id and `says`). For a statement: the statement, the entry whose `adds` brought it, the features that keep it, and the entries that would replace or remove it. `--json` gives everything, whatever `--all`. |
-| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `docs(plan): owner take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `docs(plan): agents take <id>`. |
-| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `docs(plan): owner drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `docs(plan): agents drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
-| `plan check` | Checks the plan. The merge gate and the site's build run it. |
-
-What `plan take <id>` writes:
-
-1. Each statement the entry sets goes into its list. A statement with the same id is replaced.
-2. Each statement the entry removes leaves its list.
-3. Those ids leave the `adds` of the entries that had them.
-4. In the entry, `adds` (the ids it set) takes the place of `sets` and `removes`, and
-   `"verdict": "take"` is written, then `"by": "agents"` with `--by agents`. `replaces` stays.
-5. Each decision the entry names in `replaces` gets `"replaced_by": "<id>"`.
-
-It commits only the files it changed, and deletes none.
-
-`--by` takes `agents` and nothing else; without it the verdict is the owner's, and a `by` the entry had (from an earlier agents' verdict) is removed. `plan take` of an entry the agents took, and `plan drop` of one they dropped, change only that: the owner's confirmation. A confirmed entry that was replaced stays "already taken". `--by agents` is refused on:
-
-- an entry the owner ruled on: any commit reachable from `HEAD` or the base (`origin/main`, else `HEAD`), on the first-parent chain or on a branch merged into it, wrote it a verdict whose `by` is not `agents`, so an edit that took the verdict away changes nothing, before or after a merge. The message names the way: a new decision that names it in `replaces`;
-- an entry whose `sets` or `removes` (or `adds`) hold a principle, a property or a word, which are the owner's;
-- a feature: a feature is the owner's to decide, and `plan check` refuses a `docs(plan): agents` verdict on one;
-- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses a `docs(plan): agents` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
-- a verdict the owner wrote (no `by`) that the history does not know, such as one in a plan with no history.
-
-The pure `take` and `drop` need `ownerRuled(id)` in their options with `by: 'agents'`, and refuse without it. It answers true or false, or null when the history is not whole, which refuses too.
-
-Two strict edges are deliberate. The owner cannot confirm a decision that has since been replaced: it stays "already taken", and what replaced it is the owner's to rule on. The scan for the owner's verdicts covers `HEAD` as well as the base, so a verdict the owner wrote on a branch that is not merged yet also keeps the agents out. `plan --help` lists them. `plan`, `plan show` and `plan check` take `--json`; `plan show` on an entry takes `--all`. Exit codes: 0 done,
-1 refused or errors found, 2 wrong use.
-
-`plan take` refuses when the plan fails the check, when `plan/` has uncommitted changes, when the
-entry is built, when a decision has neither an `answer` nor a `sets`, or when a decision needs a
-decision that is not taken. A decision that puts forward only statements needs no `answer`: its `sets`
-stands for one. The take is refused when a decision it names in `replaces` is not taken, or was
-already replaced by another decision. It is refused when a decision it names in `replaces` would
-keep an `adds`. It is refused when a taken decision it does not name in `replaces` would be left
-with neither an `answer` nor an `adds`. A taken decision with an `answer` whose every statement the
-take moves stays in force, with no `adds`. On an entry already taken it says so and exits 0. On a
-replaced decision it also names the decision that replaced it, from its `replaced_by`. `plan drop` refuses a built entry, a
-replaced decision, a taken entry that has `adds`, and a taken decision that has `replaces`. It
-refuses a taken decision that a decision with no verdict names in `replaces`, and names that
-decision. It also refuses a plan that fails the check or has uncommitted changes. Any other taken
-decision may be dropped. A feature being built may be dropped too: `plan drop` removes its `started` with the verdict. Both check the plan they would write and write
-nothing when it fails.
-
-Uncommitted changes are asked of git with every untracked and ignored file listed, whatever the
-user's settings; only a path the reader skips too (a part of its name starts with a dot) is left
-out, and when git cannot answer the verdict is refused. A file under `plan/` that git is told not
-to look at (`git update-index --assume-unchanged` or `--skip-worktree`) refuses the verdict too,
-and the message names it: git would hide an edit of it. The check before a verdict includes the
-rules against the merged plan, except for the entry ruled on. The files are written all or none:
-when one cannot be written, or the commit fails, the ones already written are put back.
-
-## What the check refuses
-
-Each problem names the file, the field, what is wrong and the fix.
-
-- A file under `plan/` that is not one of the plan's, except a name that starts with a dot, and a
-  part without its `README.md`. A symbolic link anywhere under `plan/`, to a file or a folder,
-  whatever its name, a dot-named one too, and a `plan/` that is itself a link: the reader never
-  follows one, on disk or at a git ref.
-- A file whose bytes are not valid UTF-8. A real U+FFFD character is text like any other.
-- JSON that is not in canonical form (`JSON.stringify(value, null, 2)`, a final newline, keys in
-  the model's order), an unknown key, a missing required key, or an optional key that is empty.
-- An id that does not match `^[a-z0-9][a-z0-9-]{0,62}$`, or that two items of the plan share:
-  ids are one namespace across decisions, features, words, principles and properties.
-- A part id that is also the id of an entry, a principle or a property, or named `decisions` or
-  `features`, and a principle or property in a `sets` named like a part: `plan show` takes a part's
-  id as it takes the others. A word may share a part's id, since a part is often named by the word
-  for its concept; `plan show` on that id shows the part, with the word's meaning.
-- A `verdict` or `suggest` that is not `take` or `drop`; `sets` or `removes` on a taken entry;
-  `adds` on an entry that is not taken; a taken decision that is not replaced and has neither an
-  `answer` nor an `adds`, or a taken decision that needs a decision not taken.
-- A `replaces` that is not a list of decisions, names one twice or names its own entry. A
-  `replaces` that names a decision that is not taken, on a decision that is taken or has no
-  verdict; a dropped decision's `replaces` is checked for its shape only. A replaced decision that still has `adds`. A chain of `replaces` among taken decisions that
-  comes back to its start.
-- A `replaced_by` on a decision that is not taken. A `replaced_by` that does not name a taken
-  decision whose `replaces` names this decision. A taken decision whose `replaces` names a decision
-  that has no `replaced_by` naming it back: so two taken decisions cannot name the same one. On a
-  decision with no verdict, or dropped, `replaces` asks nothing of the decisions it names.
-- A `sets` item whose id is an entry's, or a statement of another kind. The id of a statement of the
-  same kind is allowed: in the same list it replaces it, in another list it moves it.
-- An entry whose `sets` and `removes` name the same statement.
-- A statement that is not in the `adds` of exactly one taken entry, or an `adds` id that names no
-  statement.
-- A link (`from`, `keeps`, `needs`, `removes`) to an id that does not exist. The `from` of a
-  property an entry sets may name a principle that the same entry sets.
-- An entry missing from `order.json` or in it twice, an entry placed before something it needs
-  (which also refuses cycles), or an entry that needs a dropped one while not dropped itself.
-- A `built` that is not a real calendar day (`YYYY-MM-DD`), or set on a feature that is not taken,
-  whose needs are not all done, or whose added properties lack an `at`.
-- A `started` that is not a real calendar day, or set on a feature that is not taken, whose needs
-  are not all done, or whose `built` is an earlier day. A `built` needs no `started`.
-- A path of an `at` that is not relative to the top of the repository (absolute, with an empty,
-  `.` or `..` part), or that does not name a regular file there: a directory, a missing file, or a
-  link that leads outside the repository. Without the repository, only the file test is left out,
-  and a note says so.
-- Against the merged plan (`origin/main`, else `HEAD`; only the command checks this, not the
-  offline check of a tree):
-  - an entry whose question, answer, name, description, `replaces`, `sets` or `removes` changed
-    while its verdict stayed;
-  - an entry whose verdict is `take` or `drop` and is not the one the merged plan holds for it
-    (another verdict, none, or no such entry: a verdict typed in, or an entry copied from a decided
-    one). A verdict taken away by hand passes, and so does a plan whose merged plan holds no entry
-    (the remote's old plan, until the first push);
-  - an entry whose file is gone while it is decided: it has a verdict in the merged plan or in an
-    owner's take since the base, or any commit since the base (`origin/main..HEAD`), on any merged
-    branch, gave it a verdict, the owner's or the agents'. A decided entry stays in the plan. Its
-    file may move to another part;
-  - a statement of `words.json`, `principles.json` or a `properties.json` that is not as the
-    owner's takes left it. The check starts from the merged plan's statements. Then, for each
-    commit since the base named `docs(plan): owner take <id>`, on any merged branch, parents before children,
-    every statement that commit added, removed, moved to another list, changed in what the owner's
-    yes covers (a word's `word` and `means`, a principle's `says` and `asks`, a property's `says`),
-    or gave to another entry's `adds` takes the state it left it in, compared with its first
-    parent. The plan must hold the result. A word's `not`, a principle's `known_as` and `why`, and
-    a property's `kind`, `from`, `check` and `at` are edited in the list freely.
-
-  Neither applies to an entry whose file holds what the owner ruled on. The evidence is the latest
-  commit since the base, on any merged branch, named `docs(plan): owner take <id>` or `docs(plan): owner drop <id>`, or
-  `docs(plan): agents take <id>` or `docs(plan): agents drop <id>` (for a verdict typed in, the one of its kind). The
-  commit's file and its subject agree on who wrote the verdict: `docs(plan): agents` with `"by": "agents"`,
-  `docs(plan): owner` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
-  the later, whatever their dates. That commit must have written the entry's file, found in it by its id
-  wherever the file was then. The entry's file now, committed or not, must agree with that version
-  on the verdict and on the keys above. A merge, a move, a change of other keys (`adds`,
-  `replaced_by`, `suggest`, as a take of another entry or a suggestion does) or a change that was
-  put back come between without effect; a later ruling replaces an earlier one. The check does not
-  catch `plan take` run without the owner's word, a commit named `docs(plan): owner take <id>` or
-  `docs(plan): agents take <id>` written by hand, or an owner's commit amended or squashed with another change.
-
-A malformed value is a problem like any other: the check never throws on one.
-
-These are notes, not errors: a property without `from`; a decision with no verdict whose
-`replaces` names a decision already replaced; an entry not done and not dropped that needs a
-replaced decision.
-
-## The modules
-
-| Folder | What |
-|---|---|
-| `model/` | Names, key orders, the canonical form and the statuses. Imports no `node:` module, so the site can use it. |
-| `read/` | Reads `plan/` from a directory or a git ref into one plan object. |
-| `check/` | `checkFiles(files, { exists })` for a tree, `checkChange(files, baseFiles)` against the merged plan, `formatProblem`. |
-| `write/` | `take(files, id)` and `drop(files, id)`: pure functions, files in and changed files out, and `verdictSubject`, the subject of the commit that records a verdict. The Workshop's Take and Drop call them as they are (`website/server/verdicts.mjs`). |
-| `history/` | `readSteps(root)` reads from git the commits that changed an entry, and `entryHistory(steps)` turns them into each entry's changes, and `ownerRuled(steps)` into the ids of the entries that held a verdict with no `by` in any step. `readSteps(root, ref)` reads the history as of `ref` (`HEAD` by default). `readVersions(root, refs, { exclude })` reads every text an entry's file held in any commit reachable from `refs` and not from `exclude`, on merged branches too, or null when the history is not whole, `ownerVerdicts(versions)` the ids of the entries the owner ruled on, against which the agents' verdict is checked, and `decidedVerdicts(versions)` the ids of every entry decided in those commits, whose file must stay. None is a command. `entryHistory` and the names it uses import no `node:` module, so the site can use them. |
-| `cli/` | The command: arguments, the checkout, git. |
-| `bin/plan` | The entry point. |
-
-## The history of an entry
-
-`readSteps(root)` returns `{ steps, shallow }` for the git repository at `root`. It starts at most three git processes, whatever the number of commits, and makes no network call. It never throws: with no repository, no commit or no entry in the history, `steps` is empty.
-
-A step is a commit of the first-parent chain of `HEAD` that changed an entry's file or its notes. A merge is one step, compared with its first parent. `shallow` is true for a shallow clone, and then the oldest step holds the whole plan as added.
-
-`entryHistory(steps)` returns a `Map` from an entry's id to its changes, newest first. An entry is followed by the name of its file (`decisions/<id>.json`, `<part>/decisions/<id>.json` or `<part>/features/<id>.json`), wherever the file is, and its notes are the `<id>.md` beside it. Any other path is ignored.
-
-A change is `{ commit, date, what }`, with `text` or `by` when `what` names them, and `agents: true` when it is `taken` or `dropped` and the verdict has `"by": "agents"`. `commit` is the full hash and `date` the committer date in UTC. `what` lists one or more of these names, in this order, and `WHAT` exports them:
-
-| Name | The step |
-|---|---|
-| `added` | is the first where the entry exists, or where its file comes back after a deletion. It names nothing else. |
-| `moved` | puts the file under another part, or the root. |
-| `text` | changes `asks` or `answer` of a decision, `name` or `what` of a feature. `text` is `{ before: { title, body }, after: { title, body } }`, with `body` null when there is none. |
-| `sets` | changes `sets`, `removes` or `replaces` of an entry with no verdict before and after it. |
-| `needs`, `keeps`, `surfaces`, `suggest` | changes that key. |
-| `notes` | changes the notes, adds them or deletes them. |
-| `taken`, `dropped` | gives the entry that verdict, or the same verdict from another hand: the owner confirming what the agents took or dropped, or the agents writing again over the owner's, is a `taken` or `dropped` too. |
-| `cleared` | takes the verdict `take` or `drop` away. |
-| `replaced` | adds `replaced_by`. `by` is its value. |
-| `started` | adds `started`. |
-| `built` | adds `built`. |
-
-A step that changes none of these gives no change: `adds`, `suggested_in`, the order of keys and white space are not changes, because values are compared as parsed JSON. A step where the entry's file is not a JSON object is skipped for that entry, and the next step is compared with the last version that parsed. A step that deletes the file gives no change.
+- `www.ravine.sh` redirects to the same path on `https://ravine.sh` (308).
+- Every path refuses framing (`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`), except `/films/`, which a page of the site may frame.
+- `/workshop` and `/workshop/` serve the Workshop page, and `/films/<id>` and `/films/<id>/` a film's page.
+- Hashed assets (`/assets/`) and font files are served with `Cache-Control: public, max-age=31536000, immutable`.
+- A path with no file answers with `404.html` and status 404.
 
 ### Inlined linked README: `films/`
 
@@ -4929,7 +4609,7 @@ const wasmEngine = createZevmEngine({
 | -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `chainId`            | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                    |
 | `common`             | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                             |
-| `hardfork`           | `'osaka' \| 'amsterdam' \| 'bogota' \| string`                    | Execution hardfork selector. `'bogota'` (alias `'hegota'`) enables EIP-8141 Frame Transactions by default.                    |
+| `hardfork`           | `'osaka' \| 'amsterdam' \| 'bogota' \| string`                    | Execution hardfork selector. When omitted, `engine.postQuantum.hardfork` is `'auto'` and ZEVM follows its chain defaults even when post-quantum flags are provided. `'bogota'` (alias `'hegota'`) enables EIP-8141 Frame Transactions by default.                    |
 | `postQuantum`        | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }`      | Post-quantum execution flags for EIP-8141 and opt-in PQ precompiles (`0x0200`–`0x0204`).                                      |
 | `mining`             | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                             |
 | `fork`               | `{ url: string; blockNumber?: number; cacheDir?: string }`        | Fork upstream state. Pin `blockNumber` for stable reads. Native disk caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0. |
@@ -6176,10 +5856,12 @@ Base, OP Stack and Arbitrum Layer 2 execution rules running on fork-configured G
 | `transactions.zig` | Type bytes `0x64`, `0x65`, `0x66`, `0x68`, `0x69`, `0x6a` and their aliasing, poster-fee and nonce rules |
 | `host.zig`, `host_frame.zig`, `host_test.zig` | `Host.execute`: user transactions and the six Arbitrum types over Guillotine's `Evm`, with end-to-end tests |
 
+The host passes the caller, value and static flag to ArbOS precompiles at each call depth. When a nested call reverts, the host rolls back its ArbOS changes. For example, a reverted child registration leaves the address table unchanged for its parent. See [the call-frame bridge](arbitrum/host_frame.zig) and [the nested rollback test](arbitrum/host_test.zig).
+
 Limits of the Arbitrum host:
 
-- **Nested state-changing precompile calls fail.** `RuntimePrecompileOverride.execute` receives `(context, allocator, input, gas_limit)` and `Evm` pushes no `call_stack` entry for a precompile call, so a precompile called by a contract cannot learn its caller, the call value, or whether the call is static. `sendTxToL1`, `withdrawEth`, `register`, `redeem`, `keepalive` and `cancel` therefore work only when the transaction calls the precompile directly; from a contract they fail and change nothing. View methods work at every depth. Lifting this needs `Evm` to pass the frame to runtime overrides.
-- **L1 poster fees are estimates.** Guillotine applies an LZ77 size heuristic to the supplied transaction envelope. Pinned [Nitro pricing](https://github.com/OffchainLabs/nitro/blob/ccc5c828d9ea22f161efc784bac4d4a6559b7e59/arbos/l1pricing/l1pricing.go#L517-L552) compresses the serialized transaction with Brotli at the supplied level. The estimation path in Nitro also pads units when the message lacks a transaction. Guillotine omits that padding and adds a configurable per-unit reward (zero by default). The estimation error has not been measured.
+- **Call types.** The dispatcher halts `DELEGATECALL` and `CALLCODE` to ArbOS precompiles. Static calls must respect the read-only flag.
+- **L1 poster fees are estimates.** [Guillotine](arbitrum/gas_model.zig) compresses the supplied transaction envelope with Brotli at the configured level and counts 16 units per compressed byte. An empty envelope costs zero units. Pinned [Nitro pricing](https://github.com/OffchainLabs/nitro/blob/ccc5c828d9ea22f161efc784bac4d4a6559b7e59/arbos/l1pricing/l1pricing.go#L517-L552) compresses the serialized transaction with Brotli at the supplied level. The estimation path in Nitro also pads units when the message lacks a transaction. Guillotine omits that padding and adds a configurable per-unit reward (zero by default). The estimation error has not been measured.
 - **Precompile gas costs are this module's own constants,** not Nitro's storage-access burn.
 - **Not modeled:** batch-posting reports and L1 pricer updates, the infra fee account, retryable reaping on timeout, Stylus, and internal transactions other than `startBlock`.
 
@@ -6260,7 +5942,7 @@ Experimental Arbitrum Nitro / ArbOS execution module and real-EVM host for **Arb
 
 ## Status & Known Limits
 
-See [`../README.md`](../README.md) for the authoritative experimental status, network reconciliation rules (checked by `.smithers/docs/arbitrum-networks.mjs`), and known limits (nested state-changing precompile calls, L1 poster-fee LZ77 estimation vs Nitro Brotli, and unmodeled Nitro features).
+See [`../README.md`](../README.md) for the authoritative experimental status, network reconciliation rules (checked by `.smithers/docs/arbitrum-networks.mjs`), and known limits (unsupported call types, L1 poster fee estimates and unmodeled Nitro features).
 
 ---
 
@@ -12519,13 +12201,13 @@ Source: https://github.com/amontlabs/ravine
 
 Give your agents full autonomy in isolated macOS and Linux computers you can rewind and fork, while Ravine controls traffic and secrets, keeps untamperable logs and lets you build any workflow on top.
 
-https://github.com/user-attachments/assets/80ca2159-e91f-4cd6-a1d2-61432219eb5d
+https://github.com/user-attachments/assets/956afdd9-d73b-4d36-b254-5399af09c780
 
 [Website](https://ravine.sh) · [Workshop](https://ravine.sh/workshop) · [Product overview (2:40)](https://ravine.sh/?watch=overview) · [Technical overview (4:19)](https://ravine.sh/?watch=architecture)
 
 ## Why Ravine
 
-In Anthropic's [Claude Code study](https://claude.com/blog/auto-mode-default-in-claude-code), users approved **97%** of permission prompts, and human review caught **13.6%** of dangerous commands. Prompt instructions rely on self-policing; auto-mode classifiers guess what to allow and can be tricked; same-machine hooks, logs and keys live in the system the agent controls, where it can read, tamper with or bypass them.
+In Anthropic's [Claude Code study](https://claude.com/blog/auto-mode-default-in-claude-code) of 1,053 testers, human review caught only **13.6%** of planted dangerous commands. Prompt instructions rely on self-policing; auto-mode classifiers guess what to allow and can be tricked; same-machine hooks, logs and keys live in the system the agent controls, where it can read, tamper with or bypass them.
 
 | | Probabilistic (guesses) | Deterministic (rules and facts) |
 |---|---|---|
@@ -12561,12 +12243,13 @@ Verification runs alongside the code:
 - **Fuzzing & hostile tests** — Guest-facing parsers are fuzzed ([`engine/test/fuzz_test.zig`](engine/test/fuzz_test.zig)), and hostile suites ([`engine/test/auth_hostile.zig`](engine/test/auth_hostile.zig)) attack the boundaries directly.
 - **Upfront TLA+ checks (`tools/tla/tlc`)** — Multi-process recovery protocols are model-checked before implementation, with specs and counterexample reports archived in [`research/`](research/2026-12-01-linux-vm-hostile-design-and-tla/README.md) while permanent checks run in Zig.
 
-## What works today
+## Status
 
-Ravine is in **heavy development**. Expect rough edges, breaking changes, no security guarantees and no data migration between versions — do not keep anything in Ravine that is not backed up.
+Ravine is an **early preview** and has not had an outside security audit yet. Expect breaking changes without migrations between versions, and back up anything you keep in it.
 
-- **Built (MVP, 18 features):** Linux VMs on Apple Silicon Macs (`libkrun` + arm64 Linux 6.12 + `gvproxy`), `ravine-engine`, `ravine-helper`, `ravine` CLI, native Swift `Ravine.app`, open/limited/closed network modes, off-computer secret placeholders, automatic copy-on-write checkpoints/restore/forks, outside disk & model-traffic recording, probe report matching, and JSON-lines receipts.
-- **Planned next:** macOS guest VMs, plain-text recipes, boundary rules & held calls, classifiers & precautions, isolated extensions. Track every item in the [Workshop](https://ravine.sh/workshop#built).
+See what is built and planned in the [Workshop](https://ravine.sh/workshop#built), or download the latest preview from [Releases](https://github.com/amontlabs/ravine/releases).
+
+## Build from source
 
 ```sh
 # Build the Zig engine, helper, CLI and C client library
@@ -12598,7 +12281,7 @@ To prepare the Linux VM kernel, `libkrun`, `gvproxy` and Ubuntu arm64 base image
 | [`tools/`](tools/) | `plan` CLI, Workshop GitHub tooling, design sync, TLC wrapper and CI checks |
 | [`research/`](research/README.md) | Dated engineering reports, TLA+ trial logs, audits and prototypes cited by the plan |
 
-Follow what is [built](https://ravine.sh/workshop#built), [planned](https://ravine.sh/workshop#planned), and [proposed by the community](https://ravine.sh/workshop#proposed) in the Workshop (signed-in visitors can upvote, comment and propose ideas); full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
+Follow what is [built](https://ravine.sh/workshop#built) and [planned](https://ravine.sh/workshop#planned) in the Workshop. Feature proposals are [GitHub issues](https://github.com/amontlabs/ravine/issues?q=is%3Aissue+is%3Aopen+label%3Aworkshop%3Asuggestion) labelled `workshop:suggestion`, where anyone can propose, discuss and upvote. Full properties, verification links and architecture decisions live in [`plan/`](plan/README.md).
 
 ## Sponsors
 
@@ -14010,7 +13693,7 @@ computer's virtual network, its DNS server and the connections it opens on the M
 - `gvisor-tap-vsock` at `3711fba6d1383bfb3be5d600ae17ea9cd3ffd31b`,
 - merged with the head of PR 750, `4f8f102b33d7d18cdb713deee3e415e462b65dd7` (an observer of the
   DNS server's upstream answers),
-- then `patches/0001` to `0025` with `git am`, in order.
+- then `patches/0001` to `0026` with `git am`, in order.
 
 `./verify-patches.sh --test` does exactly that in a temporary clone, builds gvproxy for macOS and
 Linux, and runs the tests of every package the series touches and of `egress/`. `--keep DIR`
@@ -14045,12 +13728,14 @@ leaves the patched tree in `DIR` for a build: `go build ./cmd/gvproxy`.
 | 0023 | An `fd://N` link always has addresses: the switch no longer stops on a socketpair end with none |
 | 0024 | Denied UDP and ICMP attempts notify the `-outbound-handoff` socket with a header-only PROXY v2 notice (DGRAM/UNSPEC) so the boundary records them without opening any host socket |
 | 0025 | Denied TCP attempts (including private/LAN/host/link-local metadata refused by `-outbound-deny`) notify `-outbound-handoff` with a header-only PROXY v2 LOCAL notice (`0x20`) without opening any host socket |
+| 0026 | Azure's WireServer, `168.63.129.16`, is refused in every mode |
 
 0001 to 0014 are the series of `research/2026-11-30-vsock-soak-and-patches`, unchanged. 0015
 to 0022 fix what `research/2026-12-01-vm-kernel-patches-exploit-audit` and
 `research/2026-12-01-vm-kernel-wave2-counter-audit` found. 0023 fixes a startup panic seen when
 running gvproxy on a real socketpair. 0024 and 0025 feed denied UDP/ICMP and denied TCP attempts
-to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end.
+to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end. 0026 refuses Azure's
+WireServer, which answers for the host from an address in public space.
 
 ## What `-sealed` does
 
@@ -14077,7 +13762,8 @@ to `relay.zig` so `denied-attempts-are-recorded` holds end-to-end.
 
 In every mode, these are refused before and after NAT: `64:ff9b::/96` and `64:ff9b:1::/48`
 (NAT64), `2002::/16` (6to4), `198.18.0.0/15` (proxy apps' fake-IP answers, benchmark networks),
-`192.0.0.0/24` (NAT64 discovery at `192.0.0.170` and `.171`, other special uses).
+`192.0.0.0/24` (NAT64 discovery at `192.0.0.170` and `.171`, other special uses),
+`168.63.129.16/32` (Azure's WireServer, which answers for the host on an Azure machine).
 
 Connection facts belong where packets are whole: the hand-off receives every TCP connection
 after reassembly, with the computer's source address and port.
@@ -14133,6 +13819,7 @@ and let an agent drive it.
 | `Sources/RavineAppUI` | The SwiftUI and AppKit views, `AppKitTracerBridge` and the accessibility identifiers |
 | `Sources/RavineApp` | The `@main` entry point, which only starts the app |
 | `Scripts/build-engine-lib.sh` | Builds the engine's library and `ravine-engine` into `app/.zig-out` |
+| `Scripts/stage-linux-server.sh` | Cross-compiles the Linux x86_64 server binaries and stages the 6-file Linux payload into `app/.linux-x86_64-out` |
 | `Scripts/bundle-app.sh` | Builds `app/.build/Ravine.app` (ad hoc by default, or Developer ID signed) |
 | `Scripts/release-dmg.sh` | Builds a Developer ID signed, notarized and stapled release DMG |
 | `Scripts/launch-traced.sh` | Starts `Ravine.app` with tracing on and data of its own |
@@ -14151,9 +13838,12 @@ This builds `app/.build/Ravine.app` with `ravine-helper` (signed with the hyperv
 under `Contents/MacOS/`, `ravine-engine` wrapped in `Contents/Helpers/RavineEngine.app` (so signed
 releases embed a Developer ID provisioning profile for the macOS Data Protection Keychain), `ravine`
 under `Contents/Helpers/` (avoiding a case-insensitive APFS collision with `Contents/MacOS/Ravine`),
-and `Contents/Resources/THIRD_PARTY_NOTICES.txt`. Run `vm/stage.sh` first to stage the pinned VM
-runtime (`libkrun.dylib`, `gvproxy` and the arm64 Linux `Image`) into `app/.vm-out/`; release
-builds (`bundle-app.sh release`) fail if any of those three assets is missing. The bundle is signed
+and `Contents/Resources/THIRD_PARTY_NOTICES.txt`. Run `vm/stage.sh` first to stage the pinned Mac
+VM runtime (`libkrun.dylib`, `gvproxy` and the arm64 Linux `Image`) into `app/.vm-out/`, and run
+`app/Scripts/stage-linux-server.sh` to stage the pinned Linux x86_64 server payload (`ravine`,
+`ravine-engine`, `ravine-helper`, `libkrun.so`, `gvproxy` and `vmlinux`) into
+`app/.linux-x86_64-out/`; release builds (`bundle-app.sh release`) fail if any asset in either
+directory is missing. The bundle is signed
 ad hoc, and its bundle identifier is `com.amontlabs.ravine`.
 
 When `Ravine.app` opens and no engine listens on its data folder, it starts the bundled
@@ -14214,10 +13904,11 @@ distribution outside the Mac App Store:
      --issuer "<ISSUER_ID>"
    ```
 
-4. Stage the VM runtime assets and build the DMG:
+4. Stage the Mac VM runtime and Linux x86_64 server payload, then build the DMG:
 
    ```sh
    vm/stage.sh
+   app/Scripts/stage-linux-server.sh
    app/Scripts/release-dmg.sh
    ```
 
@@ -14872,18 +14563,18 @@ Source: https://github.com/amontlabs/ravine/blob/main/website/README.md
 
 The public site at [ravine.sh](https://ravine.sh), built with Vite. It has two pages:
 
-- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, the Workshop closing action, and the development notice. Nothing on the home page is read from the plan.
-  - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:03 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
+- **Home** (`index.html`, `src/style.css`, `src/home.ts`, `src/trilogy/`): open layout sharing the site's 1136 px measure, tokens, sticky header and inset-hairline footer with the Workshop; leads with the headline and pitch above the walkthrough switcher (`Product overview` 2:40, `Technical overview` 4:19), live sculpture stage with a `.button.primary` Play action in its idle caption zone, and playback utilities revealed on play (zero viewport shift on desktop); below the fold, one shared two-column hairline grid holds the premise, the four primitives (`Computers`, `Outside record`, `Rules & secrets`, `Rewind & forks`) with flat glyphs, the peer `Small composable core, isolated extensions` band, and the closing `Early preview` status band, which links to what is built in the Workshop. Nothing on the home page is read from the plan.
+  - The hero walkthroughs render as live Light/Dark geometric sculpture canvases synced to stereo audio in `public/audio/`, shareable via `?watch=overview` and `?watch=architecture`. A standalone 1:09 `announcement` cut lives alongside them for offline export. Regenerate narration audio and exact timings from `scripts/trilogy-scripts.json` via `ELEVENLABS_API_KEY=... npm --prefix website run build-audio -- overview --sync-ts`, and export standalone 1080p MP4s with `npm --prefix website run export-video -- <overview|architecture|announcement>`.
   - After changing the home page, with the dev server running, run `npm --prefix website run home-check` (`npm test` does not run it). It checks that the hero stage (`[data-video-stage]`) fits above the fold across Firefox, Chromium, and WebKit.
-- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.sh/workshop](https://ravine.sh/workshop): single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence:
-  - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering and inline upvote controls on planned and proposed rows. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
-  - **Community proposals** (`workshop:suggestion`) directly below Capabilities, followed by walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions.
-  - Anyone signed in with GitHub can upvote, comment, and submit feature proposals via the accessible `+ Propose` modal dialog. Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop never commits to the repository.
+- **Workshop** (`workshop/index.html`, `src/workshop/`), at [ravine.sh/workshop](https://ravine.sh/workshop): a static single-view open editorial page sharing the home page's 1136 px measure, tokens, sticky header, and inset-hairline cadence. It is drawn from the plan as it was when the site was built: no sign-in, no cookie and no server API (`workshop-static-direct-to-github`).
+  - Live interactive particle sculpture (`SculptureMap.tsx`, reusing the home page's `src/trilogy/sculpture/` engine, with a `1440×540` desktop layout and a `680×620` compact mobile layout) linked to the searchable 7-area Capabilities directory (`01 Computers`, `02 Outside record`, `03 Rules & secrets`, `04 Rewind & forks`, `05 Extensions`, `06 App & CLI`, `07 Engine & checks`) with orthogonal `Area × Status` (`All`, `Built`, `Planned`) filtering. An open row shows the feature's text, its design notes on demand and a link to its file in `plan/`. On phones (`<=640px`), the Capabilities directory leads above the fold ahead of the sculpture.
+  - **Community proposals** directly below Capabilities: two links to GitHub (`src/workshop/links.ts`). `+ Propose` opens a new issue labelled `workshop:suggestion`; `Open proposals on GitHub` lists the open ones, where they are discussed and upvoted. Walkthrough links and a link to `plan/` on GitHub for full specs, properties, and architecture decisions follow.
+  - Decisions are taken by the owner outside the browser (`plan take` / `plan drop`); the Workshop reads and writes nothing on GitHub.
 - **Films** (`/films/<id>/`, made by `scripts/films.mjs`): standalone film player pages. See [Films](#films).
 
-Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), `public/favicon.svg` (the Overhang r mark) and `404.html` (the page for a path with no file: the same header and footer, a heading and two links; `prepare-vercel.mjs` serves it with status 404 for every path but `/api/`, and `workshop:dev` does the same).
+Shared files: `src/site.css` (tokens, the frame, header, footer, buttons, theme switch), `public/theme.js` (first-paint light/dark/System theme), `public/fonts/` (self-hosted IBM Plex Serif Italic, Sans, and Mono, with local fallback faces sized to Plex's metrics so the swap moves nothing), `public/favicon.svg` (the Overhang r mark) and `404.html` (the page for a path with no file: the same header and footer, a heading and two links; `prepare-vercel.mjs` serves it with status 404 for every path with no file).
 
-`public/robots.txt` allows everything but `/api/` and names `https://ravine.sh/sitemap.xml`; `public/sitemap.xml` lists the home page and the Workshop (film pages are shown inside the Workshop, so they stay out). Both are written by hand; add a page to the sitemap when the site gets one.
+`public/robots.txt` allows every path and names `https://ravine.sh/sitemap.xml`; `public/sitemap.xml` lists the home page and the Workshop (film pages are shown inside the Workshop, so they stay out). Both are written by hand; add a page to the sitemap when the site gets one.
 
 Icons: browsers take the SVG; `public/favicon.ico` (16 and 32 px) and `public/apple-touch-icon.png` (180 px on the light page background, opaque because iOS fills a transparent icon with black; also served as `apple-touch-icon-precomposed.png`) are for clients that cannot. They are generated once from `public/favicon.svg`'s light colours and committed, like `public/og.png`. After changing the mark, run `node scripts/make-icons.mjs` (needs Playwright's Chromium) and commit the three files.
 
@@ -14900,16 +14591,7 @@ npm --prefix website ci
 npm --prefix website run dev
 ```
 
-Preview is at `http://127.0.0.1:4173`. To preview the Workshop with sample live GitHub counts without the API server, open `http://127.0.0.1:4173/workshop/?fixture=today` (add `&as=in` to sign in, `&delay=1200` to delay API responses). `devFixture.ts` is loaded only in development builds.
-
-To run the built site with its API against a local fake GitHub:
-
-```sh
-npm --prefix website run build
-npm --prefix website run workshop:dev -- --fake
-```
-
-This serves `website/dist` and `/api/workshop/*` at `http://127.0.0.1:4174` (`--port` to change it). To build against a fixture plan instead of `plan/`, set `WORKSHOP_PLAN=$PWD/tools/plan/test/fixtures/sample`.
+The dev server is at `http://127.0.0.1:4173`. To see the built site instead, run `npm --prefix website run build` and then `npm --prefix website run preview`, at the same address; there the Workshop is at `/workshop/`, with the closing slash. To build against a fixture plan instead of `plan/`, set `WORKSHOP_PLAN=$PWD/tools/plan/test/fixtures/sample`.
 
 ## Test
 
@@ -14918,57 +14600,31 @@ npm --prefix website run typecheck
 npm --prefix website test
 ```
 
-`npm test` runs the Node test suites in `scripts/*.test.mjs` (theme, films, Workshop server/snapshot/limits/refresh/abuse/threads against the fake GitHub, prerender and build-id checks) followed by the Vitest suites in `src/workshop/`.
+`npm test` runs the Node test suites in `scripts/*.test.mjs` (theme, films, the tools typecheck, the Workshop's prerender and build id, and `prepare-vercel`) followed by the Vitest suites in `src/`.
 
 ## The Workshop page
 
 At build time, `vite.config.ts` reads `plan/` (or `WORKSHOP_PLAN`) through `tools/plan/read` and validates it with `tools/plan/check` (`src/workshop/data.ts`), exposing `virtual:workshop-data` (parts, stages, features, properties/guarantees, `hasMap`) and lazy `virtual:workshop-notes` (feature notes) to the browser bundle. Any `plan check` error stops the build.
 
-`npm run build` runs `scripts/prerender.mjs`, writing the initial Workshop markup into `#workshop-root`, the sign-in button into `#workshop-account`, and a plain fallback list (`NoScript.tsx`) of the full plan into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
+`npm run build` runs `scripts/prerender.mjs`, writing the initial Workshop markup into `#workshop-root` and a plain fallback list (`NoScript.tsx`) of the full plan into `<noscript id="workshop-noscript">` inside `dist/workshop/index.html`. `takeover.ts` swaps the hydrated React tree in synchronously so first paint stays stable; `Boundary.tsx` renders a plain fallback list if the client crashes.
 
 Shareable URL hashes (`routes.ts`):
 - `#area/<areaId>`, `#area/<areaId>/built`, `#area/<areaId>/planned`, and `#area/<areaId>/<featureId>`
-- `#built`, `#planned`, and `#proposed`
+- `#built` and `#planned`, and `#proposed`, which scrolls to the links to the proposals on GitHub
 - Legacy links (`#technical/*`, `#checked/*`, `#map/*`, `#features/*`, `#v0.1`, `#suggested`, `#<part>/<featureId>`) resolve gracefully on the single-view page.
-
-## Storage & API
-
-GitHub issues of `amontlabs/ravine` are the Workshop's only storage:
-- `workshop:entry` — thread opened by the bot on the first comment or 👍 for a plan entry, carrying `<!-- ravine-entry: <id> -->`.
-- `workshop:suggestion` — feature proposal opened by a signed-in visitor.
-- `workshop:technical` — technical proposal opened by a signed-in visitor.
-
-Endpoints under `/api/workshop/`:
-- `GET state` (`?fresh=1`) — cached in-memory snapshot of Workshop issues and entry threads.
-- `GET issue?n=<id>` — issue body and comments.
-- `GET me` — signed-in user (`{ login, avatar }` or `null`), read from the sealed cookie without calling GitHub.
-- `GET login`, `GET callback`, `POST logout` — GitHub App OAuth with PKCE and sealed `AES-256-GCM` cookies.
-- `GET vote?n=<id>` — viewer's 👍 state on an issue and its comments.
-- `POST comment`, `POST vote`, `POST comment-vote` — writes under the visitor's user token (opening an entry thread as the bot when needed).
-- `POST suggest` — opens a GitHub issue with `{ title, text, kind: 'suggestion' | 'technical' }` under the visitor's user token and labels it as the bot.
 
 ## Code
 
 | Path | What |
 | --- | --- |
-| `website/server/config.mjs` | Environment settings (`WORKSHOP_*`). |
-| `website/server/github.mjs` | GitHub REST/GraphQL client with 8-second per-call timeout. |
-| `website/server/app-auth.mjs` | App JWT (`RS256`) and cached installation token (Issues + Metadata only). |
-| `website/server/session.mjs` | Sealed cookies (`AES-256-GCM`). |
-| `website/server/issues.mjs` | Issue kinds, markers (`tools/workshop/model/`), and response shaping. |
-| `website/server/entries.mjs` | Reads build-generated `plan-entries.json`. |
-| `website/server/snapshot.mjs` | In-memory snapshot with conditional ETag refreshes and write patches. |
-| `website/server/workshop.mjs` | All `/api/workshop/` handlers. |
-| `website/server/node.mjs` | Node `req`/`res` adapter for Vercel and `workshop-dev.mjs`. |
-| `website/api/workshop.cjs` | Vercel serverless entry point. |
-| `website/scripts/prepare-vercel.mjs` | Writes `.vercel/output` (Build Output API v3) and verifies function imports. |
+| `website/src/workshop/data.ts` | Reads and checks `plan/` at build time. |
+| `website/src/workshop/plan.ts` | The page's model of the plan: rows, statuses, the seven capability areas. |
+| `website/src/workshop/links.ts` | Every address on GitHub the page links to. |
+| `website/src/workshop/App.tsx`, `ProductView.tsx`, `SculptureMap.tsx` | The page: header, Capabilities, the sculpture, the proposals links. |
+| `website/src/workshop/prerender.tsx`, `takeover.ts` | The markup the build writes into the page, and the script's takeover of it. |
 | `website/scripts/prerender.mjs` | Prerenders `dist/workshop/index.html` after `vite build`. |
-| `website/scripts/plan-entries.mjs` | Generates `plan-entries.json` from `plan/`. |
 | `website/scripts/films.mjs` | Builds standalone film pages into `dist/films/`. |
-| `website/scripts/workshop-dev.mjs` | Local server for `dist/` + API (`--fake` for in-memory fake GitHub). |
-| `website/scripts/fake-github.mjs` | In-memory fake GitHub used by tests and `--fake`. |
-
-The API server uses Node's standard library only (`crypto`, `fetch`, `http`).
+| `website/scripts/prepare-vercel.mjs` | Writes `.vercel/output` (Build Output API v3): static files and routes. |
 
 ## Films
 
@@ -14978,310 +14634,16 @@ A film in `films/` is code and sound (`explainer.js`, `film.json`, `voice.json`,
 
 ```sh
 npm --prefix website run build          # static site in website/dist
-npm --prefix website run build:vercel   # static site + API function in .vercel/output
+npm --prefix website run build:vercel   # the same site, packaged in .vercel/output
 ```
 
-`prepare-vercel.mjs` writes `.vercel/output` with `static/`, a single Node.js function (`functions/api/workshop/state.func/`, symlinked to every other endpoint), `website/server/plan-entries.json`, and `config.json` routes. It traces module loads in a subprocess and refuses any import outside `website/api/`, `website/server/`, `website/package.json`, `tools/workshop/model/`, and `tools/workshop/package.json`.
+The site is static: `prepare-vercel.mjs` writes `.vercel/output` with the built files in `static/` and the routes in `config.json`, and no function. The deployment needs no environment variable and no credential. The routes:
 
-## The GitHub App
-
-Create a public GitHub App ("Ravine Workshop") with callback `https://ravine.sh/api/workshop/callback`, expiring user authorization tokens enabled, webhooks inactive, and repository permissions:
-- **Issues**: Read and write
-- **Metadata**: Read-only
-- Nothing else (`Contents` write is not needed).
-
-Install it only on `amontlabs/ravine`. Ensure the repository has labels `workshop:entry`, `workshop:suggestion`, and `workshop:technical` (`workshop doctor` in [`tools/workshop`](../tools/workshop/README.md) checks credentials, permissions, and all three labels).
-
-## Environment variables
-
-Set in Vercel (**Production** only, marked Sensitive):
-
-| Variable | Value |
-| --- | --- |
-| `WORKSHOP_APP_ID` | App numeric ID. |
-| `WORKSHOP_CLIENT_ID` | App client ID. |
-| `WORKSHOP_CLIENT_SECRET` | App client secret. |
-| `WORKSHOP_PRIVATE_KEY` | App PEM private key (`\n` escapes allowed). |
-| `WORKSHOP_SESSION_SECRET` | 32 random bytes in standard base64 (`openssl rand -base64 32`). |
-| `WORKSHOP_REPO` | Optional, default `amontlabs/ravine`. |
-| `WORKSHOP_SITE_ORIGIN` | Optional, default `https://ravine.sh`. |
-
-## Security properties
-
-- **Session & sign-in**: `__Host-workshop-session` (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 days) sealed with `AES-256-GCM` via HKDF-SHA256. Sign-in uses PKCE (`S256`), single-use `state`, `repository_id` scoping, and validated `/workshop` return paths. Sign-out revokes the App grant and clears cookies.
-- **Cross-site writes**: Every `POST` requires `Origin === WORKSHOP_SITE_ORIGIN` and `X-Workshop: 1`.
-- **Least privilege**: The App holds Issues and Metadata permissions only (never repository Contents). Visitor comments, votes, and proposals run under the visitor's own GitHub token.
-- **Rate & output hygiene**: Per-user write/read ceilings, per-installation refresh/label/open ceilings, 12-second handler deadline, fixed browser error sentences, and zero secrets or tokens in responses or logs.
-
-### Inlined linked README: `tools/workshop`
-
-Source: https://github.com/amontlabs/ravine/blob/main/tools/workshop/README.md
-
-# tools/workshop
-
-The Workshop's GitHub side: the GitHub App that signs people in and holds the conversation as
-issues of `amontlabs/ravine`, its credentials, and the model of the labels and markers on those
-issues. Node 26, no dependency. `npm test` runs the tests, which use a fake
-GitHub (`test/fake-github.js`) and a fake Keychain, never the real GitHub or the real Keychain.
-
-The plan tool ([`tools/plan`](../plan/README.md)) reads and writes no GitHub. Verdicts live in
-the plan's files only and are written via `plan take` and `plan drop`.
-
-## Commands
-
-`bin/workshop`. Every command takes `--json`, before or after the command name. Exit codes: 0
-done, 1 refused or a problem found, 2 wrong use, 3 GitHub or the credentials to reach it could not
-be used.
-
-| Command | What |
-|---|---|
-| `workshop` | The commands, one line each. |
-| `workshop setup [--org <org>] [--site <url>] [--replace]` | Creates the App (below). |
-| `workshop store [--replace]` | Finishes a setup whose Keychain step failed, from `vercel.env`. |
-| `workshop doctor` | Where each credential comes from (never a value), whether the App is public and installed, its permissions (Issues write, and nothing beyond Metadata read: Contents write or any other is a problem), whether the three labels the site sets exist, and any entries that several issues name. Exit 1 on a problem. |
-| `workshop decline <issue> --why "…"` | Declines an open proposal (`workshop:suggestion` or `workshop:technical`): closes it with GitHub's own reason for closing, "not planned", and the reason as the bot's comment. Refuses an issue that is not an open proposal. A run stopped after the comment and run again posts no second comment. |
-
-`doctor` checks all three labels: `workshop:suggestion` (feature proposals), `workshop:technical`
-(technical proposals), and `workshop:entry` (entry discussion threads opened by the bot). When the
-site opens a thread or labels a proposal and GitHub drops a missing label, the App creates it.
-
-`doctor` also reads every issue labelled `workshop:entry` and reports each entry that several of
-them name, with their numbers. The lowest number is the entry's thread and the site ignores the
-others.
-
-## The App
-
-`workshop setup` opens a page on `127.0.0.1` (it answers no other Host) that posts the manifest to
-GitHub: "Ravine Workshop", public, Issues write and Metadata read, no webhook, sign-in callback
-`<site>/api/workshop/callback`. The owner clicks "Create GitHub App", then "Install" on
-`amontlabs/ravine` only. The command writes the environment variables Vercel needs to
-`~/.local/state/ravine-workshop/vercel.env` (0600) first, then the App id, client id, client secret
-and private key to the Keychain (service `ravine-workshop`, through `security -i` on stdin). It never
-registers a second App by accident; `--replace` registers a new one. The App never requests
-`Contents: write` and never commits to the repository.
-
-Credentials are looked up in the environment, then the Keychain (a locked one stops the command),
-then `~/.config/ravine-workshop/credentials.json` (0600 or refused). `WORKSHOP_GITHUB_API` and
-`WORKSHOP_REPO` override the API and the repository. No credential, token or key is ever printed
-or logged.
-
-## The issues already on GitHub
-
-Three labels: `workshop:suggestion` on a person's feature proposal, `workshop:technical` on a
-person's technical proposal, and `workshop:entry` on an entry's thread, the issue the bot opens at
-the first comment or 👍 on one entry of the plan. Label names read from GitHub are compared
-ignoring capitalisation. An entry's issue ends with `<!-- ravine-entry: <id> -->`. When several
-issues name one entry, the lowest number is its thread (`issuesByEntry` in `model/markers.js`).
-
-## Modules
-
-- `model/`: the names and labels, the entry marker with its reader, and the issues of each entry. Plain ESM; it imports nothing outside its folder and no `node:`
-  module (a test enforces it). The site's server imports it, and the site's function ships this
-  folder with `package.json` and nothing else of `tools/`.
-- `github/`: the REST client, the App's JWT and installation token, credentials, the Keychain,
-  `setup` and `store`, `doctor`, `decline`.
-- `cli/`: the commands.
-
-## What the site does with GitHub
-
-No push acts on GitHub. The site reads issues, comments, votes and proposals. As the person
-signed in, it writes comments, votes, votes on comments, feature proposals and technical proposals.
-As the bot, it applies `workshop:suggestion` or `workshop:technical` on a new proposal, and it
-opens an entry's thread labelled `workshop:entry` at the first comment or 👍 on that entry. See
-[`website/README.md`](../../website/README.md).
-
-### Inlined linked README: `tools/plan`
-
-Source: https://github.com/amontlabs/ravine/blob/main/tools/plan/README.md
-
-# tools/plan
-
-`bin/plan` reads the plan of Ravine in [`plan/`](../../plan/), checks it, and records the owner's
-verdicts. The plan itself, its files, its keys and its statuses, is described in
-[`plan/README.md`](../../plan/README.md); this page does not repeat it.
-
-Node 26, no dependency, no network call. `npm test` runs the tests, which use their own fixtures
-(`test/fixtures/sample`, written to a temporary directory) and never `plan/`.
-
-## The commands
-
-| Command | What it does |
-|---|---|
-| `plan` | Shows the first entry in the order with no verdict (its kind, its question or its name, and `suggest`; for a decision its `answer`, or when it has none the statements it sets, and each decision it names in `replaces` with its `answer`, or the ids it adds when it has none), the features being built, the features ready to build, and the features that wait and for what. |
-| `plan show <id>` | For an entry: first its state, then the entry whole (its keys, its `sets` in full, its stage and position, each need with its status, what needs it, its notes), then what binds it, compact: every principle and the properties of the root, of its part and in `keeps` (id and `says`); the taken decisions in force of its part and in `needs` (id and `answer`, or the ids it adds when it has none); the other taken decisions in force of the root as ids only, which `--all` prints in full. A decision in force is taken and not replaced. A replaced decision, one that has `replaced_by`, prints `Replaced by: <id>` first. A need that is replaced prints `replaced by <id>`. Each decision named in `replaces` prints with its `answer`, or the ids it adds. For a part: its title and line (and the word of the same id with its meaning, when there is one), its taken entries in force (and its replaced and dropped ones) as a count and their ids, then each entry with no verdict in the order of `order.json` (id, kind, status, and its `asks` or `name`), the first marked `next`, then its properties (id and `says`). For a statement: the statement, the entry whose `adds` brought it, the features that keep it, and the entries that would replace or remove it. `--json` gives everything, whatever `--all`. |
-| `plan take <id> [--by agents]` | The owner's yes. It writes what is listed under the table, in one commit named `docs(plan): owner take <id>`. On an entry the agents took, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' yes: the same write plus `"by": "agents"`, in a commit named `docs(plan): agents take <id>`. |
-| `plan drop <id> [--by agents]` | The owner's no. Writes `"verdict": "drop"`, keeps `sets`, `removes` and `replaces`, and commits `docs(plan): owner drop <id>`. On an entry the agents dropped, it is the owner's confirmation: it removes `by` and nothing else. With `--by agents` it is the agents' no: it also writes `"by": "agents"` and commits `docs(plan): agents drop <id>`. On a feature being built it removes `started` in the same write, since only a taken feature holds `started`, and its message says so. |
-| `plan check` | Checks the plan. The merge gate and the site's build run it. |
-
-What `plan take <id>` writes:
-
-1. Each statement the entry sets goes into its list. A statement with the same id is replaced.
-2. Each statement the entry removes leaves its list.
-3. Those ids leave the `adds` of the entries that had them.
-4. In the entry, `adds` (the ids it set) takes the place of `sets` and `removes`, and
-   `"verdict": "take"` is written, then `"by": "agents"` with `--by agents`. `replaces` stays.
-5. Each decision the entry names in `replaces` gets `"replaced_by": "<id>"`.
-
-It commits only the files it changed, and deletes none.
-
-`--by` takes `agents` and nothing else; without it the verdict is the owner's, and a `by` the entry had (from an earlier agents' verdict) is removed. `plan take` of an entry the agents took, and `plan drop` of one they dropped, change only that: the owner's confirmation. A confirmed entry that was replaced stays "already taken". `--by agents` is refused on:
-
-- an entry the owner ruled on: any commit reachable from `HEAD` or the base (`origin/main`, else `HEAD`), on the first-parent chain or on a branch merged into it, wrote it a verdict whose `by` is not `agents`, so an edit that took the verdict away changes nothing, before or after a merge. The message names the way: a new decision that names it in `replaces`;
-- an entry whose `sets` or `removes` (or `adds`) hold a principle, a property or a word, which are the owner's;
-- a feature: a feature is the owner's to decide, and `plan check` refuses a `docs(plan): agents` verdict on one;
-- a history that is not whole: the repository is shallow (`git rev-parse --is-shallow-repository`) or a partial clone (an object of the history is missing: `--filter=blob:none` or `tree:0`), or the history of `HEAD` or the base cannot be read. Replace refs and grafts are not followed: the history read is the one committed. The message says the full history is needed (`git fetch --unshallow`); `plan check` refuses a `docs(plan): agents` verdict it cannot verify the same way. CI checks out with `fetch-depth: 0`. A verdict with no `by` behaves as before;
-- a verdict the owner wrote (no `by`) that the history does not know, such as one in a plan with no history.
-
-The pure `take` and `drop` need `ownerRuled(id)` in their options with `by: 'agents'`, and refuse without it. It answers true or false, or null when the history is not whole, which refuses too.
-
-Two strict edges are deliberate. The owner cannot confirm a decision that has since been replaced: it stays "already taken", and what replaced it is the owner's to rule on. The scan for the owner's verdicts covers `HEAD` as well as the base, so a verdict the owner wrote on a branch that is not merged yet also keeps the agents out. `plan --help` lists them. `plan`, `plan show` and `plan check` take `--json`; `plan show` on an entry takes `--all`. Exit codes: 0 done,
-1 refused or errors found, 2 wrong use.
-
-`plan take` refuses when the plan fails the check, when `plan/` has uncommitted changes, when the
-entry is built, when a decision has neither an `answer` nor a `sets`, or when a decision needs a
-decision that is not taken. A decision that puts forward only statements needs no `answer`: its `sets`
-stands for one. The take is refused when a decision it names in `replaces` is not taken, or was
-already replaced by another decision. It is refused when a decision it names in `replaces` would
-keep an `adds`. It is refused when a taken decision it does not name in `replaces` would be left
-with neither an `answer` nor an `adds`. A taken decision with an `answer` whose every statement the
-take moves stays in force, with no `adds`. On an entry already taken it says so and exits 0. On a
-replaced decision it also names the decision that replaced it, from its `replaced_by`. `plan drop` refuses a built entry, a
-replaced decision, a taken entry that has `adds`, and a taken decision that has `replaces`. It
-refuses a taken decision that a decision with no verdict names in `replaces`, and names that
-decision. It also refuses a plan that fails the check or has uncommitted changes. Any other taken
-decision may be dropped. A feature being built may be dropped too: `plan drop` removes its `started` with the verdict. Both check the plan they would write and write
-nothing when it fails.
-
-Uncommitted changes are asked of git with every untracked and ignored file listed, whatever the
-user's settings; only a path the reader skips too (a part of its name starts with a dot) is left
-out, and when git cannot answer the verdict is refused. A file under `plan/` that git is told not
-to look at (`git update-index --assume-unchanged` or `--skip-worktree`) refuses the verdict too,
-and the message names it: git would hide an edit of it. The check before a verdict includes the
-rules against the merged plan, except for the entry ruled on. The files are written all or none:
-when one cannot be written, or the commit fails, the ones already written are put back.
-
-## What the check refuses
-
-Each problem names the file, the field, what is wrong and the fix.
-
-- A file under `plan/` that is not one of the plan's, except a name that starts with a dot, and a
-  part without its `README.md`. A symbolic link anywhere under `plan/`, to a file or a folder,
-  whatever its name, a dot-named one too, and a `plan/` that is itself a link: the reader never
-  follows one, on disk or at a git ref.
-- A file whose bytes are not valid UTF-8. A real U+FFFD character is text like any other.
-- JSON that is not in canonical form (`JSON.stringify(value, null, 2)`, a final newline, keys in
-  the model's order), an unknown key, a missing required key, or an optional key that is empty.
-- An id that does not match `^[a-z0-9][a-z0-9-]{0,62}$`, or that two items of the plan share:
-  ids are one namespace across decisions, features, words, principles and properties.
-- A part id that is also the id of an entry, a principle or a property, or named `decisions` or
-  `features`, and a principle or property in a `sets` named like a part: `plan show` takes a part's
-  id as it takes the others. A word may share a part's id, since a part is often named by the word
-  for its concept; `plan show` on that id shows the part, with the word's meaning.
-- A `verdict` or `suggest` that is not `take` or `drop`; `sets` or `removes` on a taken entry;
-  `adds` on an entry that is not taken; a taken decision that is not replaced and has neither an
-  `answer` nor an `adds`, or a taken decision that needs a decision not taken.
-- A `replaces` that is not a list of decisions, names one twice or names its own entry. A
-  `replaces` that names a decision that is not taken, on a decision that is taken or has no
-  verdict; a dropped decision's `replaces` is checked for its shape only. A replaced decision that still has `adds`. A chain of `replaces` among taken decisions that
-  comes back to its start.
-- A `replaced_by` on a decision that is not taken. A `replaced_by` that does not name a taken
-  decision whose `replaces` names this decision. A taken decision whose `replaces` names a decision
-  that has no `replaced_by` naming it back: so two taken decisions cannot name the same one. On a
-  decision with no verdict, or dropped, `replaces` asks nothing of the decisions it names.
-- A `sets` item whose id is an entry's, or a statement of another kind. The id of a statement of the
-  same kind is allowed: in the same list it replaces it, in another list it moves it.
-- An entry whose `sets` and `removes` name the same statement.
-- A statement that is not in the `adds` of exactly one taken entry, or an `adds` id that names no
-  statement.
-- A link (`from`, `keeps`, `needs`, `removes`) to an id that does not exist. The `from` of a
-  property an entry sets may name a principle that the same entry sets.
-- An entry missing from `order.json` or in it twice, an entry placed before something it needs
-  (which also refuses cycles), or an entry that needs a dropped one while not dropped itself.
-- A `built` that is not a real calendar day (`YYYY-MM-DD`), or set on a feature that is not taken,
-  whose needs are not all done, or whose added properties lack an `at`.
-- A `started` that is not a real calendar day, or set on a feature that is not taken, whose needs
-  are not all done, or whose `built` is an earlier day. A `built` needs no `started`.
-- A path of an `at` that is not relative to the top of the repository (absolute, with an empty,
-  `.` or `..` part), or that does not name a regular file there: a directory, a missing file, or a
-  link that leads outside the repository. Without the repository, only the file test is left out,
-  and a note says so.
-- Against the merged plan (`origin/main`, else `HEAD`; only the command checks this, not the
-  offline check of a tree):
-  - an entry whose question, answer, name, description, `replaces`, `sets` or `removes` changed
-    while its verdict stayed;
-  - an entry whose verdict is `take` or `drop` and is not the one the merged plan holds for it
-    (another verdict, none, or no such entry: a verdict typed in, or an entry copied from a decided
-    one). A verdict taken away by hand passes, and so does a plan whose merged plan holds no entry
-    (the remote's old plan, until the first push);
-  - an entry whose file is gone while it is decided: it has a verdict in the merged plan or in an
-    owner's take since the base, or any commit since the base (`origin/main..HEAD`), on any merged
-    branch, gave it a verdict, the owner's or the agents'. A decided entry stays in the plan. Its
-    file may move to another part;
-  - a statement of `words.json`, `principles.json` or a `properties.json` that is not as the
-    owner's takes left it. The check starts from the merged plan's statements. Then, for each
-    commit since the base named `docs(plan): owner take <id>`, on any merged branch, parents before children,
-    every statement that commit added, removed, moved to another list, changed in what the owner's
-    yes covers (a word's `word` and `means`, a principle's `says` and `asks`, a property's `says`),
-    or gave to another entry's `adds` takes the state it left it in, compared with its first
-    parent. The plan must hold the result. A word's `not`, a principle's `known_as` and `why`, and
-    a property's `kind`, `from`, `check` and `at` are edited in the list freely.
-
-  Neither applies to an entry whose file holds what the owner ruled on. The evidence is the latest
-  commit since the base, on any merged branch, named `docs(plan): owner take <id>` or `docs(plan): owner drop <id>`, or
-  `docs(plan): agents take <id>` or `docs(plan): agents drop <id>` (for a verdict typed in, the one of its kind). The
-  commit's file and its subject agree on who wrote the verdict: `docs(plan): agents` with `"by": "agents"`,
-  `docs(plan): owner` with no `by`. A `by` added or removed by hand while the verdict stayed is refused too. An entry with `"by": "agents"` is refused when it is a feature, when the history cannot be read whole (`ownerRuledBefore` answers null), when the history of `HEAD` or the base ever gave it a verdict with no `by` (`ownerRuledBefore`), whatever the commit subjects say, and when it sets, removes or adds statements. Of two such commits, one made on top of the other is
-  the later, whatever their dates. That commit must have written the entry's file, found in it by its id
-  wherever the file was then. The entry's file now, committed or not, must agree with that version
-  on the verdict and on the keys above. A merge, a move, a change of other keys (`adds`,
-  `replaced_by`, `suggest`, as a take of another entry or a suggestion does) or a change that was
-  put back come between without effect; a later ruling replaces an earlier one. The check does not
-  catch `plan take` run without the owner's word, a commit named `docs(plan): owner take <id>` or
-  `docs(plan): agents take <id>` written by hand, or an owner's commit amended or squashed with another change.
-
-A malformed value is a problem like any other: the check never throws on one.
-
-These are notes, not errors: a property without `from`; a decision with no verdict whose
-`replaces` names a decision already replaced; an entry not done and not dropped that needs a
-replaced decision.
-
-## The modules
-
-| Folder | What |
-|---|---|
-| `model/` | Names, key orders, the canonical form and the statuses. Imports no `node:` module, so the site can use it. |
-| `read/` | Reads `plan/` from a directory or a git ref into one plan object. |
-| `check/` | `checkFiles(files, { exists })` for a tree, `checkChange(files, baseFiles)` against the merged plan, `formatProblem`. |
-| `write/` | `take(files, id)` and `drop(files, id)`: pure functions, files in and changed files out, and `verdictSubject`, the subject of the commit that records a verdict. The Workshop's Take and Drop call them as they are (`website/server/verdicts.mjs`). |
-| `history/` | `readSteps(root)` reads from git the commits that changed an entry, and `entryHistory(steps)` turns them into each entry's changes, and `ownerRuled(steps)` into the ids of the entries that held a verdict with no `by` in any step. `readSteps(root, ref)` reads the history as of `ref` (`HEAD` by default). `readVersions(root, refs, { exclude })` reads every text an entry's file held in any commit reachable from `refs` and not from `exclude`, on merged branches too, or null when the history is not whole, `ownerVerdicts(versions)` the ids of the entries the owner ruled on, against which the agents' verdict is checked, and `decidedVerdicts(versions)` the ids of every entry decided in those commits, whose file must stay. None is a command. `entryHistory` and the names it uses import no `node:` module, so the site can use them. |
-| `cli/` | The command: arguments, the checkout, git. |
-| `bin/plan` | The entry point. |
-
-## The history of an entry
-
-`readSteps(root)` returns `{ steps, shallow }` for the git repository at `root`. It starts at most three git processes, whatever the number of commits, and makes no network call. It never throws: with no repository, no commit or no entry in the history, `steps` is empty.
-
-A step is a commit of the first-parent chain of `HEAD` that changed an entry's file or its notes. A merge is one step, compared with its first parent. `shallow` is true for a shallow clone, and then the oldest step holds the whole plan as added.
-
-`entryHistory(steps)` returns a `Map` from an entry's id to its changes, newest first. An entry is followed by the name of its file (`decisions/<id>.json`, `<part>/decisions/<id>.json` or `<part>/features/<id>.json`), wherever the file is, and its notes are the `<id>.md` beside it. Any other path is ignored.
-
-A change is `{ commit, date, what }`, with `text` or `by` when `what` names them, and `agents: true` when it is `taken` or `dropped` and the verdict has `"by": "agents"`. `commit` is the full hash and `date` the committer date in UTC. `what` lists one or more of these names, in this order, and `WHAT` exports them:
-
-| Name | The step |
-|---|---|
-| `added` | is the first where the entry exists, or where its file comes back after a deletion. It names nothing else. |
-| `moved` | puts the file under another part, or the root. |
-| `text` | changes `asks` or `answer` of a decision, `name` or `what` of a feature. `text` is `{ before: { title, body }, after: { title, body } }`, with `body` null when there is none. |
-| `sets` | changes `sets`, `removes` or `replaces` of an entry with no verdict before and after it. |
-| `needs`, `keeps`, `surfaces`, `suggest` | changes that key. |
-| `notes` | changes the notes, adds them or deletes them. |
-| `taken`, `dropped` | gives the entry that verdict, or the same verdict from another hand: the owner confirming what the agents took or dropped, or the agents writing again over the owner's, is a `taken` or `dropped` too. |
-| `cleared` | takes the verdict `take` or `drop` away. |
-| `replaced` | adds `replaced_by`. `by` is its value. |
-| `started` | adds `started`. |
-| `built` | adds `built`. |
-
-A step that changes none of these gives no change: `adds`, `suggested_in`, the order of keys and white space are not changes, because values are compared as parsed JSON. A step where the entry's file is not a JSON object is skipped for that entry, and the next step is compared with the last version that parsed. A step that deletes the file gives no change.
+- `www.ravine.sh` redirects to the same path on `https://ravine.sh` (308).
+- Every path refuses framing (`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`), except `/films/`, which a page of the site may frame.
+- `/workshop` and `/workshop/` serve the Workshop page, and `/films/<id>` and `/films/<id>/` a film's page.
+- Hashed assets (`/assets/`) and font files are served with `Cache-Control: public, max-age=31536000, immutable`.
+- A path with no file answers with `404.html` and status 404.
 
 ### Inlined linked README: `films/`
 

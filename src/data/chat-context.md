@@ -3984,7 +3984,7 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 ## Install
 
-Requires Node.js `^20.19.0 || >=22.12.0` (`>=22.12.0` for the native `@evmts/zevm` addon; CI validates on Node 24) or any modern browser/edge runtime for WebAssembly.
+Requires Node.js `^24.0.0` (pinned in `.nvmrc` and `package.json`; published packages also support modern Node `>=22.12.0` and any modern browser/edge runtime for WebAssembly).
 
 ```sh
 pnpm add tevm viem
@@ -4053,7 +4053,7 @@ try {
 }
 ```
 
-`createFullClient` throws a `TypeError` if `datadir` is empty. Full-client disk options (`datadir`, `storageEngine`, `cacheMb`, `historyRetention`, `era1Dir`, `genesisAllocPath`) require the native backend and throw a `TypeError` when combined with `wasm: true`.
+`createFullClient` throws a `TypeError` if `datadir` is empty. Full-client disk options (`datadir`, `storageEngine`, `cacheMb`, `historyRetention`, `era1Dir`, `genesisAllocPath`, `allowEngineMethods`) require the native backend and throw a `TypeError` when combined with `wasm: true`.
 
 ## Consensus-verifying light client (`createLightClient`)
 
@@ -4155,7 +4155,7 @@ TEVM is the viem-compatible TypeScript execution node in the **[Tevm](https://te
 
 ## Repository map
 
-This repository holds the native host runtime: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, `docs/node/` (`https://tevm.sh`), and the conformance and fuzz suites. Companion packages live in standalone repositories:
+This repository holds the native host runtime: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, `docs/node/` (`https://node.tevm.sh` / `https://tevm.sh`), and the conformance and fuzz suites. Companion packages live in standalone repositories:
 
 | Code | Canonical repository |
 | --- | --- |
@@ -5608,7 +5608,7 @@ Source: https://github.com/evmts/guillotine-mini
   </h1>
   <p>
     <a href="https://github.com/evmts/guillotine-mini">
-      <img src="https://img.shields.io/badge/zig-0.15.2-orange.svg" alt="zig version" />
+      <img src="https://img.shields.io/badge/zig-0.17.1-orange.svg" alt="zig version" />
     </a>
     <a href="https://github.com/evmts/guillotine-mini/actions/workflows/ci.yml">
       <img src="https://github.com/evmts/guillotine-mini/actions/workflows/ci.yml/badge.svg" alt="CI" />
@@ -5633,36 +5633,46 @@ Source: https://github.com/evmts/guillotine-mini
 
 ## Quick Start
 
-### TypeScript / JavaScript (Browser, Cloudflare Workers, Bun, Deno, Node)
+### TypeScript / JavaScript
 
 ```bash
-npm install @tevm/guillotine-mini
+bun add @tevm/guillotine-mini     # or: npm install @tevm/guillotine-mini
 ```
 
 ```ts
+import { readFileSync } from "node:fs";
 import { createEvm } from "@tevm/guillotine-mini";
 
-// Works in browsers, Cloudflare Workers, Deno, Bun, and Node with zero dependencies
-using evm = await createEvm({
-  wasm: await fetch("/wasm/guillotine_mini.wasm"),
-  hardfork: "osaka",
-});
+// The package ships the WASM. Resolve it from the package and pass the bytes.
+const wasm = readFileSync(new URL(import.meta.resolve("@tevm/guillotine-mini/wasm")));
+using evm = await createEvm({ wasm, hardfork: "osaka" });
 
-// PUSH1 42, PUSH1 0, MSTORE, PUSH1 32, PUSH1 0, RETURN
-const result = await evm.call({
-  bytecode: "0x602a60005260206000f3",
-});
-console.log(result.outputHex, result.gasUsed); // 0x0000...002a, 18n
-
-// Capture an interactive SVG gas flamegraph + EIP-3155 trace
-const { svg } = await evm.flamegraphSvg({ bytecode: "0x602a60005260206000f3" });
+// PUSH1 42, PUSH0, MSTORE, PUSH1 32, PUSH0, RETURN
+const result = evm.callSync({ bytecode: "0x602a5f5260205ff3", gas: 100_000n });
+console.log(result.success); // => true
+console.log(BigInt(result.outputHex)); // => 42n
+console.log(result.gasUsed, result.gasRemaining); // => 16n 99984n
 ```
 
-See [ts/](ts/) for the zero-dependency SDK (`GuillotineEvm`, modular precompiles, async JSON-RPC state forking) and [cloudflare/evm-worker.ts](cloudflare/evm-worker.ts) for the edge `eth_call` / `eth_estimateGas` / `debug_traceCall` Worker.
+`createEvm` also accepts a `WebAssembly.Module`, a `Response` or a URL, so a browser or a Cloudflare Worker passes `await fetch("/wasm/guillotine_mini.wasm")`. `await evm.flamegraphSvg({ bytecode })` returns an SVG gas flamegraph and `await evm.trace({ bytecode })` returns the EIP-3155 steps.
+
+The package ships compiled ES modules (`dist/*.js`), TypeScript declarations (`dist/*.d.ts`), and prebuilt WASM, so Node 22+, Bun, Deno, browsers, and Cloudflare Workers import it directly. To call the WASM C ABI without the SDK, see [examples/skill/node-raw-abi.mjs](examples/skill/node-raw-abi.mjs).
+
+See [examples/skill/](examples/skill/) for seven runnable examples (accounts and storage, tracing, reverts, modular precompiles, on-demand state), [ts/](ts/) for the zero-dependency SDK and [cloudflare/evm-worker.ts](cloudflare/evm-worker.ts) for the edge `eth_call` / `eth_estimateGas` / `debug_traceCall` Worker.
+
+### Coding agents
+
+```bash
+npx skills add evmts/guillotine-mini --skill guillotine-mini
+```
+
+[skills/guillotine-mini/SKILL.md](skills/guillotine-mini/SKILL.md) teaches an agent to run bytecode with the TypeScript SDK: loading the WASM, calls, accounts and storage, traces, reverts, modular precompiles and the raw WASM C ABI path. `node --test test/skill.test.mjs` runs every example in it. The docs site serves the same file at [mini.tevm.sh/SKILL.md](https://mini.tevm.sh/SKILL.md), and npm releases after 0.2.1 include it.
+
+Guillotine Mini has no MCP server. It is a library that runs inside the caller's process, so an agent calls it from code. The `.mcp.json` in this repository is the maintainers' Smithers project server.
 
 ### Zig Dependency (`zig fetch --save`)
 
-Guillotine Mini pins `evmts/voltaire` by URL and content hash in `build.zig.zon`, so any Zig `0.15.2` project can fetch it standalone with one command:
+Guillotine Mini pins `evmts/voltaire` by immutable revision and content hash in `build.zig.zon`, so any Zig `0.17.1` project can fetch it standalone with one command:
 
 ```bash
 zig fetch --save https://github.com/evmts/guillotine-mini/archive/refs/tags/v0.2.1.tar.gz
@@ -5693,7 +5703,7 @@ Link directly with `#include "include/guillotine_mini.h"` or load `libguillotine
 
 ## Build From Source
 
-Requirements: Zig `0.15.2`, Cargo/Rust (`1.99.0`), Binaryen `wasm-opt` (`132.0.0`, for WASM builds), Node 22+ or Bun 1.4+.
+Requirements: Zig `0.17.1`, Cargo/Rust (`1.99.0`), Binaryen `wasm-opt` (`132.0.0`, for WASM builds), Node 22+ or Bun 1.4+.
 
 ```bash
 git clone https://github.com/evmts/guillotine-mini.git

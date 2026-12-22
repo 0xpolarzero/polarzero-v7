@@ -1,192 +1,153 @@
 ---
-import octicons from "@primer/octicons";
-import PinnedRepoCard from "@/components/PinnedRepoCard.astro";
-import ChatWidget from "@/components/ChatWidget.astro";
-import SectionHeader from "@/components/SectionHeader.astro";
-import Sidebar from "@/components/Sidebar.astro";
-import TimelineEntry from "@/components/TimelineEntry.astro";
-import pinnedRepos from "@/data/pinned-repos.json";
-import { PROFILE } from "@/data/profile";
-import { SOCIALS } from "@/data/socials";
-import { TIMELINE, type TimelineCategory } from "@/data/timeline";
+import { EDUCATION, OPEN_SOURCE_AND_RESEARCH, PROFILE, WORK } from "@/data/profile";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 
-const activityFilters: Array<TimelineCategory | "all"> = [
-  "all",
-  "work",
-  "experiments",
-  "research",
-  "writing",
-  "education",
-];
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const pdfIcon = `
-  <svg aria-hidden="true" class="hero-meta-icon hero-meta-pdf-icon" height="14" viewBox="0 0 16 16" width="14" xmlns="http://www.w3.org/2000/svg">
-    <path d="M3.25 1.25h5.9l3.6 3.6v9.9h-9.5V1.25Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35"/>
-    <path d="M9.15 1.25v3.6h3.6" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35"/>
-    <text fill="currentColor" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="3.7" font-weight="800" letter-spacing="-.15" x="4.35" y="11.7">PDF</text>
-  </svg>
-`;
-const heroMetaIcons = {
-  Email: octicons.mail.toSVG({ "aria-hidden": "true", class: "hero-meta-icon", height: 14, width: 14 }),
-  GitHub: octicons["mark-github"].toSVG({ "aria-hidden": "true", class: "hero-meta-icon", height: 14, width: 14 }),
-  Resume: pdfIcon,
-  Twitter: octicons.mention.toSVG({ "aria-hidden": "true", class: "hero-meta-icon", height: 14, width: 14 }),
-  Sponsor: octicons.heart.toSVG({ "aria-hidden": "true", class: "hero-meta-icon", height: 14, width: 14 }),
+const linkify = (text: string, links?: Record<string, string>) => {
+  if (!links || Object.keys(links).length === 0) return [text];
+  const terms = Object.keys(links).sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "g");
+  return text.split(pattern).map((part) => {
+    const href = links[part];
+    return href ? { text: part, href } : part;
+  });
 };
 ---
 
-<BaseLayout title="polarzero — research + build">
-  <div class="page-frame" aria-hidden="true"></div>
-  <div class="site-shell">
-    <Sidebar />
+<BaseLayout>
+  <main>
+    <header class="identity">
+      <h1>
+        {PROFILE.name}<span class="handle">({PROFILE.handle})</span>
+      </h1>
+      <span class="location">{PROFILE.location}</span>
+    </header>
 
-    <main id="content" class="content">
-      <section id="profile" class="hero section-block" aria-labelledby="profile-title">
-        <div class="hero-copy">
-          <h1 id="profile-title">polarzero</h1>
-          <p class="subtitle">{PROFILE.title}</p>
+    <div class="intro">
+      {
+        PROFILE.intro.map((paragraph) => (
+          <p>{linkify(paragraph, PROFILE.introLinks).map((part) => typeof part === "string" ? part : <a href={part.href} target="_blank" rel="noopener">{part.text}</a>)}</p>
+        ))
+      }
+    </div>
 
-          <div class="manifesto">
-            {PROFILE.summary.map((paragraph) => <p>{paragraph}</p>)}
-          </div>
-
-          <div class="hero-meta" aria-label="Profile links">
-            <span class="hero-timezone">{PROFILE.timezone}</span>
-            <a href={`mailto:${PROFILE.email}`}>
-              <span set:html={heroMetaIcons.Email} />
-              email
+    <p class="contact">
+      <a href={`mailto:${PROFILE.email}`} id="mail">{PROFILE.email}</a><span
+        class="copied"
+        id="copied"
+        aria-live="polite"></span>{
+        PROFILE.links.map((link) => (
+          <>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href={link.href} target="_blank" rel="noopener">
+              {link.label}
             </a>
-            {
-              SOCIALS.filter((social) => social.label !== "Email").map((social) => (
-                <a href={social.href} rel="noreferrer" target="_blank">
-                  <span set:html={heroMetaIcons[social.label]} />
-                  {social.label.toLowerCase()}
-                </a>
-              ))
-            }
-            <a href="/pdf" target="_blank" aria-label="Open PDF resume">
-              <span set:html={heroMetaIcons.Resume} />
-              resume
-            </a>
-          </div>
-        </div>
-      </section>
+          </>
+        ))
+      }<span class="sep" aria-hidden="true">·</span><a href="/pdf" target="_blank">Resume (PDF)</a>
+    </p>
 
-      <ChatWidget />
+    <section aria-labelledby="work-heading">
+      <h2 id="work-heading">Work</h2>
+      {
+        WORK.map((item) => (
+          <article class="entry">
+            <div class="entry-head">
+              <div class="entry-title">
+                {item.url ? (
+                  <a href={item.url} target="_blank" rel="noopener">
+                    {item.org}
+                  </a>
+                ) : (
+                  item.org
+                )}
+                <span class="entry-role"> — {item.role}</span>
+              </div>
+              <span class="entry-date">{item.dates}</span>
+            </div>
+            {item.note && <p class="entry-note">{item.note}</p>}
+            <ul class="entry-points">
+              {item.points.map((point) => (
+                <li>{linkify(point, item.inlineLinks).map((part) => typeof part === "string" ? part : <a href={part.href} target="_blank" rel="noopener">{part.text}</a>)}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+    </section>
 
-      <section id="pinned" class="section-block" aria-label="Pinned">
-        <SectionHeader
-          eyebrow="Pinned"
-          href="#activity"
-          linkLabel="all activity →"
-        />
-
-        <div class="pinned-repo-grid">
-          {pinnedRepos.repos.map((repo) => <PinnedRepoCard repo={repo} />)}
-        </div>
-      </section>
-
-      <section id="activity" class="section-block" aria-labelledby="activity-title">
-        <SectionHeader id="activity-title" eyebrow="All" title="Activity" />
-
-        <div class="activity-filters" aria-label="Activity filters">
-          {
-            activityFilters.map((filter) => (
-              <button
-                aria-pressed={filter === "all" ? "true" : "false"}
-                class="activity-filter"
-                data-filter={filter}
-                type="button"
-              >{filter}</button>
-            ))
-          }
-        </div>
-
-        <div class="timeline">
-          {
-            TIMELINE.map((group) => (
-              <section class="timeline-year" aria-labelledby={`year-${group.year}`}>
-                <h3 id={`year-${group.year}`}>{group.year}</h3>
-                <div class="timeline-stack">
-                  {group.items.map((item) => <TimelineEntry item={item} />)}
-                </div>
-              </section>
-            ))
-          }
-        </div>
-      </section>
-
-      <script>
-        const filters = Array.from(document.querySelectorAll<HTMLButtonElement>(".activity-filter"));
-        const entries = Array.from(document.querySelectorAll<HTMLElement>(".timeline-entry"));
-        const years = Array.from(document.querySelectorAll<HTMLElement>(".timeline-year"));
-        const status = document.querySelector<HTMLElement>('[data-section-eyebrow="activity-title"]');
-        const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]"));
-        const sections = navLinks
-          .map((link) => document.querySelector<HTMLElement>(link.hash))
-          .filter((section): section is HTMLElement => Boolean(section));
-
-        const setCurrentSection = (id: string) => {
-          navLinks.forEach((link) => {
-            if (link.hash === `#${id}`) {
-              link.setAttribute("aria-current", "true");
-            } else {
-              link.removeAttribute("aria-current");
-            }
-          });
-        };
-
-        const applyFilter = (filter: string) => {
-          filters.forEach((button) => {
-            button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
-          });
-
-          if (status) {
-            status.textContent = filter[0].toUpperCase() + filter.slice(1);
-          }
-
-          entries.forEach((entry) => {
-            entry.hidden = filter !== "all" && entry.dataset.category !== filter;
-          });
-
-          years.forEach((year) => {
-            year.hidden = !year.querySelector(".timeline-entry:not([hidden])");
-          });
-        };
-
-        filters.forEach((button) => {
-          button.addEventListener("click", () => {
-            applyFilter(button.dataset.filter ?? "all");
-          });
-        });
-
-        if (sections.length > 0) {
-          const updateCurrentSection = () => {
-            const marker = window.scrollY + window.innerHeight * 0.35;
-            const current = sections.findLast((section) => section.offsetTop <= marker) ?? sections[0];
-
-            setCurrentSection(current.id);
-          };
-
-          updateCurrentSection();
-          window.addEventListener("scroll", updateCurrentSection, { passive: true });
-          window.addEventListener("resize", updateCurrentSection);
+    <section aria-labelledby="oss-heading">
+      <h2 id="oss-heading">Selected open source &amp; research</h2>
+      <ul class="compact-list">
+        {
+          OPEN_SOURCE_AND_RESEARCH.map((item) => (
+            <li class="compact-item">
+              <div class="compact-head">
+                <span class="compact-title">
+                  {item.href ? (
+                    <a href={item.href} target="_blank" rel="noopener">
+                      {item.title}
+                    </a>
+                  ) : (
+                    item.title
+                  )}
+                </span>
+                <span class="entry-date">{item.year}</span>
+              </div>
+              <p class="compact-summary">{linkify(item.summary, item.inlineLinks).map((part) => typeof part === "string" ? part : <a href={part.href} target="_blank" rel="noopener">{part.text}</a>)}</p>
+            </li>
+          ))
         }
-      </script>
+      </ul>
+    </section>
 
-      <footer class="site-footer">
-        <div>
-          <span>Changelog</span>
-          <p>Previous versions of this website</p>
-        </div>
-        <nav aria-label="Previous website versions">
-          <a href="https://v3.polarzero.xyz" rel="noreferrer" target="_blank">n-4</a>
-          <a href="https://v4.polarzero.xyz" rel="noreferrer" target="_blank">n-3</a>
-          <a href="https://v5.polarzero.xyz" rel="noreferrer" target="_blank">n-2</a>
-          <a href="https://v6.polarzero.xyz" rel="noreferrer" target="_blank">n-1</a>
-        </nav>
-      </footer>
-    </main>
-  </div>
+    <section aria-labelledby="edu-heading">
+      <h2 id="edu-heading">Education</h2>
+      <ul class="compact-list">
+        {
+          EDUCATION.map((item) => (
+            <li class="compact-item">
+              <div class="compact-head">
+                <span class="compact-title">{item.degree}</span>
+                <span class="entry-date">{item.dates}</span>
+              </div>
+              <p class="compact-summary">
+                <span class="edu-school">{item.school}</span>{item.detail && (<>{" · "}{linkify(item.detail, item.inlineLinks).map((part) => typeof part === "string" ? part : <a href={part.href} target="_blank" rel="noopener">{part.text}</a>)}</>)}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <footer>
+      <a href="https://amontlabs.com" target="_blank" rel="noopener">amontlabs.com</a>
+      <a href="/llms.txt">llms.txt</a>
+    </footer>
+  </main>
+
+  <script is:inline>
+    (() => {
+      const mail = document.getElementById("mail");
+      const copied = document.getElementById("copied");
+      if (!mail || !copied) return;
+      let timer;
+      mail.addEventListener("click", async (e) => {
+        if (e.metaKey || e.ctrlKey) return;
+        e.preventDefault();
+        try {
+          await navigator.clipboard.writeText("contact@polarzero.xyz");
+        } catch {
+          location.href = mail.href;
+          return;
+        }
+        copied.textContent = "Copied";
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          copied.textContent = "";
+        }, 1600);
+      });
+    })();
+  </script>
 </BaseLayout>

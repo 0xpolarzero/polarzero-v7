@@ -1,9 +1,15 @@
 ---
 import "@/styles/global.css";
+import geist400 from "@/assets/fonts/geist-400.woff2?url";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
 
 const {
-  title = "polarzero",
-  description = "Front-End Engineer / Creative Technologist — projects, research, writing, and technical notes.",
+  title = "Antton Lepretre (polarzero)",
+  description = "Founder of Amont Labs, building Ravine and LCU. Top contributor to microsandbox, contributor to libkrun; previously core contributor to Guillotine and Tevm, and engineer at Primodium.",
 } = Astro.props;
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://polarzero.xyz").toString();
@@ -17,46 +23,25 @@ const shareImageUrl = new URL("/images/share.png", Astro.site ?? "https://polarz
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f97316" />
-    <meta name="msapplication-TileColor" content="#f97316" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="theme-color" content="#f7f8f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#090909" media="(prefers-color-scheme: dark)" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Antton Lepretre (polarzero) context" />
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png" />
+    <link rel="preload" href={geist400} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="polarzero" />
+    <meta property="og:site_name" content="Antton Lepretre (polarzero)" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={shareImageUrl} />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={shareImageUrl} />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" type="text/plain" href="/llms.txt" title="polarzero agent context" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png" />
-    <link rel="icon" type="image/x-icon" href="/images/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/images/safari-pinned-tab.svg" color="#f97316" />
-    <link rel="manifest" href="/images/site.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <script is:inline>
-      const storedTheme = (() => {
-        try {
-          return localStorage.getItem("polarzero.theme");
-        } catch {
-          return null;
-        }
-      })();
-      const preferredTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-      const theme = storedTheme === "light" || storedTheme === "dark" ? storedTheme : preferredTheme;
-
-      document.documentElement.dataset.theme = theme;
-      document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", theme === "dark" ? "#d96f31" : "#f97316");
-    </script>
   </head>
   <body>
     <slot />

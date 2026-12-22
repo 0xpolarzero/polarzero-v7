@@ -70,7 +70,7 @@ export const WORK: WorkEntry[] = [
     points: [
       "Ravine: isolated computers for agents on an opinionated core of deterministic primitives. Handles isolation and enforcement outside the VM, exposing an API teams can build on without starting from scratch.",
       `LCU: open-source runtime and MCP adapters decoupling Codex computer use for any agent harness (${lcuStars} stars on GitHub).`,
-      `Upstream: ${microsandboxBullet} to microsandbox and contributor to libkrun.`,
+      `Contributions: ${microsandboxBullet} to microsandbox and contributor to libkrun.`,
     ],
     inlineLinks: {
       Ravine: "https://ravine.sh",

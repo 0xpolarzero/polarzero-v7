@@ -9,7 +9,7 @@ interface Props {
 
 const {
   title = "Antton Lepretre (polarzero)",
-  description = "Founder of Amont Labs, building Ravine and LCU. Top contributor to microsandbox, contributor to libkrun; previously core contributor to Guillotine and Tevm, and engineer at Primodium.",
+  description = "Founder Amont Labs, building Ravine and LCU. Top contributor to microsandbox, contributor to libkrun; previously core contributor to Guillotine and Tevm, and engineer at Primodium.",
 } = Astro.props;
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://polarzero.xyz").toString();
@@ -26,7 +26,6 @@ const shareImageUrl = new URL("/images/share.png", Astro.site ?? "https://polarz
     <link rel="canonical" href={canonicalUrl} />
     <meta name="theme-color" content="#f7f8f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090909" media="(prefers-color-scheme: dark)" />
-    <link rel="alternate" type="text/plain" href="/llms.txt" title="Antton Lepretre (polarzero) context" />
     <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png" />

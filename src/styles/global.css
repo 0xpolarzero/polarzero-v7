@@ -81,7 +81,7 @@ body {
 main {
   max-width: 640px;
   margin: 0 auto;
-  padding: 88px 32px 96px;
+  padding: 88px 32px 88px;
 }
 
 a {
@@ -162,7 +162,7 @@ a:hover {
 }
 
 section {
-  margin-top: 52px;
+  margin-top: 48px;
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
@@ -233,50 +233,8 @@ section h2 {
   color: var(--secondary);
 }
 
-.compact-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.compact-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.compact-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-
-.compact-title {
-  font-weight: 500;
-  color: var(--text);
-}
-
-.compact-summary {
-  font-size: 14.5px;
-  line-height: 23px;
-  color: var(--body);
-  text-wrap: pretty;
-}
-
-.edu-school {
-  font-weight: 400;
-  color: var(--secondary);
-}
-
 footer {
-  margin-top: 56px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
+  margin-top: 52px;
   font: 400 12.5px / 20px var(--mono);
   color: var(--secondary);
 }

@@ -1,5 +1,5 @@
 ---
-import { EDUCATION, OPEN_SOURCE_AND_RESEARCH, PROFILE, WORK } from "@/data/profile";
+import { PROFILE, WORK } from "@/data/profile";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -56,13 +56,10 @@ const linkify = (text: string, links?: Record<string, string>) => {
             <div class="entry-head">
               <div class="entry-title">
                 {item.url ? (
-                  <a href={item.url} target="_blank" rel="noopener">
-                    {item.org}
-                  </a>
+                  <a href={item.url} target="_blank" rel="noopener">{item.org}</a>
                 ) : (
                   item.org
-                )}
-                <span class="entry-role"> — {item.role}</span>
+                )}<span class="entry-role"> · {item.role}</span>
               </div>
               <span class="entry-date">{item.dates}</span>
             </div>
@@ -77,53 +74,8 @@ const linkify = (text: string, links?: Record<string, string>) => {
       }
     </section>
 
-    <section aria-labelledby="oss-heading">
-      <h2 id="oss-heading">Selected open source &amp; research</h2>
-      <ul class="compact-list">
-        {
-          OPEN_SOURCE_AND_RESEARCH.map((item) => (
-            <li class="compact-item">
-              <div class="compact-head">
-                <span class="compact-title">
-                  {item.href ? (
-                    <a href={item.href} target="_blank" rel="noopener">
-                      {item.title}
-                    </a>
-                  ) : (
-                    item.title
-                  )}
-                </span>
-                <span class="entry-date">{item.year}</span>
-              </div>
-              <p class="compact-summary">{linkify(item.summary, item.inlineLinks).map((part) => typeof part === "string" ? part : <a href={part.href} target="_blank" rel="noopener">{part.text}</a>)}</p>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <section aria-labelledby="edu-heading">
-      <h2 id="edu-heading">Education</h2>
-      <ul class="compact-list">
-        {
-          EDUCATION.map((item) => (
-            <li class="compact-item">
-              <div class="compact-head">
-                <span class="compact-title">{item.degree}</span>
-                <span class="entry-date">{item.dates}</span>
-              </div>
-              <p class="compact-summary">
-                <span class="edu-school">{item.school}</span>{item.detail && (<>{" · "}{linkify(item.detail, item.inlineLinks).map((part) => typeof part === "string" ? part : <a href={part.href} target="_blank" rel="noopener">{part.text}</a>)}</>)}
-              </p>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
     <footer>
       <a href="https://amontlabs.com" target="_blank" rel="noopener">amontlabs.com</a>
-      <a href="/llms.txt">llms.txt</a>
     </footer>
   </main>
 
@@ -137,7 +89,7 @@ const linkify = (text: string, links?: Record<string, string>) => {
         if (e.metaKey || e.ctrlKey) return;
         e.preventDefault();
         try {
-          await navigator.clipboard.writeText("contact@polarzero.xyz");
+          await navigator.clipboard.writeText("polarzero@amontlabs.com");
         } catch {
           location.href = mail.href;
           return;

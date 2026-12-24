@@ -46,7 +46,8 @@ export const PROFILE = {
     { label: "LinkedIn", href: "https://www.linkedin.com/in/antton-lepretre" },
   ] satisfies LinkRef[],
   intro: [
-    `Founder Amont Labs, building Ravine: isolated computers for agents on an opinionated core of deterministic primitives. I also built and maintain LCU (${lcuStars} stars on GitHub), am ${microsandboxIntro} to microsandbox, and contribute to libkrun.`,
+    // Ravine positioning is mirrored across repos/profiles — see amontlabs.com/docs/ravine-positioning-sync.md
+    `Founder Amont Labs, building Ravine: isolated computers for agents. Outside the machine, it enforces deterministic controls and records every disk write and network call. I also built and maintain LCU (${lcuStars} stars on GitHub), am ${microsandboxIntro} to microsandbox, and contribute to libkrun.`,
     "Previously a core contributor to Guillotine (a high-performance Zig EVM) and Tevm, and a software engineer at Primodium (backed by Paradigm, a16z Games, and Alliance). Almost all of my work is open source.",
   ],
   introLinks: {
@@ -68,7 +69,7 @@ export const WORK: WorkEntry[] = [
     dates: "2026 – present",
     url: "https://amontlabs.com",
     points: [
-      "Ravine: isolated computers for agents on an opinionated core of deterministic primitives. Handles isolation and enforcement outside the VM, exposing an API teams can build on without starting from scratch.",
+      "Ravine: isolated computers for agents. Outside the machine, it enforces deterministic controls and captures every disk write and network call in a record the agent cannot alter. Teams get an extensible API to build on instead of engineering and maintaining low-level virtualization and enforcement infrastructure themselves.",
       `LCU: open-source runtime and MCP adapters decoupling Codex computer use for any agent harness (${lcuStars} stars on GitHub).`,
       `Contributions: ${microsandboxBullet} to microsandbox and contributor to libkrun.`,
     ],
